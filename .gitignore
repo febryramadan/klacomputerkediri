@@ -3,6 +3,7 @@
 .env.*
 config/config.local.php
 config/.schema_*.ok
+config/.erp_cookie_*.tmp
 
 # OS & Editor files
 .DS_Store

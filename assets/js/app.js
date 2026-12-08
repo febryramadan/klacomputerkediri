@@ -5,6 +5,7 @@
 
 const API_BASE = 'api/penjualan.php';
 const API_USERS = 'api/users.php';
+const API_ERP_SYNC = 'api/erp_sync.php';
 const CURRENT_USER = window.CURRENT_USER || { role: 'sales' };
 const IS_SUPER_ADMIN = CURRENT_USER.role === 'super_admin';
 
@@ -175,6 +176,74 @@ function setDbStatus(connected, message = '') {
     }
 }
 
+async function loadErpSyncStatus() {
+    if (!IS_SUPER_ADMIN) return;
+    const metaEl = document.getElementById('erpSyncStatusMeta');
+    const btnEl = document.getElementById('btnSyncErp');
+    if (!metaEl) return;
+    try {
+        const res = await fetchJson(`${API_ERP_SYNC}?action=status`);
+        if (!res.configured) {
+            metaEl.innerHTML = 'Auto-Sync ERP: <code>Belum dikonfig</code>';
+            return;
+        }
+        const last = res.last_sync;
+        if (last && last.created_at) {
+            const hhmm = String(last.created_at).slice(11, 16);
+            metaEl.innerHTML = `Sync ERP: <code>${escHtml(hhmm)} WIB</code> (${fmtNum(last.total_faktur || 0)} fkt)`;
+            if (btnEl) {
+                btnEl.title = `Sync terakhir: ${last.created_at} (${last.rows_inserted} baris / ${last.total_faktur} faktur). Klik untuk sync sekarang.`;
+            }
+        } else {
+            metaEl.innerHTML = `Auto-Sync ERP: <code>${escHtml(res.kode_cabang)} · ${escHtml(res.kode_marketplace)}</code>`;
+        }
+    } catch (_) {
+        // Abaikan jika endpoint belum siap
+    }
+}
+
+async function handleSyncErpNow() {
+    const btn = document.getElementById('btnSyncErp');
+    const navBtn = document.getElementById('navBtnSyncErp');
+    const txt = document.getElementById('btnSyncErpText');
+    if (btn && btn.disabled) return;
+
+    if (btn) {
+        btn.disabled = true;
+        btn.classList.add('is-syncing');
+    }
+    if (navBtn) navBtn.disabled = true;
+    if (txt) txt.textContent = 'Syncing ERP...';
+
+    try {
+        const res = await fetchJson(`${API_ERP_SYNC}?action=sync_now`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+        });
+        showToast(res.message || 'Sync ERP berhasil.', 'success');
+        // Reset filter tanggal agar otomatis mencakup tanggal terbaru dari ERP
+        state.initializedFilters = false;
+        state.filters.date_from = '';
+        state.filters.date_to = '';
+        const df = document.getElementById('filterDateFrom');
+        const dt = document.getElementById('filterDateTo');
+        if (df) df.value = '';
+        if (dt) dt.value = '';
+        await loadAllData();
+        await loadErpSyncStatus();
+    } catch (err) {
+        showToast('Sync ERP gagal: ' + err.message, 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('is-syncing');
+        }
+        if (navBtn) navBtn.disabled = false;
+        if (txt) txt.textContent = 'Sync ERP';
+    }
+}
+
 async function loadAllData() {
     try {
         // Jalankan berurutan agar hemat Entry Processes pada shared hosting & bebas session lock
@@ -182,6 +251,7 @@ async function loadAllData() {
         await loadTableData();
         if (IS_SUPER_ADMIN) {
             await loadUsersData();
+            loadErpSyncStatus();
         }
         setDbStatus(true);
     } catch (err) {
@@ -1865,6 +1935,17 @@ document.addEventListener('DOMContentLoaded', () => {
         navBtnImport.addEventListener('click', () => {
             toggleSidebar(false);
             openExcelImportModal();
+        });
+    }
+
+    const btnSyncErp = document.getElementById('btnSyncErp');
+    if (btnSyncErp) btnSyncErp.addEventListener('click', handleSyncErpNow);
+
+    const navBtnSyncErp = document.getElementById('navBtnSyncErp');
+    if (navBtnSyncErp) {
+        navBtnSyncErp.addEventListener('click', () => {
+            toggleSidebar(false);
+            handleSyncErpNow();
         });
     }
 

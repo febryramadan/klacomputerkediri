@@ -785,6 +785,15 @@ body {
     color: var(--primary);
 }
 
+.btn-erp-sync.is-syncing .erp-sync-icon {
+    animation: spinErp 0.85s linear infinite;
+}
+
+@keyframes spinErp {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
 .btn-ghost {
     background: transparent;
     color: var(--text-secondary);

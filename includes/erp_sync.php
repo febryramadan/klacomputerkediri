@@ -1,0 +1,392 @@
+<?php
+/**
+ * Library Sinkronisasi Otomatis ERP KLA Computer (https://erp.kla.co.id/)
+ * Menarik data Report Laba Rugi Per Nota secara langsung via endpoint JSON Laravel
+ * lalu menyinkronkannya secara transaksional ke tabel `penjualan`.
+ *
+ * Kredensial dibaca HANYA dari config/config.local.php (tidak masuk Git)
+ * atau Environment Variables:
+ *   ERP_BASE_URL, ERP_USERNAME, ERP_PASSWORD, ERP_KODE_CABANG, ERP_KODE_MARKETPLACE
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/database.php';
+
+function getErpConfig(): array
+{
+    $baseUrl = defined('ERP_BASE_URL')
+        ? (string)ERP_BASE_URL
+        : (string)(getenv('ERP_BASE_URL') ?: 'https://erp.kla.co.id');
+    $username = defined('ERP_USERNAME')
+        ? (string)ERP_USERNAME
+        : (string)(getenv('ERP_USERNAME') ?: '');
+    $password = defined('ERP_PASSWORD')
+        ? (string)ERP_PASSWORD
+        : (string)(getenv('ERP_PASSWORD') ?: '');
+    $cabang = defined('ERP_KODE_CABANG')
+        ? (string)ERP_KODE_CABANG
+        : (string)(getenv('ERP_KODE_CABANG') ?: 'C14');
+    $marketplace = defined('ERP_KODE_MARKETPLACE')
+        ? (string)ERP_KODE_MARKETPLACE
+        : (string)(getenv('ERP_KODE_MARKETPLACE') ?: 'OFF');
+
+    return [
+        'base_url'         => rtrim($baseUrl, '/'),
+        'username'         => trim($username),
+        'password'         => $password,
+        'kode_cabang'      => trim($cabang) !== '' ? trim($cabang) : 'C14',
+        'kode_marketplace' => trim($marketplace) !== '' ? trim($marketplace) : 'OFF',
+        'configured'       => trim($username) !== '' && $password !== '',
+    ];
+}
+
+function erpCurlRequest(string $url, string $cookieFile, ?array $postFields = null, array $headers = []): array
+{
+    if (!function_exists('curl_init')) {
+        throw new RuntimeException('Ekstensi PHP cURL tidak aktif pada server.');
+    }
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS      => 5,
+        CURLOPT_COOKIEJAR      => $cookieFile,
+        CURLOPT_COOKIEFILE     => $cookieFile,
+        CURLOPT_CONNECTTIMEOUT => 15,
+        CURLOPT_TIMEOUT        => 45,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; KLA-Kediri-AutoSync/1.0)',
+    ]);
+
+    if ($postFields !== null) {
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postFields));
+    }
+
+    if (!empty($headers)) {
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    }
+
+    $body = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+
+    if ($body === false) {
+        throw new RuntimeException('Gagal menghubungi ERP (' . $url . '): ' . $curlErr);
+    }
+
+    return ['code' => $httpCode, 'body' => (string)$body];
+}
+
+function erpExtractCsrf(string $html): ?string
+{
+    if (preg_match('/<meta\s+name=["\']csrf-token["\']\s+content=["\']([^"\']+)["\']/i', $html, $m)) {
+        return $m[1];
+    }
+    if (preg_match('/<meta\s+content=["\']([^"\']+)["\']\s+name=["\']csrf-token["\']/i', $html, $m)) {
+        return $m[1];
+    }
+    return null;
+}
+
+function erpCleanCell($val): string
+{
+    if ($val === null) {
+        return '';
+    }
+    $str = html_entity_decode(strip_tags((string)$val), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    return trim($str);
+}
+
+function erpParseAmount($val): float
+{
+    $s = erpCleanCell($val);
+    if ($s === '' || $s === '-') {
+        return 0.0;
+    }
+    // ERP format: "10,810,810" atau "260,000" atau "-26,000"
+    $clean = preg_replace('/[^0-9.,-]/', '', $s);
+    if ($clean === null || $clean === '') {
+        return 0.0;
+    }
+    $clean = str_replace(',', '', $clean);
+    if (!is_numeric($clean)) {
+        return 0.0;
+    }
+    $num = (float)$clean;
+    return $num < 0 ? 0.0 : round($num, 2);
+}
+
+/**
+ * Menarik data dari ERP KLA dan menyinkronkannya ke tabel `penjualan`.
+ *
+ * @param PDO   $pdo
+ * @param array $opts ['date_from' => 'Y-m-d', 'date_to' => 'Y-m-d', 'trigger' => 'erp_auto'|'erp_manual']
+ * @return array
+ */
+function erpSyncPenjualan(PDO $pdo, array $opts = []): array
+{
+    $cfg = getErpConfig();
+    if (!$cfg['configured']) {
+        throw new RuntimeException('Kredensial ERP belum dikonfigurasi pada config/config.local.php (ERP_USERNAME & ERP_PASSWORD).');
+    }
+
+    $dateTo = trim((string)($opts['date_to'] ?? ''));
+    if ($dateTo === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+        $dateTo = date('Y-m-d');
+    }
+
+    $dateFrom = trim((string)($opts['date_from'] ?? ''));
+    if ($dateFrom === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+        $dateFrom = date('Y-m-01', strtotime($dateTo));
+    }
+
+    if ($dateFrom > $dateTo) {
+        [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+    }
+
+    $trigger = ($opts['trigger'] ?? 'erp_auto') === 'erp_manual' ? 'erp_manual' : 'erp_auto';
+
+    // Cookie file sementara di folder config/ (aman di dalam open_basedir shared hosting)
+    $cookieFile = __DIR__ . '/../config/.erp_cookie_' . bin2hex(random_bytes(6)) . '.tmp';
+
+    try {
+        $base = $cfg['base_url'];
+
+        // 1. Buka halaman login ERP untuk sesi & CSRF token awal
+        $loginPage = erpCurlRequest($base . '/', $cookieFile);
+        if ($loginPage['code'] !== 200) {
+            throw new RuntimeException('Halaman login ERP mengembalikan HTTP ' . $loginPage['code']);
+        }
+        $csrfLogin = erpExtractCsrf($loginPage['body']);
+        if (!$csrfLogin) {
+            throw new RuntimeException('CSRF token tidak ditemukan pada halaman login ERP.');
+        }
+
+        // 2. Autentikasi ke ERP (/auth/login)
+        $loginRes = erpCurlRequest(
+            $base . '/auth/login',
+            $cookieFile,
+            [
+                'username' => $cfg['username'],
+                'password' => $cfg['password'],
+            ],
+            [
+                'X-CSRF-TOKEN: ' . $csrfLogin,
+                'X-Requested-With: XMLHttpRequest',
+                'Accept: application/json',
+            ]
+        );
+        $loginJson = json_decode($loginRes['body'], true);
+        if ($loginRes['code'] !== 200 || !is_array($loginJson) || (int)($loginJson['status'] ?? 0) !== 1) {
+            $errDetail = is_array($loginJson) ? (string)($loginJson['message'] ?? '') : '';
+            throw new RuntimeException('Login ke ERP gagal (HTTP ' . $loginRes['code'] . ($errDetail !== '' ? ': ' . $errDetail : '') . ').');
+        }
+
+        // 3. Buka halaman laporan untuk mendapatkan CSRF token aktif setelah login
+        $reportPage = erpCurlRequest($base . '/dashboard/report/laba-rugi-pernota', $cookieFile);
+        if ($reportPage['code'] !== 200) {
+            throw new RuntimeException('Gagal membuka halaman laporan ERP (HTTP ' . $reportPage['code'] . ').');
+        }
+        $csrfReport = erpExtractCsrf($reportPage['body']) ?: $csrfLogin;
+
+        // 4. Tarik data JSON 30 kolom dari endpoint DataTables ERP
+        $dtRes = erpCurlRequest(
+            $base . '/dashboard/report/ajax-datatable-laba-rugi-pernota',
+            $cookieFile,
+            [
+                'tanggal_start'    => $dateFrom,
+                'tanggal_end'      => $dateTo,
+                'kode_cabang'      => $cfg['kode_cabang'],
+                'kode_barang'      => '',
+                'kode_kategori'    => '',
+                'kode_marketplace' => $cfg['kode_marketplace'],
+            ],
+            [
+                'X-CSRF-TOKEN: ' . $csrfReport,
+                'X-Requested-With: XMLHttpRequest',
+                'Accept: application/json',
+            ]
+        );
+
+        if ($dtRes['code'] !== 200) {
+            throw new RuntimeException('Endpoint data laporan ERP mengembalikan HTTP ' . $dtRes['code'] . '.');
+        }
+
+        $dtJson = json_decode($dtRes['body'], true);
+        if (!is_array($dtJson) || !isset($dtJson['data']) || !is_array($dtJson['data'])) {
+            throw new RuntimeException('Format respon JSON ERP tidak valid (key `data` tidak ditemukan).');
+        }
+
+        $rawRows = $dtJson['data'];
+        $records = [];
+        $fakturSet = [];
+        $totalOmzet = 0.0;
+
+        foreach ($rawRows as $row) {
+            if (!is_array($row) || count($row) < 26) {
+                continue;
+            }
+            $namaSales = erpCleanCell($row[1] ?? '');
+            $noFaktur = erpCleanCell($row[2] ?? '');
+            $tanggal = erpCleanCell($row[4] ?? '');
+            $status = erpCleanCell($row[5] ?? '');
+            $namaCustomer = erpCleanCell($row[6] ?? '');
+            $namaBarang = erpCleanCell($row[8] ?? '');
+            $qty = (int)round((float)str_replace(',', '', erpCleanCell($row[10] ?? '1')));
+            $jumlah = erpParseAmount($row[13] ?? 0);
+            $hargaH = erpCleanCell($row[22] ?? '-');
+            $kelompok = erpCleanCell($row[24] ?? '');
+            $merk = erpCleanCell($row[25] ?? '');
+
+            // Pengaman ganda: jika filter OFF aktif, pastikan hanya transaksi Offline
+            if (strtoupper($cfg['kode_marketplace']) === 'OFF' && $status !== '' && strcasecmp($status, 'Offline') !== 0) {
+                continue;
+            }
+
+            if ($namaSales === '' || $namaBarang === '') {
+                continue;
+            }
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+                $ts = strtotime($tanggal);
+                if ($ts === false) {
+                    continue;
+                }
+                $tanggal = date('Y-m-d', $ts);
+            }
+            if ($qty <= 0) {
+                $qty = 1;
+            }
+            if ($hargaH === '') {
+                $hargaH = '-';
+            }
+
+            if ($noFaktur !== '') {
+                $fakturSet[$noFaktur] = true;
+            }
+            $totalOmzet += $jumlah;
+
+            $records[] = [
+                'nama_sales'        => $namaSales,
+                'tanggal_transaksi' => $tanggal,
+                'nama_barang'       => $namaBarang,
+                'qty'               => $qty,
+                'jumlah'            => $jumlah,
+                'harga_h'           => $hargaH,
+                'no_faktur'         => $noFaktur !== '' ? $noFaktur : null,
+                'nama_customer'     => $namaCustomer !== '' ? $namaCustomer : null,
+                'kelompok'          => $kelompok !== '' ? $kelompok : null,
+                'merk'              => $merk !== '' ? $merk : null,
+            ];
+        }
+
+        // Pengaman: jika rentang tanggal berjalan kosong dari ERP, jangan menghapus data tanpa sengaja jika sebelumnya ada >0
+        if (empty($records)) {
+            return [
+                'date_from'     => $dateFrom,
+                'date_to'       => $dateTo,
+                'kode_cabang'   => $cfg['kode_cabang'],
+                'marketplace'   => $cfg['kode_marketplace'],
+                'total_faktur'  => 0,
+                'rows_replaced' => 0,
+                'rows_inserted' => 0,
+                'total_omzet'   => 0.0,
+                'synced_at'     => date('Y-m-d H:i:s'),
+                'message'       => "Tidak ada data transaksi Offline pada rentang {$dateFrom} s/d {$dateTo}. Database tidak diubah.",
+            ];
+        }
+
+        $fakturs = array_keys($fakturSet);
+
+        // 5. Sinkronisasi transaksional (mode faktur_date: ganti rentang tanggal + faktur terkait agar 0 duplikat)
+        $pdo->beginTransaction();
+        try {
+            $delRange = $pdo->prepare('DELETE FROM penjualan WHERE tanggal_transaksi BETWEEN ? AND ?');
+            $delRange->execute([$dateFrom, $dateTo]);
+            $rowsReplaced = $delRange->rowCount();
+
+            foreach (array_chunk($fakturs, 400) as $chunk) {
+                $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+                $delFak = $pdo->prepare("DELETE FROM penjualan WHERE no_faktur IN ({$placeholders})");
+                $delFak->execute($chunk);
+                $rowsReplaced += $delFak->rowCount();
+            }
+
+            $ins = $pdo->prepare("
+                INSERT INTO penjualan
+                    (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+                VALUES
+                    (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+            ");
+
+            foreach ($records as $r) {
+                $ins->execute([
+                    ':nama_sales'        => $r['nama_sales'],
+                    ':tanggal_transaksi' => $r['tanggal_transaksi'],
+                    ':nama_barang'       => $r['nama_barang'],
+                    ':qty'               => $r['qty'],
+                    ':jumlah'            => $r['jumlah'],
+                    ':harga_h'           => $r['harga_h'],
+                    ':no_faktur'         => $r['no_faktur'],
+                    ':nama_customer'     => $r['nama_customer'],
+                    ':kelompok'          => $r['kelompok'],
+                    ':merk'              => $r['merk'],
+                ]);
+            }
+
+            $rowsInserted = count($records);
+            $logLabel = ($trigger === 'erp_manual' ? 'ERP MANUAL SYNC' : 'ERP AUTO-SYNC')
+                . sprintf(' (%s · %s)', $cfg['kode_cabang'], $cfg['kode_marketplace']);
+
+            $logStmt = $pdo->prepare("
+                INSERT INTO import_logs
+                    (filename, sync_mode, date_from, date_to, total_faktur, rows_replaced, rows_inserted, total_omzet)
+                VALUES
+                    (:filename, :sync_mode, :date_from, :date_to, :total_faktur, :rows_replaced, :rows_inserted, :total_omzet)
+            ");
+            $logStmt->execute([
+                ':filename'      => $logLabel,
+                ':sync_mode'     => $trigger,
+                ':date_from'     => $dateFrom,
+                ':date_to'       => $dateTo,
+                ':total_faktur'  => count($fakturs),
+                ':rows_replaced' => $rowsReplaced,
+                ':rows_inserted' => $rowsInserted,
+                ':total_omzet'   => round($totalOmzet, 2),
+            ]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        return [
+            'date_from'     => $dateFrom,
+            'date_to'       => $dateTo,
+            'kode_cabang'   => $cfg['kode_cabang'],
+            'marketplace'   => $cfg['kode_marketplace'],
+            'total_faktur'  => count($fakturs),
+            'rows_replaced' => $rowsReplaced,
+            'rows_inserted' => $rowsInserted,
+            'total_omzet'   => round($totalOmzet, 2),
+            'synced_at'     => date('Y-m-d H:i:s'),
+            'message'       => sprintf(
+                'Sync ERP berhasil (%s s/d %s): %d baris / %d faktur diperbarui.',
+                $dateFrom,
+                $dateTo,
+                $rowsInserted,
+                count($fakturs)
+            ),
+        ];
+    } finally {
+        if (is_file($cookieFile)) {
+            @unlink($cookieFile);
+        }
+    }
+}

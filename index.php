@@ -98,6 +98,10 @@ $roleLabel = 'Super Admin';
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     <span>Upload Excel / CSV</span>
                 </button>
+                <button type="button" class="nav-item nav-btn" id="navBtnSyncErp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    <span>Sync ERP Sekarang</span>
+                </button>
                 <?php endif; ?>
             </nav>
 
@@ -116,6 +120,7 @@ $roleLabel = 'Super Admin';
                     <span id="dbStatusText">Menghubungkan MySQL...</span>
                 </div>
                 <div class="db-meta">Sistem Informasi · <code>KLA Kediri</code></div>
+                <div class="db-meta" id="erpSyncStatusMeta" style="margin-top:3px;">Auto-Sync ERP: <code>C14 · OFF</code></div>
             </div>
         </aside>
 
@@ -137,6 +142,10 @@ $roleLabel = 'Super Admin';
                 <div class="topbar-actions">
                     <?php if ($isSuperAdmin): ?>
                     <div class="topbar-action-group" id="topbarMainActions">
+                        <button type="button" class="btn btn-outline btn-erp-sync" id="btnSyncErp" title="Tarik data Offline cabang Kediri (C14) dari ERP KLA sekarang">
+                            <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            <span id="btnSyncErpText">Sync ERP</span>
+                        </button>
                         <button type="button" class="btn btn-outline" id="btnImportCsv">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                             <span>Upload Excel</span>
