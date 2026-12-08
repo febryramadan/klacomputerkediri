@@ -314,6 +314,42 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
         ];
     }, $bbStmt->fetchAll());
 
+    // Best Sell Out Aging: 1 nama sales dengan penjualan laptop aging terbanyak (mengikuti periode & brand aktif)
+    $bestWhere = [
+        "sales IS NOT NULL",
+        "TRIM(sales) <> ''",
+        "UPPER(TRIM(sales)) <> 'MARKETPLACE'",
+    ];
+    $bestParams = [];
+    if ($activePeriode !== 'ALL' && $activePeriode !== '') {
+        $bestWhere[] = 'periode = :b_periode';
+        $bestParams[':b_periode'] = $activePeriode;
+    }
+    if ($brand !== '' && $brand !== 'ALL') {
+        $bestWhere[] = 'brand = :b_brand';
+        $bestParams[':b_brand'] = $brand;
+    }
+    $bestStmt = $pdo->prepare("
+        SELECT
+            UPPER(TRIM(sales)) AS sales_key,
+            MIN(TRIM(sales)) AS nama_sales,
+            COUNT(*) AS total_unit,
+            COALESCE(SUM(harga), 0) AS total_nilai,
+            COALESCE(MAX(umur_hari), 0) AS max_umur
+        FROM laptop_aging
+        WHERE " . implode(' AND ', $bestWhere) . "
+        GROUP BY UPPER(TRIM(sales))
+        ORDER BY total_unit DESC, total_nilai DESC, max_umur DESC, sales_key ASC
+        LIMIT 1
+    ");
+    $bestStmt->execute($bestParams);
+    $bestRow = $bestStmt->fetch();
+    $bestSellOut = $bestRow ? [
+        'nama_sales'  => (string)$bestRow['nama_sales'],
+        'total_unit'  => (int)$bestRow['total_unit'],
+        'total_nilai' => (float)$bestRow['total_nilai'],
+    ] : null;
+
     // Sorting & Pagination
     $allowedSort = [
         'no_urut'         => 'no_urut',
@@ -420,6 +456,7 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
             'avg_umur_hari'        => (int)($sumRow['avg_umur_hari'] ?? 0),
             'max_umur_hari'        => (int)($sumRow['max_umur_hari'] ?? 0),
             'brand_breakdown'      => $brandBreakdown,
+            'best_sell_out'        => $bestSellOut,
         ],
         'rows'           => $rows,
         'pagination'     => [

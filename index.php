@@ -679,7 +679,7 @@ $roleLabel = 'Super Admin';
                 <div id="viewLaptopAging" class="dashboard-view hidden">
                     <!-- KPI Ringkasan Aging -->
                     <section class="dashboard-section">
-                        <div class="kpi-grid">
+                        <div class="kpi-grid kpi-grid-5">
                             <article class="kpi-card kpi-primary">
                                 <div class="kpi-head">
                                     <span class="kpi-label">Total Unit Aging</span>
@@ -722,6 +722,17 @@ $roleLabel = 'Super Admin';
                                 </div>
                                 <div class="kpi-value" id="agingKpiAvgUmur">0 Hari</div>
                                 <div class="kpi-sub" id="agingKpiMaxUmur">Umur Tertua: 0 Hari</div>
+                            </article>
+
+                            <article class="kpi-card kpi-best-aging">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Best Sell Out Aging</span>
+                                    <span class="kpi-icon icon-gold">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value kpi-value-name" id="agingKpiBestName">-</div>
+                                <div class="kpi-sub" id="agingKpiBestSub">Belum ada penjualan aging</div>
                             </article>
                         </div>
                     </section>

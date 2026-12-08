@@ -683,6 +683,23 @@ async function loadSalesLaptopAging() {
         document.getElementById('salesAgingKpiTerjual').textContent = `${fmtNum(terjual)} Unit`;
         document.getElementById('salesAgingKpiTerjualPct').textContent = `${fmtPct(pctTerjual)} dari total aging`;
 
+        // Kartu Best Sell Out Aging (1 nama sales dengan penjualan aging terbanyak)
+        const best = sum.best_sell_out;
+        const bestNameEl = document.getElementById('salesAgingKpiBestName');
+        const bestSubEl = document.getElementById('salesAgingKpiBestSub');
+        if (bestNameEl && bestSubEl) {
+            if (best && best.nama_sales) {
+                bestNameEl.textContent = best.nama_sales;
+                bestNameEl.title = best.nama_sales;
+                const nilaiPart = best.total_nilai > 0 ? ` · ${fmtIDR(best.total_nilai)}` : '';
+                bestSubEl.textContent = `${fmtNum(best.total_unit)} Unit Terjual${nilaiPart}`;
+            } else {
+                bestNameEl.textContent = '-';
+                bestNameEl.title = '';
+                bestSubEl.textContent = 'Belum ada penjualan aging';
+            }
+        }
+
         // Brand Summary Chips (klik untuk filter cepat)
         const chipsWrap = document.getElementById('salesAgingBrandChips');
         const breakdown = sum.brand_breakdown || [];

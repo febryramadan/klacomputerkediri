@@ -278,6 +278,23 @@
         $('agingKpiAvgUmur').textContent = `${fmtInt(sum.avg_umur_hari || 0)} Hari`;
         $('agingKpiMaxUmur').textContent = `Umur Tertua: ${fmtInt(sum.max_umur_hari || 0)} Hari`;
 
+        // Kartu Best Sell Out Aging (1 nama sales dengan penjualan aging terbanyak)
+        const best = sum.best_sell_out;
+        const bestNameEl = $('agingKpiBestName');
+        const bestSubEl = $('agingKpiBestSub');
+        if (bestNameEl && bestSubEl) {
+            if (best && best.nama_sales) {
+                bestNameEl.textContent = best.nama_sales;
+                bestNameEl.title = best.nama_sales;
+                const nilaiPart = best.total_nilai > 0 ? ` · ${fmtRpZero(best.total_nilai)}` : '';
+                bestSubEl.textContent = `${fmtInt(best.total_unit)} Unit Terjual${nilaiPart}`;
+            } else {
+                bestNameEl.textContent = '-';
+                bestNameEl.title = '';
+                bestSubEl.textContent = 'Belum ada penjualan aging';
+            }
+        }
+
         // Brand breakdown chips (klik untuk filter brand cepat)
         const chipsWrap = $('agingBrandSummaryChips');
         const breakdown = sum.brand_breakdown || [];
