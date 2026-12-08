@@ -447,7 +447,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                     </span>
                                 </div>
                                 <div class="kpi-value" id="salesAgingKpiTersedia">0 Unit</div>
-                                <div class="kpi-sub" id="salesAgingKpiNilaiTersedia">Nilai Stok: Rp 0</div>
+                                <div class="kpi-sub" id="salesAgingKpiTersediaPct">0,00% dari total aging</div>
                             </article>
 
                             <article class="kpi-card">

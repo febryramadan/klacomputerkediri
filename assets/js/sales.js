@@ -650,6 +650,7 @@ async function loadSalesLaptopAging() {
         const total = sum.total_unit || 0;
         const tersedia = sum.tersedia_unit || 0;
         const terjual = sum.terjual_unit || 0;
+        const pctTersedia = total > 0 ? (tersedia / total) * 100 : 0;
         const pctTerjual = total > 0 ? (terjual / total) * 100 : 0;
 
         document.getElementById('salesAgingKpiTotal').textContent = `${fmtNum(total)} Unit`;
@@ -661,12 +662,12 @@ async function loadSalesLaptopAging() {
                 : `Periode aktif: ${salesAgingState.activePeriode}`;
 
         document.getElementById('salesAgingKpiTersedia').textContent = `${fmtNum(tersedia)} Unit`;
-        document.getElementById('salesAgingKpiNilaiTersedia').textContent = `Nilai Stok: ${fmtIDR(sum.total_nilai_tersedia || 0)}`;
+        document.getElementById('salesAgingKpiTersediaPct').textContent = `${fmtPct(pctTersedia)} dari total aging`;
 
         document.getElementById('salesAgingKpiTerjual').textContent = `${fmtNum(terjual)} Unit`;
         document.getElementById('salesAgingKpiTerjualPct').textContent = `${fmtPct(pctTerjual)} dari total aging`;
 
-        // Kartu Best Sell Out Aging (1 nama sales dengan penjualan aging terbanyak)
+        // Kartu Best Sell Out Aging (1 nama sales dengan penjualan aging terbanyak, tanpa nominal Rp)
         const best = sum.best_sell_out;
         const bestNameEl = document.getElementById('salesAgingKpiBestName');
         const bestSubEl = document.getElementById('salesAgingKpiBestSub');
@@ -674,8 +675,7 @@ async function loadSalesLaptopAging() {
             if (best && best.nama_sales) {
                 bestNameEl.textContent = best.nama_sales;
                 bestNameEl.title = best.nama_sales;
-                const nilaiPart = best.total_nilai > 0 ? ` · ${fmtIDR(best.total_nilai)}` : '';
-                bestSubEl.textContent = `${fmtNum(best.total_unit)} Unit Terjual${nilaiPart}`;
+                bestSubEl.textContent = `${fmtNum(best.total_unit)} Unit Terjual`;
             } else {
                 bestNameEl.textContent = '-';
                 bestNameEl.title = '';
