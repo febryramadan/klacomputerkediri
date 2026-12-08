@@ -476,13 +476,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
 
                     <!-- Filter Khusus List Laptop Aging -->
                     <section class="filter-card">
-                        <div class="filter-grid">
-                            <div class="filter-group">
-                                <label for="salesAgingFilterPeriode">Periode / Sheet</label>
-                                <select id="salesAgingFilterPeriode" class="form-control">
-                                    <option value="ALL">Semua Periode</option>
-                                </select>
-                            </div>
+                        <div class="filter-grid filter-grid-3">
                             <div class="filter-group">
                                 <label for="salesAgingFilterBrand">Brand / Merk</label>
                                 <select id="salesAgingFilterBrand" class="form-control">

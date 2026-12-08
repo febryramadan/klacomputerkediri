@@ -629,24 +629,7 @@ async function loadSalesLaptopAging() {
         const data = await fetchJson(`${API_AGING}?${params.toString()}`);
         salesAgingState.loadedOnce = true;
         salesAgingState.activePeriode = data.active_periode || 'ALL';
-
-        // Dropdown Periode
-        const perSel = document.getElementById('salesAgingFilterPeriode');
         const periods = data.periods || [];
-        perSel.innerHTML = '<option value="ALL">Semua Periode</option>';
-        periods.forEach((p) => {
-            const opt = document.createElement('option');
-            opt.value = p.periode;
-            opt.textContent = `${p.periode} (${fmtNum(p.total_rows)} unit)`;
-            perSel.appendChild(opt);
-        });
-        if (data.active_periode && (data.active_periode === 'ALL' || periods.some((p) => p.periode === data.active_periode))) {
-            perSel.value = data.active_periode;
-            salesAgingState.filters.periode = data.active_periode;
-        } else {
-            perSel.value = 'ALL';
-            salesAgingState.filters.periode = 'ALL';
-        }
 
         // Dropdown Brand
         const brandSel = document.getElementById('salesAgingFilterBrand');
@@ -950,13 +933,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // List Laptop Aging (Read-Only) Filter & Sort Events
     const onSalesAgingFilter = () => {
-        salesAgingState.filters.periode = document.getElementById('salesAgingFilterPeriode').value;
         salesAgingState.filters.brand = document.getElementById('salesAgingFilterBrand').value;
         salesAgingState.filters.status = document.getElementById('salesAgingFilterStatus').value;
         salesAgingState.table.page = 1;
         loadSalesLaptopAging();
     };
-    ['salesAgingFilterPeriode', 'salesAgingFilterBrand', 'salesAgingFilterStatus'].forEach((id) => {
+    ['salesAgingFilterBrand', 'salesAgingFilterStatus'].forEach((id) => {
         document.getElementById(id).addEventListener('change', onSalesAgingFilter);
     });
 

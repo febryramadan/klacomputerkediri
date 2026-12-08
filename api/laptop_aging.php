@@ -217,7 +217,10 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
     }, $rawPeriods);
 
     $requestedPeriode = trim((string)($_GET['periode'] ?? ''));
-    if ($requestedPeriode === '' || $requestedPeriode === 'LATEST') {
+    if (!$isSuperAdmin) {
+        // User sales selalu melihat periode terbaru (filter Periode/Sheet khusus Super Admin)
+        $activePeriode = !empty($periods) ? $periods[0]['periode'] : 'ALL';
+    } elseif ($requestedPeriode === '' || $requestedPeriode === 'LATEST') {
         $activePeriode = !empty($periods) ? $periods[0]['periode'] : 'ALL';
     } else {
         $activePeriode = $requestedPeriode;
