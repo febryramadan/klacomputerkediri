@@ -92,7 +92,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = @sys_get_temp_dir() . '/kla_schema_v3_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v3_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);

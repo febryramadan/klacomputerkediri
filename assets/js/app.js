@@ -177,11 +177,12 @@ function setDbStatus(connected, message = '') {
 
 async function loadAllData() {
     try {
-        const tasks = [loadDashboardData(), loadTableData()];
+        // Jalankan berurutan agar hemat Entry Processes pada shared hosting & bebas session lock
+        await loadDashboardData();
+        await loadTableData();
         if (IS_SUPER_ADMIN) {
-            tasks.push(loadUsersData());
+            await loadUsersData();
         }
-        await Promise.all(tasks);
         setDbStatus(true);
     } catch (err) {
         if (err.errorType === 'database') {

@@ -106,10 +106,14 @@ function requireAuthPage(): array
 
 /**
  * Wajib login untuk endpoint JSON API (balas HTTP 401 jika belum login).
+ * Langsung lepaskan session lock agar request API lain tidak saling menunggu.
  */
 function requireAuthApi(): array
 {
     $user = getCurrentUser();
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
     if ($user === null) {
         http_response_code(401);
         header('Content-Type: application/json; charset=utf-8');

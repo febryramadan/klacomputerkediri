@@ -111,7 +111,7 @@ $roleLabel = 'Super Admin';
                     <span class="status-dot"></span>
                     <span id="dbStatusText">Menghubungkan MySQL...</span>
                 </div>
-                <div class="db-meta">Database: <code>db_penjualan_kla</code></div>
+                <div class="db-meta">Sistem Informasi · <code>KLA Kediri</code></div>
             </div>
         </aside>
 

@@ -2,6 +2,7 @@
 .env
 .env.*
 config/config.local.php
+config/.schema_*.ok
 
 # OS & Editor files
 .DS_Store
