@@ -1,0 +1,9 @@
+# Keamanan Server Produksi — KLA Computer Kediri
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Blokir akses langsung ke folder sensitif & file konfigurasi
+    RewriteRule ^(\.git|config|includes|database|data)(/|$) - [F,L]
+    RewriteRule ^(Dockerfile|render\.yaml|\.gitignore|\.env) - [F,L]
+</IfModule>

@@ -37,13 +37,29 @@ if (!defined('DB_PASS')) {
 if (!defined('DB_CHARSET')) {
     define('DB_CHARSET', 'utf8mb4');
 }
+if (!defined('DB_SSL')) {
+    $__sslEnv = strtolower((string)(getenv('DB_SSL') ?: ''));
+    $__autoSsl = str_contains(strtolower(DB_HOST), 'tidbcloud.com')
+        || str_contains(strtolower(DB_HOST), 'aivencloud.com')
+        || str_contains(strtolower(DB_HOST), 'psdb.cloud');
+    define('DB_SSL', in_array($__sslEnv, ['1', 'true', 'yes', 'require'], true) || $__autoSsl);
+}
+if (!defined('DB_SSL_VERIFY')) {
+    $__verifyEnv = getenv('DB_SSL_VERIFY');
+    if ($__verifyEnv !== false) {
+        define('DB_SSL_VERIFY', !in_array(strtolower((string)$__verifyEnv), ['0', 'false', 'no'], true));
+    } else {
+        // Aiven memakai CA sendiri; TiDB Cloud memakai CA publik yang ada di /etc/ssl/certs/ca-certificates.crt
+        define('DB_SSL_VERIFY', !str_contains(strtolower(DB_HOST), 'aivencloud.com'));
+    }
+}
 
 date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../includes/csv_helper.php';
 
 /**
- * Mengembalikan instance PDO yang terhubung ke db_penjualan_kla.
+ * Mengembalikan instance PDO yang terhubung ke database MySQL/MariaDB/TiDB.
  * Jika database/tabel belum ada, otomatis membuat skema dan mengisi data awal dari CSV.
  */
 function getDbConnection(): PDO
@@ -59,10 +75,32 @@ function getDbConnection(): PDO
         PDO::ATTR_EMULATE_PREPARES   => false,
     ];
 
+    if (DB_SSL && defined('PDO::MYSQL_ATTR_SSL_CA')) {
+        $caCandidates = [
+            getenv('DB_SSL_CA') ?: '',
+            '/etc/ssl/certs/ca-certificates.crt',
+            '/etc/pki/tls/certs/ca-bundle.crt',
+        ];
+        foreach ($caCandidates as $caPath) {
+            if ($caPath !== '' && is_readable($caPath)) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+                break;
+            }
+        }
+        if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = DB_SSL_VERIFY;
+        }
+    }
+
+    $schemaMarker = sys_get_temp_dir() . '/kla_schema_v3_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
-        ensureSchemaAndSeed($pdo, false);
+        if (!is_file($schemaMarker)) {
+            ensureSchemaAndSeed($pdo, false);
+            @file_put_contents($schemaMarker, date('c'));
+        }
         return $pdo;
     } catch (PDOException $e) {
         // Jika database belum dibuat (Error 1049: Unknown database), buat otomatis
@@ -77,6 +115,7 @@ function getDbConnection(): PDO
             $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
             ensureSchemaAndSeed($pdo, true);
+            @file_put_contents($schemaMarker, date('c'));
             return $pdo;
         }
         throw $e;
