@@ -333,6 +333,26 @@ function populateFilterOptions(filters) {
 }
 
 function renderKPI(kpi, filters) {
+    // Kartu Ungu Mewah: Revenue Hari Ini & Total Unit Hari Ini
+    const todayDateEl = document.getElementById('kpiTodayDatePill');
+    const todayRevEl = document.getElementById('kpiTodayRevenue');
+    const todayRevMetaEl = document.getElementById('kpiTodayRevenueMeta');
+    const todayUnitEl = document.getElementById('kpiTodayUnit');
+    const todayUnitDetailEl = document.getElementById('kpiTodayUnitDetail');
+
+    if (todayDateEl) {
+        const salesTag = state.filters.sales !== 'ALL' ? ` · ${state.filters.sales}` : '';
+        todayDateEl.textContent = `Hari Ini · ${fmtDateID(kpi.today_date)}${salesTag}`;
+    }
+    if (todayRevEl) todayRevEl.textContent = fmtIDR(kpi.today_revenue || 0);
+    if (todayRevMetaEl) {
+        todayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi · ${fmtNum(kpi.today_qty_all || 0)} total item`;
+    }
+    if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
+    if (todayUnitDetailEl) {
+        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet`;
+    }
+
     document.getElementById('kpiTotalOmzet').textContent = fmtIDR(kpi.total_omzet);
     document.getElementById('kpiEstimasiAkhirBulan').textContent =
         `Estimasi Akhir Bulan: ${fmtIDR(kpi.estimasi_akhir_bulan)} (${fmtNum(kpi.hari_berjalan)}/${fmtNum(kpi.total_hari_bulan)} hari)`;

@@ -443,6 +443,36 @@ try {
             $kpi['estimasi_akhir_bulan'] = $elapsedDays > 0 ? round(($totalOmzet / $elapsedDays) * $daysInMonth, 0) : 0;
             unset($kpi['min_filtered_date'], $kpi['max_filtered_date']);
 
+            // 1B. Ringkasan Hari Ini (Revenue Hari Ini & Total Unit Hari Ini)
+            $todayDate = date('Y-m-d');
+            $todayConds = ['tanggal_transaksi = :today_date'];
+            $todayParams = [':today_date' => $todayDate];
+            $todaySalesFilter = trim((string)($_GET['sales'] ?? ''));
+            if ($todaySalesFilter !== '' && $todaySalesFilter !== 'ALL') {
+                $todayConds[] = 'nama_sales = :today_sales';
+                $todayParams[':today_sales'] = $todaySalesFilter;
+            }
+            $todayStmt = $pdo->prepare("
+                SELECT
+                    COALESCE(SUM(jumlah), 0) AS today_revenue,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN qty ELSE 0 END), 0) AS today_unit_laptop_tablet,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS today_qty_laptop,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%') THEN qty ELSE 0 END), 0) AS today_qty_tablet,
+                    COALESCE(SUM(qty), 0) AS today_qty_all,
+                    COUNT(DISTINCT NULLIF(TRIM(no_faktur), '')) AS today_faktur_count
+                FROM penjualan
+                WHERE " . implode(' AND ', $todayConds) . "
+            ");
+            $todayStmt->execute($todayParams);
+            $todayRow = $todayStmt->fetch() ?: [];
+            $kpi['today_date'] = $todayDate;
+            $kpi['today_revenue'] = (float)($todayRow['today_revenue'] ?? 0);
+            $kpi['today_unit_laptop_tablet'] = (int)($todayRow['today_unit_laptop_tablet'] ?? 0);
+            $kpi['today_qty_laptop'] = (int)($todayRow['today_qty_laptop'] ?? 0);
+            $kpi['today_qty_tablet'] = (int)($todayRow['today_qty_tablet'] ?? 0);
+            $kpi['today_qty_all'] = (int)($todayRow['today_qty_all'] ?? 0);
+            $kpi['today_faktur_count'] = (int)($todayRow['today_faktur_count'] ?? 0);
+
             // 2. Tren Penjualan Harian
             $laptopOnlyCond = "({$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%')";
             $dailyStmt = $pdo->prepare("

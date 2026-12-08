@@ -214,6 +214,34 @@ $roleLabel = 'Super Admin';
 
                 <!-- Section 1: KPI & Overview Charts -->
                 <section id="section-overview" class="dashboard-section">
+                    <!-- Kartu Ungu Mewah: Revenue Hari Ini & Total Unit Hari Ini -->
+                    <article class="today-luxury-card">
+                        <div class="today-luxury-left">
+                            <div class="today-luxury-top">
+                                <span class="today-live-pill">
+                                    <span class="today-live-dot"></span>
+                                    <span id="kpiTodayDatePill">Hari Ini</span>
+                                </span>
+                                <span class="today-luxury-label">Revenue Hari Ini</span>
+                            </div>
+                            <div class="today-luxury-revenue" id="kpiTodayRevenue">Rp 0</div>
+                            <div class="today-luxury-meta" id="kpiTodayRevenueMeta">0 faktur transaksi hari ini</div>
+                        </div>
+
+                        <div class="today-luxury-divider" aria-hidden="true"></div>
+
+                        <div class="today-luxury-right">
+                            <div class="today-luxury-unit-head">
+                                <span class="today-luxury-label">Total Unit Hari Ini</span>
+                                <span class="today-unit-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+                                </span>
+                            </div>
+                            <div class="today-luxury-unit" id="kpiTodayUnit">0 Unit</div>
+                            <div class="today-luxury-meta" id="kpiTodayUnitDetail">0 Laptop · 0 Tablet</div>
+                        </div>
+                    </article>
+
                     <div class="kpi-grid">
                         <article class="kpi-card kpi-primary">
                             <div class="kpi-head">

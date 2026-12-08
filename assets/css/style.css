@@ -1003,6 +1003,168 @@ body {
     color: var(--text-muted);
 }
 
+/* Kartu Ungu Mewah: Revenue Hari Ini & Total Unit Hari Ini (Super Admin) */
+.today-luxury-card {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 88% 12%, rgba(253, 224, 71, 0.18), transparent 36%),
+        radial-gradient(circle at 18% 108%, rgba(232, 121, 249, 0.24), transparent 44%),
+        radial-gradient(circle at 52% -20%, rgba(192, 132, 252, 0.22), transparent 48%),
+        linear-gradient(135deg, rgba(31, 6, 61, 0.94) 0%, rgba(72, 17, 124, 0.92) 46%, rgba(121, 31, 152, 0.90) 80%, rgba(158, 48, 156, 0.88) 100%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid rgba(253, 224, 71, 0.28);
+    border-radius: 18px;
+    padding: 24px 28px;
+    color: #ffffff;
+    box-shadow:
+        0 18px 42px rgba(42, 8, 78, 0.24),
+        0 4px 12px rgba(42, 8, 78, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    flex-wrap: wrap;
+}
+
+.today-luxury-left {
+    flex: 1.35;
+    min-width: 250px;
+}
+
+.today-luxury-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.today-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #f8f4ff;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.today-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.28);
+}
+
+.today-luxury-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(243, 232, 255, 0.84);
+}
+
+.today-luxury-revenue {
+    margin-top: 10px;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.028em;
+    line-height: 1.12;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 18px rgba(18, 4, 42, 0.35);
+}
+
+.today-luxury-divider {
+    width: 1px;
+    align-self: stretch;
+    min-height: 74px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(253, 224, 71, 0.34), rgba(255, 255, 255, 0.06));
+}
+
+.today-luxury-right {
+    flex: 0.9;
+    min-width: 210px;
+    text-align: right;
+}
+
+.today-luxury-unit-head {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.today-unit-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(253, 224, 71, 0.16);
+    border: 1px solid rgba(253, 224, 71, 0.34);
+    color: #fde68a;
+}
+
+.today-unit-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.today-luxury-unit {
+    margin-top: 8px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: #fde68a;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 16px rgba(18, 4, 42, 0.35);
+}
+
+.today-luxury-meta {
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: rgba(243, 232, 255, 0.8);
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .today-luxury-card {
+        padding: 20px 20px;
+        gap: 16px;
+    }
+    .today-luxury-revenue {
+        font-size: 27px;
+    }
+    .today-luxury-unit {
+        font-size: 25px;
+    }
+    .today-luxury-divider {
+        width: 100%;
+        height: 1px;
+        min-height: 1px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(253, 224, 71, 0.32), rgba(255, 255, 255, 0.08));
+    }
+    .today-luxury-right {
+        text-align: left;
+    }
+    .today-luxury-unit-head {
+        justify-content: flex-start;
+        flex-direction: row-reverse;
+    }
+}
+
 /* KPI Cards */
 .kpi-grid {
     display: grid;
