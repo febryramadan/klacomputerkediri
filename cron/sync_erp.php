@@ -1,8 +1,8 @@
 <?php
 /**
  * CLI Cron Job Script — Sinkronisasi Otomatis ERP KLA Computer (Cabang Kediri · Offline)
- * Dijadwalkan setiap 10 menit di cPanel:
- *   */10 * * * * /usr/local/bin/php -q /home/klacomputerkeff9/public_html/cron/sync_erp.php >/dev/null 2>&1
+ * Jadwal cPanel Cron Job: setiap 10 menit (Minute: every 10 min)
+ * Perintah: /usr/local/bin/php -q /home/klacomputerkeff9/public_html/cron/sync_erp.php >/dev/null 2>&1
  */
 
 declare(strict_types=1);
