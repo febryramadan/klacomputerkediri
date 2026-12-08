@@ -1,0 +1,1365 @@
+<?php
+/**
+ * Dashboard Penjualan — KLA Computer Kediri
+ * Teknologi: PHP, HTML5, CSS3, JavaScript (Chart.js), MySQL / MariaDB (phpMyAdmin)
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/auth.php';
+
+$currentUser = requireAuthPage();
+$isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
+if (!$isSuperAdmin) {
+    header('Location: sales.php');
+    exit;
+}
+$roleLabel = 'Super Admin';
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin — Sistem Informasi Store KLA Computer Kediri</title>
+    <link rel="icon" type="image/png" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
+    <link rel="shortcut icon" href="favicon.ico?v=<?= filemtime(__DIR__ . '/favicon.ico') ?>">
+    <link rel="apple-touch-icon" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo brand-logo-img">
+                    <img src="assets/img/logo-kla-kediri-crop.png" alt="Logo KLA Computer Kediri">
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">KLA Computer</span>
+                    <span class="brand-sub">Cabang Kediri</span>
+                </div>
+                <button class="sidebar-close" id="btnCloseSidebar" aria-label="Tutup Menu">&times;</button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-label">Menu Utama</div>
+                <a href="#section-overview" class="nav-item active" data-section="overview">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                    <span>Ringkasan Dashboard</span>
+                </a>
+                <a href="#section-sales" class="nav-item" data-section="sales">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Performa Sales</span>
+                </a>
+                <a href="#section-h2-rate" class="nav-item" data-section="h2-rate">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                    <span>H2 Rate Laptop</span>
+                </a>
+                <a href="#section-cross-selling" class="nav-item" data-section="cross-selling">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                    <span>Komitmen Cross-Selling</span>
+                </a>
+                <?php if ($isSuperAdmin): ?>
+                <a href="#section-target-sales" class="nav-item" data-section="target-sales">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                    <span>Isi Target Sales</span>
+                </a>
+                <a href="#section-users" class="nav-item" data-section="users">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                    <span>Kelola User Sales</span>
+                </a>
+                <a href="#laptop-aging" class="nav-item" data-section="laptop-aging" id="navLaptopAging">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    <span>List Laptop Aging</span>
+                </a>
+                <?php endif; ?>
+                <a href="#section-transactions" class="nav-item" data-section="transactions">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+                    <span>Data Transaksi</span>
+                </a>
+
+                <?php if ($isSuperAdmin): ?>
+                <div class="nav-label" style="margin-top: 1.25rem;">Aksi Data</div>
+                <button type="button" class="nav-item nav-btn" id="navBtnAdd">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                    <span>Tambah Transaksi</span>
+                </button>
+                <button type="button" class="nav-item nav-btn" id="navBtnImport">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>Upload Excel / CSV</span>
+                </button>
+                <?php endif; ?>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user-box">
+                    <div class="sidebar-user-info">
+                        <strong><?= htmlspecialchars($currentUser['nama_lengkap'], ENT_QUOTES, 'UTF-8') ?></strong>
+                        <span>@<?= htmlspecialchars($currentUser['username'], ENT_QUOTES, 'UTF-8') ?> · <?= $roleLabel ?></span>
+                    </div>
+                    <a href="logout.php" class="sidebar-logout-btn" title="Keluar / Logout">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    </a>
+                </div>
+                <div class="db-badge" id="dbStatusBadge">
+                    <span class="status-dot"></span>
+                    <span id="dbStatusText">Menghubungkan MySQL...</span>
+                </div>
+                <div class="db-meta">Database: <code>db_penjualan_kla</code></div>
+            </div>
+        </aside>
+
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <!-- Main Workspace -->
+        <div class="main-wrapper">
+            <!-- Top Header -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" id="btnOpenSidebar" aria-label="Buka Menu">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div>
+                        <h1 class="page-title" id="mainPageTitle">Dashboard Penjualan</h1>
+                        <p class="page-subtitle" id="activePeriodLabel">Memuat data laporan penjualan...</p>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <?php if ($isSuperAdmin): ?>
+                    <div class="topbar-action-group" id="topbarMainActions">
+                        <button type="button" class="btn btn-outline" id="btnImportCsv">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <span>Upload Excel</span>
+                        </button>
+                        <button type="button" class="btn btn-primary" id="btnAddTransaction">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            <span>Tambah Transaksi</span>
+                        </button>
+                    </div>
+                    <div class="topbar-action-group hidden" id="topbarAgingActions">
+                        <button type="button" class="btn btn-primary" id="btnTopAgingImport">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <span>Upload Excel Laptop Aging</span>
+                        </button>
+                    </div>
+                    <?php endif; ?>
+                    <a href="logout.php" class="btn btn-outline btn-logout-top" title="Keluar dari Dashboard">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </header>
+
+            <main class="content">
+                <div id="viewMainDashboard" class="dashboard-view">
+                <!-- Database Connection Alert (hidden unless MySQL error) -->
+                <div class="alert-banner hidden" id="dbErrorBanner">
+                    <div class="alert-icon">!</div>
+                    <div class="alert-body">
+                        <strong>Koneksi Database MySQL Belum Aktif</strong>
+                        <p id="dbErrorMessage">Pastikan Apache &amp; MySQL sudah dijalankan di XAMPP Control Panel. Anda juga dapat mengimpor file <code>database/database.sql</code> melalui phpMyAdmin.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnRetryConnect">Coba Lagi</button>
+                </div>
+
+                <!-- Global Filter Panel -->
+                <section class="filter-card">
+                    <div class="filter-grid">
+                        <div class="filter-group">
+                            <label for="filterDateFrom">Dari Tanggal</label>
+                            <input type="date" id="filterDateFrom" class="form-control">
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterDateTo">Sampai Tanggal</label>
+                            <input type="date" id="filterDateTo" class="form-control">
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterSales">Nama Sales</label>
+                            <select id="filterSales" class="form-control">
+                                <option value="ALL">Semua Sales</option>
+                            </select>
+                        </div>
+                        <div class="filter-group filter-search">
+                            <label for="filterSearch">Cari Barang / Sales / Faktur</label>
+                            <div class="search-input-wrap">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="filterSearch" class="form-control" placeholder="Contoh: Ideapad, LOQ, Advan, Mouse...">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filter-footer">
+                        <div class="active-filter-chips" id="activeFilterChips"></div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btnResetFilters">Reset Filter</button>
+                    </div>
+                </section>
+
+                <!-- Section 1: KPI & Overview Charts -->
+                <section id="section-overview" class="dashboard-section">
+                    <div class="kpi-grid">
+                        <article class="kpi-card kpi-primary">
+                            <div class="kpi-head">
+                                <span class="kpi-label">Total Jumlah (Omzet)</span>
+                                <span class="kpi-icon icon-blue">Rp</span>
+                            </div>
+                            <div class="kpi-value" id="kpiTotalOmzet">Rp 0</div>
+                            <div class="kpi-sub" id="kpiEstimasiAkhirBulan">Estimasi Akhir Bulan: Rp 0</div>
+                        </article>
+
+                        <article class="kpi-card">
+                            <div class="kpi-head">
+                                <span class="kpi-label">Total Qty Terjual (Laptop &amp; Tablet)</span>
+                                <span class="kpi-icon icon-emerald">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                </span>
+                            </div>
+                            <div class="kpi-value" id="kpiTotalQty">0 Unit</div>
+                            <div class="kpi-sub" id="kpiQtyDetail">0 Laptop · 0 Tablet</div>
+                        </article>
+
+                        <article class="kpi-card">
+                            <div class="kpi-head">
+                                <span class="kpi-label">KLA Care &amp; KLA Protect Berbayar</span>
+                                <span class="kpi-icon icon-indigo">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                </span>
+                            </div>
+                            <div class="kpi-value" id="kpiKlaServiceOmzet">Rp 0</div>
+                            <div class="kpi-sub" id="kpiKlaServiceDetail">0 Unit (0 KLA Care · 0 KLA Protect)</div>
+                        </article>
+
+                        <article class="kpi-card">
+                            <div class="kpi-head">
+                                <span class="kpi-label">Sales Aktif</span>
+                                <span class="kpi-icon icon-amber">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                </span>
+                            </div>
+                            <div class="kpi-value" id="kpiTotalSales">0</div>
+                            <div class="kpi-sub" id="kpiTotalHari">Dalam 0 hari transaksi</div>
+                        </article>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="charts-grid charts-grid-main">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Tren Penjualan Harian</h3>
+                                    <p class="card-desc">Total Jumlah (Rp) dan Qty Laptop &amp; Tablet terjual per Tanggal Transaksi</p>
+                                </div>
+                            </div>
+                            <div class="chart-box chart-box-lg">
+                                <canvas id="chartDailyTrend"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Perbandingan Omzet per Sales</h3>
+                                    <p class="card-desc">Total Jumlah (Rp) berdasarkan Nama Sales</p>
+                                </div>
+                            </div>
+                            <div class="chart-box chart-box-lg">
+                                <canvas id="chartSalesBar"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2: Sales Performance Table -->
+                <section id="section-sales" class="dashboard-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">Rekapitulasi Performa per Nama Sales</h3>
+                                <p class="card-desc">Realisasi omzet dan perbandingan terhadap Target All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
+                            </div>
+                            <?php if ($isSuperAdmin): ?>
+                            <a href="#section-target-sales" class="btn btn-outline btn-sm" id="btnJumpToTarget">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                                <span>Atur Target Sales</span>
+                            </a>
+                            <?php endif; ?>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table" id="salesSummaryTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Nama Sales</th>
+                                        <th class="text-right">Qty (Laptop &amp; Tablet)</th>
+                                        <th class="text-right">Realisasi vs Target All Revenue</th>
+                                        <th class="text-right">Target Laptop (90%)</th>
+                                        <th class="text-right">Target Aksesoris (10%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="salesSummaryBody">
+                                    <tr><td colspan="6" class="empty-cell">Memuat data sales...</td></tr>
+                                </tbody>
+                                <tfoot id="salesSummaryFoot"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2A: Rekapitulasi H2 Rate Laptop -->
+                <section id="section-h2-rate" class="dashboard-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">Rekapitulasi H2 Rate Laptop</h3>
+                                <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop per Nama Sales</p>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table" id="h2RateTable">
+                                <thead>
+                                    <tr>
+                                        <th class="col-no">#</th>
+                                        <th>Nama Sales</th>
+                                        <th class="text-right" title="Total HD + < HD kategori Laptop">HD <span style="font-weight:500;text-transform:none">(+&lt;HD)</span></th>
+                                        <th class="text-right">H1</th>
+                                        <th class="text-right">H2</th>
+                                        <th class="text-right">QTY</th>
+                                        <th class="text-right">Persentase HD</th>
+                                        <th class="text-right">Persentase H1</th>
+                                        <th class="text-right">Persentase H2</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="h2RateBody">
+                                    <tr><td colspan="9" class="empty-cell">Memuat data H2 Rate Laptop...</td></tr>
+                                </tbody>
+                                <tfoot id="h2RateFoot"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2A2: Rekapitulasi Komitmen Cross-Selling per Sales (3 Kartu) -->
+                <section id="section-cross-selling" class="dashboard-section">
+                    <div class="section-banner-head">
+                        <div>
+                            <h2 class="section-heading">Rekapitulasi Komitmen Cross-Selling per Sales</h2>
+                            <p class="card-desc">Monitoring pencapaian target komitmen KLA Care / Protect, Anti Virus Norton, dan Screen Guard</p>
+                        </div>
+                        <?php if ($isSuperAdmin): ?>
+                        <a href="#section-target-sales" class="btn btn-outline btn-sm">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                            <span>Isi Target Cross-Selling</span>
+                        </a>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="cross-selling-grid">
+                        <!-- Kartu 1: KLA Care / Protect -->
+                        <article class="card cs-card cs-card-indigo">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">KLA Care / Protect</h3>
+                                    <p class="card-desc">Total Qty KLA Care &amp; KLA Protect (hanya berbayar)</p>
+                                </div>
+                                <span class="kpi-icon icon-indigo">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                </span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table data-table-compact">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Sales</th>
+                                            <th class="text-right">Target</th>
+                                            <th class="text-right">Realisasi</th>
+                                            <th class="text-right">Pencapaian</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="csKlaBody">
+                                        <tr><td colspan="4" class="empty-cell">Memuat data...</td></tr>
+                                    </tbody>
+                                    <tfoot id="csKlaFoot"></tfoot>
+                                </table>
+                            </div>
+                        </article>
+
+                        <!-- Kartu 2: Anti Virus Norton -->
+                        <article class="card cs-card cs-card-amber">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Anti Virus Norton</h3>
+                                    <p class="card-desc">Total Qty Norton 360 1Y &amp; 3Y (berbayar &amp; tidak berbayar)</p>
+                                </div>
+                                <span class="kpi-icon icon-amber">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                </span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table data-table-compact">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Sales</th>
+                                            <th class="text-right">Target</th>
+                                            <th class="text-right">Realisasi</th>
+                                            <th class="text-right">Pencapaian</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="csNortonBody">
+                                        <tr><td colspan="4" class="empty-cell">Memuat data...</td></tr>
+                                    </tbody>
+                                    <tfoot id="csNortonFoot"></tfoot>
+                                </table>
+                            </div>
+                        </article>
+
+                        <!-- Kartu 3: Screen Guard -->
+                        <article class="card cs-card cs-card-emerald">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Screen Guard</h3>
+                                    <p class="card-desc">Total Qty semua jenis Screen Guard (berbayar &amp; tidak berbayar)</p>
+                                </div>
+                                <span class="kpi-icon icon-emerald">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                                </span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table data-table-compact">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Sales</th>
+                                            <th class="text-right">Target</th>
+                                            <th class="text-right">Realisasi</th>
+                                            <th class="text-right">Pencapaian</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="csScreenGuardBody">
+                                        <tr><td colspan="4" class="empty-cell">Memuat data...</td></tr>
+                                    </tbody>
+                                    <tfoot id="csScreenGuardFoot"></tfoot>
+                                </table>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <?php if ($isSuperAdmin): ?>
+                <!-- Section 2B: Menu Isi Target Sales -->
+                <section id="section-target-sales" class="dashboard-section">
+                    <div class="target-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Isi Target Sales</h3>
+                                    <p class="card-desc">Tentukan Target All Revenue — Target Laptop (90%) dan Target Aksesoris (10%) dihitung otomatis</p>
+                                </div>
+                            </div>
+                            <form id="targetSalesForm" class="target-form">
+                                <div class="form-group">
+                                    <label for="targetNamaSales">Nama Sales <span class="req">*</span></label>
+                                    <select id="targetNamaSales" name="nama_sales" class="form-control" required>
+                                        <option value="">-- Pilih Nama Sales --</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="targetAllRevenue">Target All Revenue</label>
+                                    <div class="accounting-input-wrap">
+                                        <span class="currency-prefix">Rp</span>
+                                        <input
+                                            type="text"
+                                            id="targetAllRevenue"
+                                            name="target_all_revenue"
+                                            class="form-control accounting-input"
+                                            inputmode="numeric"
+                                            autocomplete="off"
+                                            placeholder="0"
+                                        >
+                                    </div>
+                                    <span class="field-help">Ketik angka, otomatis diformat akunting (contoh: 150.000.000)</span>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="targetLaptop">Target Laptop <span class="pct-pill pill-blue">90%</span></label>
+                                        <div class="accounting-input-wrap readonly-wrap">
+                                            <span class="currency-prefix">Rp</span>
+                                            <input
+                                                type="text"
+                                                id="targetLaptop"
+                                                class="form-control accounting-input"
+                                                value="0"
+                                                readonly
+                                                tabindex="-1"
+                                            >
+                                        </div>
+                                        <span class="field-help">90% &times; Target All Revenue</span>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="targetAksesoris">Target Aksesoris <span class="pct-pill pill-emerald">10%</span></label>
+                                        <div class="accounting-input-wrap readonly-wrap">
+                                            <span class="currency-prefix">Rp</span>
+                                            <input
+                                                type="text"
+                                                id="targetAksesoris"
+                                                class="form-control accounting-input"
+                                                value="0"
+                                                readonly
+                                                tabindex="-1"
+                                            >
+                                        </div>
+                                        <span class="field-help">10% &times; Target All Revenue</span>
+                                    </div>
+                                </div>
+
+                                <div class="target-subdivider">Target Komitmen Cross-Selling (Unit / Qty)</div>
+
+                                <div class="form-row form-row-3">
+                                    <div class="form-group">
+                                        <label for="targetKlaCare">KLA Care / Protect</label>
+                                        <input type="number" id="targetKlaCare" name="target_kla_care" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="targetNorton">Anti Virus Norton</label>
+                                        <input type="number" id="targetNorton" name="target_norton" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="targetScreenGuard">Screen Guard</label>
+                                        <input type="number" id="targetScreenGuard" name="target_screen_guard" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                    </div>
+                                </div>
+
+                                <div class="target-form-actions">
+                                    <button type="button" class="btn btn-outline" id="btnResetTargetForm">Reset</button>
+                                    <button type="submit" class="btn btn-primary" id="btnSaveTarget">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        <span>Simpan Target Sales</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Daftar Target Sales Tersimpan</h3>
+                                    <p class="card-desc">Klik edit untuk mengubah target atau langsung lihat pencapaiannya di tabel Performa Sales</p>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table" id="savedTargetsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Sales</th>
+                                            <th class="text-right">Target All Revenue</th>
+                                            <th class="text-right">Laptop (90%)</th>
+                                            <th class="text-right">Aksesoris (10%)</th>
+                                            <th class="text-right">KLA Care</th>
+                                            <th class="text-right">Norton</th>
+                                            <th class="text-right">Screen Guard</th>
+                                            <th class="text-center col-actions">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="savedTargetsBody">
+                                        <tr><td colspan="8" class="empty-cell">Belum ada target sales yang disimpan.</td></tr>
+                                    </tbody>
+                                    <tfoot id="savedTargetsFoot"></tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2C: Kelola User Sales (Khusus Super Admin) -->
+                <section id="section-users" class="dashboard-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">Kelola User Sales</h3>
+                                <p class="card-desc">Tambahkan, ubah, nonaktifkan, atau hapus akun login untuk tim sales (khusus Super Admin)</p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" id="btnAddUser">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                <span>Tambah User Sales</span>
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table" id="usersTable">
+                                <thead>
+                                    <tr>
+                                        <th class="col-no">#</th>
+                                        <th>Username</th>
+                                        <th>Nama Lengkap</th>
+                                        <th>Terhubung ke Nama Sales</th>
+                                        <th class="text-center">Role</th>
+                                        <th class="text-center">Status</th>
+                                        <th>Login Terakhir</th>
+                                        <th class="text-center col-actions">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <tr><td colspan="8" class="empty-cell">Memuat daftar user...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <?php endif; ?>
+
+                <!-- Section 3: Detailed Transactions Table -->
+                <section id="section-transactions" class="dashboard-section">
+                    <div class="card">
+                        <div class="card-header table-header-flex">
+                            <div>
+                                <h3 class="card-title">Detail Data Transaksi Penjualan</h3>
+                                <p class="card-desc" id="tableCountInfo">Menampilkan data transaksi dari MySQL</p>
+                            </div>
+                            <div class="table-controls">
+                                <label class="inline-label">
+                                    Tampilkan
+                                    <select id="perPageSelect" class="form-control form-control-sm">
+                                        <option value="10">10</option>
+                                        <option value="20" selected>20</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                    baris
+                                </label>
+                                <?php if ($isSuperAdmin): ?>
+                                <button type="button" class="btn btn-ghost btn-sm" id="btnResetSeed" title="Kembalikan 210 data awal dari CSV">
+                                    Reset Data Awal
+                                </button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="data-table" id="transactionsTable">
+                                <thead>
+                                    <tr>
+                                        <th class="col-no">No</th>
+                                        <th class="sortable" data-sort="nama_sales">Nama Sales <span class="sort-icon"></span></th>
+                                        <th class="sortable" data-sort="tanggal_transaksi">Tanggal Transaksi <span class="sort-icon"></span></th>
+                                        <th class="sortable" data-sort="nama_barang">Nama Barang <span class="sort-icon"></span></th>
+                                        <th class="sortable text-right" data-sort="qty">Qty <span class="sort-icon"></span></th>
+                                        <th class="sortable text-right" data-sort="jumlah">Jumlah <span class="sort-icon"></span></th>
+                                        <th class="sortable text-center" data-sort="harga_h">Harga [Kolom H] <span class="sort-icon"></span></th>
+                                        <th class="text-center col-actions">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactionsBody">
+                                    <tr><td colspan="8" class="empty-cell">Memuat data transaksi...</td></tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="summary-row">
+                                        <td colspan="4" class="text-right"><strong>Total (Sesuai Filter Aktif)</strong></td>
+                                        <td class="text-right"><strong id="footerTotalQty">0</strong></td>
+                                        <td class="text-right"><strong id="footerTotalJumlah">Rp 0</strong></td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div class="pagination-bar">
+                            <div class="pagination-info" id="paginationInfo">Halaman 1 dari 1</div>
+                            <div class="pagination-controls" id="paginationControls"></div>
+                        </div>
+                    </div>
+                </section>
+                </div><!-- /#viewMainDashboard -->
+
+                <?php if ($isSuperAdmin): ?>
+                <!-- VIEW KHUSUS SUPER ADMIN: LIST LAPTOP AGING (TERPISAH DARI DATA PENJUALAN UTAMA) -->
+                <div id="viewLaptopAging" class="dashboard-view hidden">
+                    <!-- KPI Ringkasan Aging -->
+                    <section class="dashboard-section">
+                        <div class="kpi-grid">
+                            <article class="kpi-card kpi-primary">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Unit Aging</span>
+                                    <span class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="agingKpiTotal">0 Unit</div>
+                                <div class="kpi-sub" id="agingKpiPeriodeInfo">Belum ada data aging diunggah</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Stok Belum Terjual</span>
+                                    <span class="kpi-icon icon-amber">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="agingKpiTersedia">0 Unit</div>
+                                <div class="kpi-sub" id="agingKpiNilaiTersedia">Nilai Stok: Rp 0</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Sudah Terjual</span>
+                                    <span class="kpi-icon icon-emerald">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="agingKpiTerjual">0 Unit</div>
+                                <div class="kpi-sub" id="agingKpiTerjualPct">0,00% dari total aging</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Rata-Rata Umur SN</span>
+                                    <span class="kpi-icon icon-indigo">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="agingKpiAvgUmur">0 Hari</div>
+                                <div class="kpi-sub" id="agingKpiMaxUmur">Umur Tertua: 0 Hari</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Filter Khusus List Laptop Aging -->
+                    <section class="filter-card">
+                        <div class="filter-grid">
+                            <div class="filter-group">
+                                <label for="agingFilterPeriode">Periode / Sheet</label>
+                                <select id="agingFilterPeriode" class="form-control">
+                                    <option value="ALL">Semua Periode</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="agingFilterBrand">Brand / Merk</label>
+                                <select id="agingFilterBrand" class="form-control">
+                                    <option value="ALL">Semua Brand</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="agingFilterStatus">Status Unit</label>
+                                <select id="agingFilterStatus" class="form-control">
+                                    <option value="ALL">Semua Status</option>
+                                    <option value="available">Belum Terjual (Stok Aging)</option>
+                                    <option value="sold">Sudah Terjual</option>
+                                </select>
+                            </div>
+                            <div class="filter-group filter-search">
+                                <label for="agingFilterSearch">Cari Nama Barang / SN / Spek / Sales</label>
+                                <div class="search-input-wrap">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="agingFilterSearch" class="form-control" placeholder="Contoh: Ideapad, Aspire, SN, RTX4050, JULIO...">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="filter-footer">
+                            <div class="active-filter-chips" id="agingBrandSummaryChips">
+                                <span class="filter-chip-muted">Rekap brand akan tampil setelah data aging diunggah</span>
+                            </div>
+                            <button type="button" class="btn btn-ghost btn-sm" id="btnAgingResetFilter">Reset Filter</button>
+                        </div>
+                    </section>
+
+                    <!-- Tabel List Laptop Aging -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header table-header-flex">
+                                <div>
+                                    <h3 class="card-title">Daftar Unit Laptop Aging</h3>
+                                    <p class="card-desc" id="agingTableCountInfo">Data terpisah khusus Laptop Aging (tidak tergabung dengan data penjualan utama)</p>
+                                </div>
+                                <div class="table-controls">
+                                    <label class="inline-label">
+                                        Tampilkan
+                                        <select id="agingPerPage" class="form-control form-control-sm">
+                                            <option value="25" selected>25</option>
+                                            <option value="50">50</option>
+                                            <option value="100">100</option>
+                                            <option value="ALL">Semua</option>
+                                        </select>
+                                        baris
+                                    </label>
+                                    <button type="button" class="btn btn-outline btn-sm hidden" id="btnAgingDeletePeriode" title="Hapus seluruh data pada periode aktif">
+                                        Hapus Periode Ini
+                                    </button>
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnCardAgingImport">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Upload Excel Laptop Aging</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="data-table" id="agingTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-no sortable" data-aging-sort="no_urut">No <span class="sort-icon"></span></th>
+                                            <th class="sortable" data-aging-sort="nama_barang">Nama Barang &amp; Spesifikasi <span class="sort-icon"></span></th>
+                                            <th class="sortable" data-aging-sort="brand">Brand <span class="sort-icon"></span></th>
+                                            <th>SN</th>
+                                            <th class="sortable text-right" data-aging-sort="umur_hari">Umur SN <span class="sort-icon"></span></th>
+                                            <th class="sortable text-right" data-aging-sort="harga">Harga <span class="sort-icon"></span></th>
+                                            <th class="sortable" data-aging-sort="sales">Status / Sales <span class="sort-icon"></span></th>
+                                            <th class="text-center col-actions">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="agingTableBody">
+                                        <tr><td colspan="8" class="empty-cell">Belum ada data Laptop Aging. Klik tombol <strong>Upload Excel Laptop Aging</strong> untuk mengunggah data.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="pagination-bar">
+                                <div class="pagination-info" id="agingPaginationInfo">Menampilkan 0 unit</div>
+                                <div class="pagination-controls" id="agingPaginationControls"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div><!-- /#viewLaptopAging -->
+                <?php endif; ?>
+
+                <footer class="app-footer">
+                    <span>Sistem Informasi Store KLA Computer Kediri</span>
+                    <span class="app-footer-sep">&middot;</span>
+                    <span>Created by Febry Ramadan</span>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal: Tambah / Edit Transaksi -->
+    <div class="modal-overlay hidden" id="transactionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle">Tambah Data Transaksi</h3>
+                <button type="button" class="modal-close" data-close-modal="transactionModal">&times;</button>
+            </div>
+            <form id="transactionForm">
+                <input type="hidden" id="txId" name="id">
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="txNamaSales">Nama Sales <span class="req">*</span></label>
+                            <input type="text" id="txNamaSales" name="nama_sales" class="form-control" list="salesDatalist" required placeholder="Masukkan atau pilih nama sales">
+                            <datalist id="salesDatalist"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="txTanggal">Tanggal Transaksi <span class="req">*</span></label>
+                            <input type="date" id="txTanggal" name="tanggal_transaksi" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="txNamaBarang">Nama Barang <span class="req">*</span></label>
+                        <input type="text" id="txNamaBarang" name="nama_barang" class="form-control" required placeholder="Contoh: Ideapad Slim 3 82XN00C5ID">
+                    </div>
+
+                    <div class="form-row form-row-3">
+                        <div class="form-group">
+                            <label for="txQty">Qty <span class="req">*</span></label>
+                            <input type="number" id="txQty" name="qty" class="form-control" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="txJumlah">Jumlah (Rp) <span class="req">*</span></label>
+                            <input type="number" id="txJumlah" name="jumlah" class="form-control" min="0" step="1" value="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="txHargaH">Harga [Kolom H] <span class="req">*</span></label>
+                            <select id="txHargaH" name="harga_h" class="form-control" required>
+                                <option value="H2">H2</option>
+                                <option value="H1">H1</option>
+                                <option value="HD">HD</option>
+                                <option value="< HD">&lt; HD</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row form-row-3">
+                        <div class="form-group">
+                            <label for="txKelompok">Kategori / Kelompok</label>
+                            <input type="text" id="txKelompok" name="kelompok" class="form-control" list="kelompokDatalist" placeholder="LAP - LAPTOP">
+                            <datalist id="kelompokDatalist">
+                                <option value="LAP - LAPTOP"></option>
+                                <option value="TAB - TABLET"></option>
+                                <option value="PRN - PRINTER"></option>
+                                <option value="ACC - AKSESORIS LAPTOP"></option>
+                                <option value="SG - SCREENGUARD"></option>
+                                <option value="JASA - JASA"></option>
+                                <option value="BNS - BONUS"></option>
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="txNoFaktur">No. Faktur (Opsional)</label>
+                            <input type="text" id="txNoFaktur" name="no_faktur" class="form-control" placeholder="SO/00001/202612">
+                        </div>
+                        <div class="form-group">
+                            <label for="txCustomer">Nama Customer (Opsional)</label>
+                            <input type="text" id="txCustomer" name="nama_customer" class="form-control" placeholder="Nama pembeli">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="transactionModal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveTransaction">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Upload Excel / CSV & Sinkronisasi Akurat -->
+    <div class="modal-overlay hidden" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+        <div class="modal-card modal-card-lg">
+            <div class="modal-header">
+                <div>
+                    <h3 id="importModalTitle">Upload Excel / CSV &amp; Update Data Penjualan</h3>
+                    <p class="modal-subtitle">Sinkronisasi akurat berdasarkan No. Faktur &amp; Rentang Tanggal tanpa duplikasi</p>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="importModal">&times;</button>
+            </div>
+            <form id="importForm">
+                <div class="modal-body modal-body-scroll">
+                    <!-- Dropzone File Excel / CSV -->
+                    <div class="upload-dropzone" id="excelDropzone">
+                        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden">
+                        <div class="dropzone-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><polyline points="9 15 12 12 15 15"/></svg>
+                        </div>
+                        <div class="dropzone-text">
+                            <strong id="dropzoneFileName">Klik atau tarik file Excel (.xlsx / .xls / .csv) ke sini</strong>
+                            <span id="dropzoneFileMeta">Mendukung format <code>report-laba-rugi-per-nota_*.xlsx</code> maupun file Excel dari sumber lain</span>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnPickExcel">Pilih File</button>
+                    </div>
+
+                    <!-- Sheet Selector (jika workbook memiliki > 1 sheet) -->
+                    <div class="form-row hidden" id="sheetSelectorWrap">
+                        <div class="form-group">
+                            <label for="excelSheetSelect">Pilih Sheet Excel</label>
+                            <select id="excelSheetSelect" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status Pembacaan</label>
+                            <div class="status-pill-box" id="excelParseStatus">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Mode Sinkronisasi -->
+                    <div class="form-group">
+                        <label>Strategi Update Data</label>
+                        <div class="sync-mode-grid">
+                            <label class="radio-card radio-card-featured">
+                                <input type="radio" name="sync_mode" value="faktur_date" checked>
+                                <div>
+                                    <strong>No. Faktur &amp; Rentang Tanggal <span class="pct-pill pill-emerald">Direkomendasikan</span></strong>
+                                    <span>Memperbarui seluruh data pada rentang tanggal file + mencocokkan No. Faktur agar bebas duplikat. Tanggal lain tetap aman.</span>
+                                </div>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="sync_mode" value="faktur_only">
+                                <div>
+                                    <strong>Khusus per No. Faktur</strong>
+                                    <span>Hanya menimpa baris dengan No. Faktur yang ada di file Excel (cocok untuk revisi sebagian nota).</span>
+                                </div>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="sync_mode" value="date_range">
+                                <div>
+                                    <strong>Khusus per Rentang Tanggal</strong>
+                                    <span>Mengganti seluruh transaksi antara tanggal terawal hingga tanggal terakhir di file Excel.</span>
+                                </div>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="sync_mode" value="replace_all">
+                                <div>
+                                    <strong>Ganti Seluruh Database</strong>
+                                    <span>Menghapus seluruh data lama di database lalu menggantinya 100% dengan isi file ini.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Pemetaan Kolom (Auto-detect + Opsional Edit untuk Excel Sumber Lain) -->
+                    <details class="mapping-details hidden" id="columnMappingDetails">
+                        <summary>
+                            <span>Pemetaan Kolom Excel</span>
+                            <span class="mapping-badge" id="mappingStatusBadge">Otomatis Terdeteksi</span>
+                        </summary>
+                        <div class="mapping-grid" id="columnMappingGrid">
+                            <div class="form-group">
+                                <label for="mapNamaSales">Nama Sales <span class="req">*</span></label>
+                                <select id="mapNamaSales" class="form-control form-control-sm map-select" data-field="nama_sales"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapTanggal">Tanggal Transaksi <span class="req">*</span></label>
+                                <select id="mapTanggal" class="form-control form-control-sm map-select" data-field="tanggal_transaksi"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapNoFaktur">No. Faktur</label>
+                                <select id="mapNoFaktur" class="form-control form-control-sm map-select" data-field="no_faktur"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapNamaBarang">Nama Barang <span class="req">*</span></label>
+                                <select id="mapNamaBarang" class="form-control form-control-sm map-select" data-field="nama_barang"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapQty">Qty <span class="req">*</span></label>
+                                <select id="mapQty" class="form-control form-control-sm map-select" data-field="qty"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapJumlah">Jumlah (Rp) <span class="req">*</span></label>
+                                <select id="mapJumlah" class="form-control form-control-sm map-select" data-field="jumlah"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapHargaH">Harga [Kolom H]</label>
+                                <select id="mapHargaH" class="form-control form-control-sm map-select" data-field="harga_h"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapKelompok">Kelompok / Kategori</label>
+                                <select id="mapKelompok" class="form-control form-control-sm map-select" data-field="kelompok"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapCustomer">Nama Customer</label>
+                                <select id="mapCustomer" class="form-control form-control-sm map-select" data-field="nama_customer"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapMerk">Merk</label>
+                                <select id="mapMerk" class="form-control form-control-sm map-select" data-field="merk"></select>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- Live Dry-Run Preview dari MySQL -->
+                    <div class="sync-preview-panel hidden" id="syncPreviewPanel">
+                        <div class="sync-preview-head">
+                            <strong>Preview Sinkronisasi (Cek Sebelum Simpan)</strong>
+                            <span id="previewDateRangeBadge" class="badge-h badge-h1">-</span>
+                        </div>
+                        <div class="sync-stats-grid" id="syncStatsGrid"></div>
+                        <div class="sync-warning hidden" id="syncNewSalesWarning"></div>
+                        <div class="table-responsive" style="max-height: 190px; overflow-y: auto;">
+                            <table class="data-table data-table-compact">
+                                <thead>
+                                    <tr>
+                                        <th>Tanggal</th>
+                                        <th>No. Faktur</th>
+                                        <th>Nama Sales</th>
+                                        <th>Nama Barang</th>
+                                        <th class="text-right">Qty</th>
+                                        <th class="text-right">Jumlah</th>
+                                        <th class="text-center">H</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="syncSampleBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Riwayat Upload Terakhir -->
+                    <details class="mapping-details" id="importLogsDetails">
+                        <summary>
+                            <span>Riwayat Upload Terakhir</span>
+                            <span class="mapping-badge badge-neutral" id="importLogsCount">0 riwayat</span>
+                        </summary>
+                        <div class="table-responsive" style="margin-top: 10px;">
+                            <table class="data-table data-table-compact">
+                                <thead>
+                                    <tr>
+                                        <th>Waktu</th>
+                                        <th>Nama File</th>
+                                        <th>Periode</th>
+                                        <th class="text-right">Faktur</th>
+                                        <th class="text-right">Diperbarui / Masuk</th>
+                                        <th class="text-right">Total Omzet</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="importLogsBody">
+                                    <tr><td colspan="6" class="empty-cell">Belum ada riwayat upload.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="importModal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitImport" disabled>Terapkan &amp; Update Database</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <?php if ($isSuperAdmin): ?>
+    <!-- Modal: Tambah / Edit User Sales -->
+    <div class="modal-overlay hidden" id="userModal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+        <div class="modal-card modal-card-sm">
+            <div class="modal-header">
+                <h3 id="userModalTitle">Tambah User Sales</h3>
+                <button type="button" class="modal-close" data-close-modal="userModal">&times;</button>
+            </div>
+            <form id="userForm">
+                <input type="hidden" id="usrId" name="id">
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="usrUsername">Username <span class="req">*</span></label>
+                            <input type="text" id="usrUsername" name="username" class="form-control" required placeholder="misal: andri.sales" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label for="usrIsActive">Status Akun</label>
+                            <select id="usrIsActive" name="is_active" class="form-control">
+                                <option value="1">Aktif</option>
+                                <option value="0">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="usrNamaLengkap">Nama Lengkap <span class="req">*</span></label>
+                        <input type="text" id="usrNamaLengkap" name="nama_lengkap" class="form-control" required placeholder="Nama lengkap user sales">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="usrNamaSales">Hubungkan ke Nama Sales (Opsional)</label>
+                        <select id="usrNamaSales" name="nama_sales" class="form-control">
+                            <option value="">-- Tidak Dihubungkan --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="usrPassword">Password <span class="req" id="usrPwdReq">*</span></label>
+                        <input type="password" id="usrPassword" name="password" class="form-control" placeholder="Minimal 6 karakter" autocomplete="new-password">
+                        <span class="field-help" id="usrPwdHelp">Minimal 6 karakter.</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="userModal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveUser">Simpan User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Khusus: Upload Excel List Laptop Aging (Terpisah dari Upload Utama) -->
+    <div class="modal-overlay hidden" id="agingImportModal" role="dialog" aria-modal="true" aria-labelledby="agingImportTitle">
+        <div class="modal-card modal-card-lg">
+            <div class="modal-header">
+                <div>
+                    <h3 id="agingImportTitle">Upload Excel — List Laptop Aging</h3>
+                    <p class="modal-subtitle">Khusus untuk update data List Laptop Aging (terpisah dan tidak mengubah Data Transaksi Penjualan utama)</p>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="agingImportModal">&times;</button>
+            </div>
+            <form id="agingImportForm">
+                <div class="modal-body modal-body-scroll">
+                    <div class="upload-dropzone" id="agingDropzone">
+                        <input type="file" id="agingFileInput" accept=".xlsx,.xls,.csv" class="hidden">
+                        <div class="dropzone-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><polyline points="9 15 12 12 15 15"/></svg>
+                        </div>
+                        <div class="dropzone-text">
+                            <strong id="agingDropzoneName">Klik atau tarik file Excel Laptop Aging (.xlsx / .xls / .csv) ke sini</strong>
+                            <span id="agingDropzoneMeta">Mendukung multi-sheet bulanan (misal Oktober 2026, November 2026, Desember 2026)</span>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnPickAgingExcel">Pilih File</button>
+                    </div>
+
+                    <div class="form-row hidden" id="agingSheetSelectorWrap">
+                        <div class="form-group">
+                            <label for="agingSheetSelect">Sheet yang Akan Di-upload</label>
+                            <select id="agingSheetSelect" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status Pembacaan Excel</label>
+                            <div class="status-pill-box" id="agingParseStatus">-</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Strategi Update Data Laptop Aging</label>
+                        <div class="sync-mode-grid">
+                            <label class="radio-card radio-card-featured">
+                                <input type="radio" name="aging_sync_mode" value="replace_periode" checked>
+                                <div>
+                                    <strong>Update per Periode / Sheet <span class="pct-pill pill-emerald">Direkomendasikan</span></strong>
+                                    <span>Mengganti data khusus sheet/bulan yang dipilih; periode bulan lain tetap tersimpan aman.</span>
+                                </div>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="aging_sync_mode" value="upsert_sn">
+                                <div>
+                                    <strong>Gabung / Update per SN</strong>
+                                    <span>Memperbarui unit dengan SN yang sama pada periode tersebut dan menambahkan SN baru tanpa menghapus baris lama.</span>
+                                </div>
+                            </label>
+                            <label class="radio-card" style="grid-column: 1 / -1;">
+                                <input type="radio" name="aging_sync_mode" value="replace_all">
+                                <div>
+                                    <strong>Ganti Seluruh Data Laptop Aging</strong>
+                                    <span>Menghapus seluruh isi tabel Laptop Aging lama lalu menggantinya 100% dengan isi file ini (data penjualan utama tetap aman).</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="sync-preview-panel hidden" id="agingPreviewPanel">
+                        <div class="sync-preview-head">
+                            <strong>Preview Data Laptop Aging (Cek Sebelum Simpan)</strong>
+                            <span id="agingPreviewBadge" class="badge-h badge-h1">-</span>
+                        </div>
+                        <div class="sync-stats-grid" id="agingPreviewStats"></div>
+                        <div class="table-responsive" style="max-height: 210px; overflow-y: auto;">
+                            <table class="data-table data-table-compact">
+                                <thead>
+                                    <tr>
+                                        <th>Periode</th>
+                                        <th>Nama Barang</th>
+                                        <th>Brand</th>
+                                        <th>SN</th>
+                                        <th class="text-right">Umur SN</th>
+                                        <th class="text-right">Harga</th>
+                                        <th>Sales / Tgl Terjual</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="agingPreviewSampleBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <details class="mapping-details" id="agingLogsDetails">
+                        <summary>
+                            <span>Riwayat Upload Laptop Aging</span>
+                            <span class="mapping-badge badge-neutral" id="agingLogsCount">0 riwayat</span>
+                        </summary>
+                        <div class="table-responsive" style="margin-top: 10px;">
+                            <table class="data-table data-table-compact">
+                                <thead>
+                                    <tr>
+                                        <th>Waktu</th>
+                                        <th>Nama File</th>
+                                        <th>Periode / Sheet</th>
+                                        <th class="text-right">Diganti</th>
+                                        <th class="text-right">Masuk</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="agingLogsBody">
+                                    <tr><td colspan="5" class="empty-cell">Belum ada riwayat upload Laptop Aging.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="agingImportModal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitAgingImport" disabled>Simpan Data Laptop Aging</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Unit & Status Laptop Aging -->
+    <div class="modal-overlay hidden" id="agingEditModal" role="dialog" aria-modal="true" aria-labelledby="agingEditTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h3 id="agingEditTitle">Edit Status &amp; Unit Laptop Aging</h3>
+                    <p class="modal-subtitle">Ubah status menjadi Terjual / Stok Aging serta input Sales &amp; Tanggal Terjual</p>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="agingEditModal">&times;</button>
+            </div>
+            <form id="agingEditForm">
+                <input type="hidden" id="agEditId">
+                <div class="modal-body modal-body-scroll">
+                    <!-- Panel Status Penjualan -->
+                    <div class="aging-status-box">
+                        <div class="form-group">
+                            <label>Status Unit <span class="req">*</span></label>
+                            <div class="aging-status-toggle" role="radiogroup" aria-label="Status Unit Laptop Aging">
+                                <label class="aging-status-opt">
+                                    <input type="radio" name="ag_edit_status" id="agStatusAvailable" value="available">
+                                    <span class="aging-status-pill pill-stock">Stok Aging</span>
+                                </label>
+                                <label class="aging-status-opt">
+                                    <input type="radio" name="ag_edit_status" id="agStatusSold" value="sold">
+                                    <span class="aging-status-pill pill-sold">Terjual</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-row" id="agEditSoldFields" style="margin-top: 10px;">
+                            <div class="form-group">
+                                <label for="agEditSales">Nama Sales <span class="req" id="agSalesReq">*</span></label>
+                                <input type="text" id="agEditSales" class="form-control" list="agingSalesDatalist" placeholder="Pilih atau ketik nama sales">
+                                <datalist id="agingSalesDatalist"></datalist>
+                            </div>
+                            <div class="form-group">
+                                <label for="agEditTglTerjual">Tanggal Terjual <span class="req" id="agTglReq">*</span></label>
+                                <input type="date" id="agEditTglTerjual" class="form-control">
+                            </div>
+                        </div>
+                        <span class="field-help" id="agStatusHint">Jika dipilih <strong>Stok Aging</strong>, data Sales &amp; Tanggal Terjual akan dikosongkan otomatis.</span>
+                    </div>
+
+                    <div class="target-subdivider">Detail Informasi Unit</div>
+
+                    <div class="form-group">
+                        <label for="agEditNama">Nama Barang <span class="req">*</span></label>
+                        <input type="text" id="agEditNama" class="form-control" required>
+                    </div>
+                    <div class="form-row form-row-3">
+                        <div class="form-group">
+                            <label for="agEditBrand">Brand</label>
+                            <input type="text" id="agEditBrand" class="form-control" placeholder="ASUS / ACER / LENOVO">
+                        </div>
+                        <div class="form-group">
+                            <label for="agEditKategori">Kategori</label>
+                            <input type="text" id="agEditKategori" class="form-control" value="Laptop">
+                        </div>
+                        <div class="form-group">
+                            <label for="agEditUmur">Umur SN (Hari)</label>
+                            <input type="number" id="agEditUmur" class="form-control" min="0" step="1">
+                        </div>
+                    </div>
+                    <div class="form-row form-row-3">
+                        <div class="form-group">
+                            <label for="agEditSn">Serial Number (SN)</label>
+                            <input type="text" id="agEditSn" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="agEditHarga">Harga (Rp)</label>
+                            <input type="number" id="agEditHarga" class="form-control" min="0" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="agEditTglMasuk">Tanggal Masuk</label>
+                            <input type="date" id="agEditTglMasuk" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="agEditSpek">Spesifikasi</label>
+                        <textarea id="agEditSpek" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close-modal="agingEditModal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveAgingEdit">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        window.CURRENT_USER = <?= json_encode($currentUser, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    </script>
+    <script src="assets/js/app.js?v=<?= filemtime(__DIR__ . '/assets/js/app.js') ?>"></script>
+    <?php if ($isSuperAdmin): ?>
+    <script src="assets/js/aging.js?v=<?= filemtime(__DIR__ . '/assets/js/aging.js') ?>"></script>
+    <?php endif; ?>
+</body>
+</html>

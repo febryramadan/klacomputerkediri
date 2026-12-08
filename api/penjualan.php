@@ -1,0 +1,1652 @@
+<?php
+/**
+ * REST API Dashboard Penjualan KLA Computer Kediri
+ * Endpoint:
+ *   GET  ?action=dashboard   -> Ringkasan KPI, grafik tren harian, performa sales, distribusi Harga (H), top barang
+ *   GET  ?action=list        -> Data transaksi terfilter + sorting + pagination
+ *   GET  ?action=export_csv  -> Unduh CSV hasil filter
+ *   POST ?action=create      -> Tambah transaksi baru
+ *   POST ?action=update      -> Ubah transaksi berdasarkan id
+ *   POST ?action=delete      -> Hapus transaksi berdasarkan id
+ *   POST ?action=import_csv  -> Import file CSV ke database
+ *   POST ?action=reset_seed  -> Kembalikan data awal 210 baris dari CSV laporan
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../config/database.php';
+
+$action = $_GET['action'] ?? $_POST['action'] ?? 'dashboard';
+
+if ($action !== 'export_csv') {
+    header('Content-Type: application/json; charset=utf-8');
+}
+
+// Proteksi Autentikasi & Hak Akses
+$adminOnlyActions = [
+    'list', 'export_csv', 'targets',
+    'create', 'update', 'delete',
+    'import_csv', 'preview_sync', 'sync_excel', 'import_logs',
+    'save_target', 'delete_target', 'reset_seed',
+];
+if (in_array($action, $adminOnlyActions, true)) {
+    $authUser = requireSuperAdminApi();
+} else {
+    $authUser = requireAuthApi();
+}
+
+function jsonResponse(array $payload, int $status = 200): void
+{
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function buildFilterWhere(array $query): array
+{
+    $conditions = [];
+    $params = [];
+
+    $sales = trim((string)($query['sales'] ?? ''));
+    if ($sales !== '' && $sales !== 'ALL') {
+        $conditions[] = 'nama_sales = :sales';
+        $params[':sales'] = $sales;
+    }
+
+    $hargaH = trim((string)($query['harga_h'] ?? ''));
+    if ($hargaH !== '' && $hargaH !== 'ALL') {
+        $conditions[] = 'harga_h = :harga_h';
+        $params[':harga_h'] = $hargaH;
+    }
+
+    $dateFrom = trim((string)($query['date_from'] ?? ''));
+    if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+        $conditions[] = 'tanggal_transaksi >= :date_from';
+        $params[':date_from'] = $dateFrom;
+    }
+
+    $dateTo = trim((string)($query['date_to'] ?? ''));
+    if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+        $conditions[] = 'tanggal_transaksi <= :date_to';
+        $params[':date_to'] = $dateTo;
+    }
+
+    $tipe = trim((string)($query['tipe'] ?? 'all'));
+    if ($tipe === 'paid') {
+        $conditions[] = 'jumlah > 0';
+    } elseif ($tipe === 'bonus') {
+        $conditions[] = 'jumlah <= 0';
+    }
+
+    $search = trim((string)($query['search'] ?? ''));
+    if ($search !== '') {
+        $conditions[] = '(nama_barang LIKE :search1 OR nama_sales LIKE :search2 OR no_faktur LIKE :search3 OR nama_customer LIKE :search4 OR harga_h LIKE :search5)';
+        $like = '%' . $search . '%';
+        $params[':search1'] = $like;
+        $params[':search2'] = $like;
+        $params[':search3'] = $like;
+        $params[':search4'] = $like;
+        $params[':search5'] = $like;
+    }
+
+    $whereSql = empty($conditions) ? '1=1' : implode(' AND ', $conditions);
+    return [$whereSql, $params];
+}
+
+function getJsonBody(): array
+{
+    $raw = file_get_contents('php://input');
+    if ($raw !== false && trim($raw) !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+    }
+    return $_POST;
+}
+
+function isLaptopTabletCategory(?string $kelompok): bool
+{
+    $u = strtoupper(trim((string)$kelompok));
+    if ($u === '') {
+        return false;
+    }
+    if (str_contains($u, 'AKSESORIS') || str_contains($u, 'BONUS')) {
+        return false;
+    }
+    return str_starts_with($u, 'LAP -')
+        || str_starts_with($u, 'TAB -')
+        || str_starts_with($u, 'TBL -')
+        || str_contains($u, 'LAPTOP')
+        || str_contains($u, 'TABLET');
+}
+
+function normalizeUploadedRecords(array $rawRows): array
+{
+    $valid = [];
+    $skipped = 0;
+
+    foreach ($rawRows as $r) {
+        if (!is_array($r)) {
+            $skipped++;
+            continue;
+        }
+
+        $sales = trim(preg_replace('/\s+/', ' ', (string)($r['nama_sales'] ?? '')));
+        $tanggal = trim((string)($r['tanggal_transaksi'] ?? ''));
+        $barang = html_entity_decode(trim((string)($r['nama_barang'] ?? '')), ENT_QUOTES, 'UTF-8');
+
+        if ($sales === '' || strtoupper($sales) === 'NAN' || $barang === '' || strtoupper($barang) === 'NAN') {
+            $skipped++;
+            continue;
+        }
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+            $ts = strtotime($tanggal);
+            if ($ts === false) {
+                $skipped++;
+                continue;
+            }
+            $tanggal = date('Y-m-d', $ts);
+        }
+
+        $qty = (int)round((float)($r['qty'] ?? 0));
+        if ($qty <= 0) {
+            $qty = 1;
+        }
+
+        $jumlahVal = $r['jumlah'] ?? 0;
+        if (is_string($jumlahVal)) {
+            $clean = str_replace(['Rp', 'rp', ' ', ','], '', $jumlahVal);
+            $jumlah = is_numeric($clean) ? (float)$clean : 0.0;
+        } else {
+            $jumlah = (float)$jumlahVal;
+        }
+        if ($jumlah < 0) {
+            $jumlah = 0.0;
+        }
+
+        $hargaH = trim((string)($r['harga_h'] ?? ''));
+        if ($hargaH === '' || strtoupper($hargaH) === 'NAN') {
+            $hargaH = '-';
+        }
+
+        $noFaktur = trim((string)($r['no_faktur'] ?? ''));
+        $customer = trim((string)($r['nama_customer'] ?? ''));
+        $kelompok = trim((string)($r['kelompok'] ?? ''));
+        $merk = trim((string)($r['merk'] ?? ''));
+
+        $valid[] = [
+            'nama_sales'        => $sales,
+            'tanggal_transaksi' => $tanggal,
+            'nama_barang'       => $barang,
+            'qty'               => $qty,
+            'jumlah'            => round($jumlah, 2),
+            'harga_h'           => $hargaH,
+            'no_faktur'         => ($noFaktur !== '' && strtoupper($noFaktur) !== 'NAN') ? $noFaktur : null,
+            'nama_customer'     => ($customer !== '' && strtoupper($customer) !== 'NAN') ? $customer : null,
+            'kelompok'          => ($kelompok !== '' && strtoupper($kelompok) !== 'NAN') ? $kelompok : null,
+            'merk'              => ($merk !== '' && strtoupper($merk) !== 'NAN') ? $merk : null,
+        ];
+    }
+
+    return ['records' => $valid, 'skipped' => $skipped];
+}
+
+function fetchExistingFakturSet(PDO $pdo, array $fakturs): array
+{
+    if (empty($fakturs)) {
+        return [];
+    }
+    $existing = [];
+    foreach (array_chunk($fakturs, 400) as $chunk) {
+        $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+        $stmt = $pdo->prepare("SELECT DISTINCT no_faktur FROM penjualan WHERE no_faktur IN ({$placeholders})");
+        $stmt->execute($chunk);
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $f) {
+            $existing[$f] = true;
+        }
+    }
+    return $existing;
+}
+
+function analyzeSyncImpact(PDO $pdo, array $records, string $syncMode): array
+{
+    $dates = [];
+    $fakturSet = [];
+    $salesSet = [];
+    $totalOmzet = 0.0;
+    $totalQtyAll = 0;
+    $qtyLaptopTablet = 0;
+
+    foreach ($records as $r) {
+        $dates[$r['tanggal_transaksi']] = true;
+        if ($r['no_faktur'] !== null) {
+            $fakturSet[$r['no_faktur']] = true;
+        }
+        $salesSet[$r['nama_sales']] = true;
+        $totalOmzet += $r['jumlah'];
+        $totalQtyAll += $r['qty'];
+        if (isLaptopTabletCategory($r['kelompok'])) {
+            $qtyLaptopTablet += $r['qty'];
+        }
+    }
+
+    $dateKeys = array_keys($dates);
+    sort($dateKeys);
+    $dateFrom = $dateKeys[0] ?? null;
+    $dateTo = $dateKeys[count($dateKeys) - 1] ?? null;
+    $fakturs = array_keys($fakturSet);
+
+    $existingFakturMap = fetchExistingFakturSet($pdo, $fakturs);
+    $fakturExisting = count($existingFakturMap);
+    $fakturNew = count($fakturs) - $fakturExisting;
+
+    $totalDbRows = (int)$pdo->query('SELECT COUNT(*) FROM penjualan')->fetchColumn();
+    $rowsToReplace = 0;
+
+    if ($syncMode === 'replace_all') {
+        $rowsToReplace = $totalDbRows;
+    } elseif ($syncMode === 'date_range' && $dateFrom && $dateTo) {
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM penjualan WHERE tanggal_transaksi BETWEEN ? AND ?');
+        $stmt->execute([$dateFrom, $dateTo]);
+        $rowsToReplace = (int)$stmt->fetchColumn();
+    } elseif ($syncMode === 'faktur_only') {
+        foreach (array_chunk($fakturs, 400) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM penjualan WHERE no_faktur IN ({$placeholders})");
+            $stmt->execute($chunk);
+            $rowsToReplace += (int)$stmt->fetchColumn();
+        }
+    } elseif ($syncMode === 'faktur_date' && $dateFrom && $dateTo) {
+        // Hitung baris dalam rentang tanggal + baris di luar rentang tanggal yang memiliki No. Faktur sama
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM penjualan WHERE tanggal_transaksi BETWEEN ? AND ?');
+        $stmt->execute([$dateFrom, $dateTo]);
+        $rowsToReplace = (int)$stmt->fetchColumn();
+
+        foreach (array_chunk($fakturs, 400) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM penjualan
+                 WHERE (tanggal_transaksi < ? OR tanggal_transaksi > ?)
+                   AND no_faktur IN ({$placeholders})"
+            );
+            $stmt->execute(array_merge([$dateFrom, $dateTo], $chunk));
+            $rowsToReplace += (int)$stmt->fetchColumn();
+        }
+    }
+
+    $existingSales = $pdo->query('SELECT DISTINCT nama_sales FROM penjualan')->fetchAll(PDO::FETCH_COLUMN);
+    $existingSalesMap = array_flip($existingSales);
+    $newSales = [];
+    foreach (array_keys($salesSet) as $sName) {
+        if (!isset($existingSalesMap[$sName])) {
+            $newSales[] = $sName;
+        }
+    }
+
+    return [
+        'sync_mode'         => $syncMode,
+        'valid_rows'        => count($records),
+        'date_from'         => $dateFrom,
+        'date_to'           => $dateTo,
+        'total_days'        => count($dateKeys),
+        'fakturs'           => $fakturs,
+        'total_faktur'      => count($fakturs),
+        'faktur_existing'   => $fakturExisting,
+        'faktur_new'        => $fakturNew,
+        'total_db_rows'     => $totalDbRows,
+        'rows_to_replace'   => $rowsToReplace,
+        'rows_untouched'    => max(0, $totalDbRows - $rowsToReplace),
+        'total_omzet'       => round($totalOmzet, 2),
+        'total_qty_all'     => $totalQtyAll,
+        'qty_laptop_tablet' => $qtyLaptopTablet,
+        'new_sales'         => $newSales,
+    ];
+}
+
+function executeSyncDelete(PDO $pdo, array $analysis, string $syncMode): int
+{
+    $deleted = 0;
+    $dateFrom = $analysis['date_from'];
+    $dateTo = $analysis['date_to'];
+    $fakturs = $analysis['fakturs'];
+
+    if ($syncMode === 'replace_all') {
+        $deleted = (int)$pdo->exec('DELETE FROM penjualan');
+    } elseif ($syncMode === 'date_range' && $dateFrom && $dateTo) {
+        $stmt = $pdo->prepare('DELETE FROM penjualan WHERE tanggal_transaksi BETWEEN ? AND ?');
+        $stmt->execute([$dateFrom, $dateTo]);
+        $deleted = $stmt->rowCount();
+    } elseif ($syncMode === 'faktur_only') {
+        foreach (array_chunk($fakturs, 400) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $pdo->prepare("DELETE FROM penjualan WHERE no_faktur IN ({$placeholders})");
+            $stmt->execute($chunk);
+            $deleted += $stmt->rowCount();
+        }
+    } elseif ($syncMode === 'faktur_date' && $dateFrom && $dateTo) {
+        // 1. Hapus semua baris lama dalam rentang tanggal laporan
+        $stmt = $pdo->prepare('DELETE FROM penjualan WHERE tanggal_transaksi BETWEEN ? AND ?');
+        $stmt->execute([$dateFrom, $dateTo]);
+        $deleted += $stmt->rowCount();
+
+        // 2. Hapus juga No. Faktur sama yang mungkin sebelumnya berada di tanggal berbeda (anti duplikat)
+        foreach (array_chunk($fakturs, 400) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $pdo->prepare("DELETE FROM penjualan WHERE no_faktur IN ({$placeholders})");
+            $stmt->execute($chunk);
+            $deleted += $stmt->rowCount();
+        }
+    }
+
+    return $deleted;
+}
+
+try {
+    $pdo = getDbConnection();
+
+    switch ($action) {
+        case 'dashboard': {
+            [$where, $params] = buildFilterWhere($_GET);
+
+            // Kondisi kategori Laptop & Tablet (mengecualikan aksesoris/bonus)
+            $laptopTabletCond = "(
+                (
+                    UPPER(COALESCE(kelompok, '')) LIKE 'LAP -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TAB -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE '%LAPTOP%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE '%TABLET%'
+                )
+                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
+                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
+            )";
+
+            // Kondisi KLA Care & KLA Protect Berbayar (Jumlah > 0)
+            $klaServicePaidCond = "(
+                (UPPER(COALESCE(nama_barang, '')) LIKE '%KLA CARE%'
+                 OR UPPER(COALESCE(nama_barang, '')) LIKE '%KLA PROTECT%')
+                AND jumlah > 0
+            )";
+
+            // 1. KPI Ringkasan Utama
+            $kpiStmt = $pdo->prepare("
+                SELECT
+                    COUNT(*) AS total_transaksi,
+                    COALESCE(SUM(qty), 0) AS total_qty,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN qty ELSE 0 END), 0) AS qty_laptop_tablet,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS qty_laptop,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%') THEN qty ELSE 0 END), 0) AS qty_tablet,
+                    COALESCE(SUM(CASE WHEN {$klaServicePaidCond} THEN jumlah ELSE 0 END), 0) AS kla_service_omzet,
+                    COALESCE(SUM(CASE WHEN {$klaServicePaidCond} THEN qty ELSE 0 END), 0) AS kla_service_qty,
+                    COALESCE(SUM(CASE WHEN UPPER(COALESCE(nama_barang, '')) LIKE '%KLA CARE%' AND jumlah > 0 THEN qty ELSE 0 END), 0) AS kla_care_qty,
+                    COALESCE(SUM(CASE WHEN UPPER(COALESCE(nama_barang, '')) LIKE '%KLA PROTECT%' AND jumlah > 0 THEN qty ELSE 0 END), 0) AS kla_protect_qty,
+                    COALESCE(SUM(CASE WHEN UPPER(COALESCE(nama_barang, '')) LIKE '%KLA CARE%' AND jumlah > 0 THEN jumlah ELSE 0 END), 0) AS kla_care_omzet,
+                    COALESCE(SUM(CASE WHEN UPPER(COALESCE(nama_barang, '')) LIKE '%KLA PROTECT%' AND jumlah > 0 THEN jumlah ELSE 0 END), 0) AS kla_protect_omzet,
+                    COALESCE(SUM(jumlah), 0) AS total_omzet,
+                    SUM(CASE WHEN jumlah > 0 THEN 1 ELSE 0 END) AS transaksi_berbayar,
+                    SUM(CASE WHEN jumlah <= 0 THEN 1 ELSE 0 END) AS transaksi_bonus,
+                    COALESCE(SUM(CASE WHEN jumlah > 0 THEN qty ELSE 0 END), 0) AS qty_berbayar,
+                    COUNT(DISTINCT nama_sales) AS total_sales,
+                    COUNT(DISTINCT tanggal_transaksi) AS total_hari,
+                    MIN(tanggal_transaksi) AS min_filtered_date,
+                    MAX(tanggal_transaksi) AS max_filtered_date
+                FROM penjualan
+                WHERE {$where}
+            ");
+            $kpiStmt->execute($params);
+            $kpi = $kpiStmt->fetch();
+
+            $transaksiBerbayar = (int)$kpi['transaksi_berbayar'];
+            $totalOmzet = (float)$kpi['total_omzet'];
+            $kpi['total_transaksi'] = (int)$kpi['total_transaksi'];
+            $kpi['total_qty'] = (int)$kpi['total_qty'];
+            $kpi['qty_laptop_tablet'] = (int)$kpi['qty_laptop_tablet'];
+            $kpi['qty_laptop'] = (int)$kpi['qty_laptop'];
+            $kpi['qty_tablet'] = (int)$kpi['qty_tablet'];
+            $kpi['kla_service_omzet'] = (float)$kpi['kla_service_omzet'];
+            $kpi['kla_service_qty'] = (int)$kpi['kla_service_qty'];
+            $kpi['kla_care_qty'] = (int)$kpi['kla_care_qty'];
+            $kpi['kla_protect_qty'] = (int)$kpi['kla_protect_qty'];
+            $kpi['kla_care_omzet'] = (float)$kpi['kla_care_omzet'];
+            $kpi['kla_protect_omzet'] = (float)$kpi['kla_protect_omzet'];
+            $kpi['total_omzet'] = $totalOmzet;
+            $kpi['transaksi_berbayar'] = $transaksiBerbayar;
+            $kpi['transaksi_bonus'] = (int)$kpi['transaksi_bonus'];
+            $kpi['qty_berbayar'] = (int)$kpi['qty_berbayar'];
+            $kpi['total_sales'] = (int)$kpi['total_sales'];
+            $kpi['total_hari'] = (int)$kpi['total_hari'];
+            $kpi['avg_berbayar'] = $transaksiBerbayar > 0 ? round($totalOmzet / $transaksiBerbayar, 2) : 0;
+
+            // Estimasi Revenue Sampai Akhir Bulan = (Total Revenue / Hari Berjalan) * Total Hari Bulan Berjalan
+            $filterDateFrom = trim((string)($_GET['date_from'] ?? ''));
+            $filterDateTo = trim((string)($_GET['date_to'] ?? ''));
+            $refEndDate = ($filterDateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filterDateTo))
+                ? $filterDateTo
+                : ($kpi['max_filtered_date'] ?: date('Y-m-d'));
+            $refEndTs = strtotime($refEndDate);
+            $daysInMonth = (int)date('t', $refEndTs);
+            $dayOfMonth = (int)date('j', $refEndTs);
+
+            $elapsedDays = $dayOfMonth;
+            if ($filterDateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filterDateFrom)) {
+                $fromTs = strtotime($filterDateFrom);
+                if ($fromTs <= $refEndTs && date('Y-m', $fromTs) === date('Y-m', $refEndTs) && (int)date('j', $fromTs) > 1) {
+                    $elapsedDays = max(1, (int)round(($refEndTs - $fromTs) / 86400) + 1);
+                }
+            }
+
+            $kpi['hari_berjalan'] = $elapsedDays;
+            $kpi['total_hari_bulan'] = $daysInMonth;
+            $kpi['estimasi_akhir_bulan'] = $elapsedDays > 0 ? round(($totalOmzet / $elapsedDays) * $daysInMonth, 0) : 0;
+            unset($kpi['min_filtered_date'], $kpi['max_filtered_date']);
+
+            // 2. Tren Penjualan Harian
+            $laptopOnlyCond = "({$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%')";
+            $dailyStmt = $pdo->prepare("
+                SELECT
+                    tanggal_transaksi,
+                    COUNT(*) AS jumlah_baris,
+                    SUM(CASE WHEN jumlah > 0 THEN 1 ELSE 0 END) AS baris_berbayar,
+                    COALESCE(SUM(qty), 0) AS total_qty,
+                    COALESCE(SUM(CASE WHEN {$laptopOnlyCond} THEN qty ELSE 0 END), 0) AS qty_laptop,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN qty ELSE 0 END), 0) AS qty_laptop_tablet,
+                    COALESCE(SUM(jumlah), 0) AS total_omzet
+                FROM penjualan
+                WHERE {$where}
+                GROUP BY tanggal_transaksi
+                ORDER BY tanggal_transaksi ASC
+            ");
+            $dailyStmt->execute($params);
+            $dailyTrend = array_map(fn($r) => [
+                'tanggal_transaksi' => $r['tanggal_transaksi'],
+                'jumlah_baris'      => (int)$r['jumlah_baris'],
+                'baris_berbayar'    => (int)$r['baris_berbayar'],
+                'total_qty'         => (int)$r['total_qty'],
+                'qty_laptop'        => (int)$r['qty_laptop'],
+                'qty_laptop_tablet' => (int)$r['qty_laptop_tablet'],
+                'total_omzet'       => (float)$r['total_omzet'],
+            ], $dailyStmt->fetchAll());
+
+            // 3. Performa Per Nama Sales + Target Sales
+            $targetRows = $pdo->query("
+                SELECT id, nama_sales, target_all_revenue, target_laptop, target_aksesoris,
+                       target_kla_care, target_norton, target_screen_guard, updated_at
+                FROM target_sales
+                ORDER BY nama_sales ASC
+            ")->fetchAll();
+            $targetMap = [];
+            $targetsList = [];
+            foreach ($targetRows as $tr) {
+                $item = [
+                    'id'                  => (int)$tr['id'],
+                    'nama_sales'          => $tr['nama_sales'],
+                    'target_all_revenue'  => (float)$tr['target_all_revenue'],
+                    'target_laptop'       => (float)$tr['target_laptop'],
+                    'target_aksesoris'    => (float)$tr['target_aksesoris'],
+                    'target_kla_care'     => (int)$tr['target_kla_care'],
+                    'target_norton'       => (int)$tr['target_norton'],
+                    'target_screen_guard' => (int)$tr['target_screen_guard'],
+                    'updated_at'          => $tr['updated_at'],
+                ];
+                $targetMap[$tr['nama_sales']] = $item;
+                $targetsList[] = $item;
+            }
+
+            $salesStmt = $pdo->prepare("
+                SELECT
+                    nama_sales,
+                    COUNT(*) AS total_baris,
+                    SUM(CASE WHEN jumlah > 0 THEN 1 ELSE 0 END) AS baris_berbayar,
+                    SUM(CASE WHEN jumlah <= 0 THEN 1 ELSE 0 END) AS baris_bonus,
+                    COALESCE(SUM(qty), 0) AS total_qty,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN qty ELSE 0 END), 0) AS qty_laptop,
+                    COALESCE(SUM(jumlah), 0) AS total_omzet,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN jumlah ELSE 0 END), 0) AS omzet_laptop,
+                    COALESCE(SUM(CASE WHEN NOT {$laptopTabletCond} THEN jumlah ELSE 0 END), 0) AS omzet_aksesoris,
+                    SUM(CASE WHEN harga_h = 'H2' THEN 1 ELSE 0 END) AS h2_count,
+                    SUM(CASE WHEN harga_h = 'H1' THEN 1 ELSE 0 END) AS h1_count,
+                    SUM(CASE WHEN harga_h = 'HD' THEN 1 ELSE 0 END) AS hd_count,
+                    SUM(CASE WHEN harga_h = '< HD' THEN 1 ELSE 0 END) AS under_hd_count,
+                    COALESCE(SUM(CASE WHEN harga_h = 'H2' THEN jumlah ELSE 0 END), 0) AS h2_omzet,
+                    COALESCE(SUM(CASE WHEN harga_h = 'H1' THEN jumlah ELSE 0 END), 0) AS h1_omzet,
+                    COALESCE(SUM(CASE WHEN harga_h = 'HD' THEN jumlah ELSE 0 END), 0) AS hd_omzet,
+                    COALESCE(SUM(CASE WHEN harga_h = '< HD' THEN jumlah ELSE 0 END), 0) AS under_hd_omzet
+                FROM penjualan
+                WHERE {$where}
+                GROUP BY nama_sales
+                ORDER BY total_omzet DESC
+            ");
+            $salesStmt->execute($params);
+            $salesSummary = array_map(function ($r) use ($targetMap) {
+                $totalOmzet = (float)$r['total_omzet'];
+                $omzetLaptop = (float)$r['omzet_laptop'];
+                $omzetAksesoris = (float)$r['omzet_aksesoris'];
+                $t = $targetMap[$r['nama_sales']] ?? null;
+                $targetAll = $t ? $t['target_all_revenue'] : 0.0;
+                $targetLaptop = $t ? $t['target_laptop'] : 0.0;
+                $targetAksesoris = $t ? $t['target_aksesoris'] : 0.0;
+
+                return [
+                    'nama_sales'             => $r['nama_sales'],
+                    'total_baris'            => (int)$r['total_baris'],
+                    'baris_berbayar'         => (int)$r['baris_berbayar'],
+                    'baris_bonus'            => (int)$r['baris_bonus'],
+                    'total_qty'              => (int)$r['total_qty'],
+                    'qty_laptop'             => (int)$r['qty_laptop'],
+                    'total_omzet'            => $totalOmzet,
+                    'omzet_laptop'           => $omzetLaptop,
+                    'omzet_aksesoris'        => $omzetAksesoris,
+                    'target_all_revenue'     => $targetAll,
+                    'target_laptop'          => $targetLaptop,
+                    'target_aksesoris'       => $targetAksesoris,
+                    'pencapaian_all_pct'       => $targetAll > 0 ? round(($totalOmzet / $targetAll) * 100, 2) : null,
+                    'pencapaian_laptop_pct'    => $targetLaptop > 0 ? round(($omzetLaptop / $targetLaptop) * 100, 2) : null,
+                    'pencapaian_aksesoris_pct' => $targetAksesoris > 0 ? round(($omzetAksesoris / $targetAksesoris) * 100, 2) : null,
+                    'h2_count'               => (int)$r['h2_count'],
+                    'h1_count'               => (int)$r['h1_count'],
+                    'hd_count'               => (int)$r['hd_count'],
+                    'under_hd_count'         => (int)$r['under_hd_count'],
+                    'h2_omzet'               => (float)$r['h2_omzet'],
+                    'h1_omzet'               => (float)$r['h1_omzet'],
+                    'hd_omzet'               => (float)$r['hd_omzet'],
+                    'under_hd_omzet'         => (float)$r['under_hd_omzet'],
+                ];
+            }, $salesStmt->fetchAll());
+
+            // 3B. Rekapitulasi H2 Rate Laptop (HD mencakup HD + < HD, khusus kategori Laptop/Tablet)
+            $h2RateStmt = $pdo->prepare("
+                SELECT
+                    nama_sales,
+                    COALESCE(SUM(CASE WHEN harga_h IN ('HD', '< HD') THEN qty ELSE 0 END), 0) AS hd_qty,
+                    COALESCE(SUM(CASE WHEN harga_h = 'HD' THEN qty ELSE 0 END), 0) AS hd_only_qty,
+                    COALESCE(SUM(CASE WHEN harga_h = '< HD' THEN qty ELSE 0 END), 0) AS under_hd_qty,
+                    COALESCE(SUM(CASE WHEN harga_h = 'H1' THEN qty ELSE 0 END), 0) AS h1_qty,
+                    COALESCE(SUM(CASE WHEN harga_h = 'H2' THEN qty ELSE 0 END), 0) AS h2_qty
+                FROM penjualan
+                WHERE {$where} AND {$laptopTabletCond}
+                GROUP BY nama_sales
+                ORDER BY
+                    CASE WHEN (COALESCE(SUM(CASE WHEN harga_h IN ('HD', '< HD', 'H1', 'H2') THEN qty ELSE 0 END), 0)) > 0
+                         THEN COALESCE(SUM(CASE WHEN harga_h = 'H2' THEN qty ELSE 0 END), 0) / COALESCE(SUM(CASE WHEN harga_h IN ('HD', '< HD', 'H1', 'H2') THEN qty ELSE 0 END), 0)
+                         ELSE 0 END DESC,
+                    COALESCE(SUM(qty), 0) DESC
+            ");
+            $h2RateStmt->execute($params);
+            $h2RateLaptop = array_map(function ($r) {
+                $hd = (int)$r['hd_qty'];
+                $h1 = (int)$r['h1_qty'];
+                $h2 = (int)$r['h2_qty'];
+                $qty = $hd + $h1 + $h2;
+                return [
+                    'nama_sales'   => $r['nama_sales'],
+                    'hd'           => $hd,
+                    'hd_only'      => (int)$r['hd_only_qty'],
+                    'under_hd'     => (int)$r['under_hd_qty'],
+                    'h1'           => $h1,
+                    'h2'           => $h2,
+                    'qty'          => $qty,
+                    'pct_hd'       => $qty > 0 ? round(($hd / $qty) * 100, 2) : 0.0,
+                    'pct_h1'       => $qty > 0 ? round(($h1 / $qty) * 100, 2) : 0.0,
+                    'pct_h2'       => $qty > 0 ? round(($h2 / $qty) * 100, 2) : 0.0,
+                ];
+            }, $h2RateStmt->fetchAll());
+
+            // 3C. Rekapitulasi Komitmen Cross-Selling per Sales (KLA Care/Protect Berbayar, Anti Virus Norton, Screen Guard)
+            $nortonCond = "(
+                UPPER(COALESCE(nama_barang, '')) LIKE '%NORTON 360 STANDARD 1 DEVICE 1 YEAR%'
+                OR UPPER(COALESCE(nama_barang, '')) LIKE '%NORTON 360 STANDARD 1 DEVICE 3 YEAR%'
+                OR UPPER(COALESCE(nama_barang, '')) LIKE '%NORTON 360%'
+            )";
+            $screenGuardCond = "(
+                UPPER(COALESCE(nama_barang, '')) LIKE '%SCREEN GUARD%'
+                OR UPPER(COALESCE(nama_barang, '')) LIKE '%SCREENGUARD%'
+                OR UPPER(COALESCE(kelompok, '')) LIKE 'SG -%'
+                OR UPPER(COALESCE(kelompok, '')) LIKE '%SCREENGUARD%'
+            )";
+
+            $crossStmt = $pdo->prepare("
+                SELECT
+                    nama_sales,
+                    COALESCE(SUM(CASE WHEN {$klaServicePaidCond} THEN qty ELSE 0 END), 0) AS kla_care_real,
+                    COALESCE(SUM(CASE WHEN {$nortonCond} THEN qty ELSE 0 END), 0) AS norton_real,
+                    COALESCE(SUM(CASE WHEN {$screenGuardCond} THEN qty ELSE 0 END), 0) AS screen_guard_real
+                FROM penjualan
+                WHERE {$where}
+                GROUP BY nama_sales
+                ORDER BY nama_sales ASC
+            ");
+            $crossStmt->execute($params);
+            $crossSelling = array_map(function ($r) use ($targetMap) {
+                $t = $targetMap[$r['nama_sales']] ?? null;
+                $klaTarget = $t ? (int)$t['target_kla_care'] : 0;
+                $nortonTarget = $t ? (int)$t['target_norton'] : 0;
+                $sgTarget = $t ? (int)$t['target_screen_guard'] : 0;
+
+                $klaReal = (int)$r['kla_care_real'];
+                $nortonReal = (int)$r['norton_real'];
+                $sgReal = (int)$r['screen_guard_real'];
+
+                return [
+                    'nama_sales'          => $r['nama_sales'],
+                    'kla_care_target'     => $klaTarget,
+                    'kla_care_real'       => $klaReal,
+                    'kla_care_pct'        => $klaTarget > 0 ? round(($klaReal / $klaTarget) * 100, 2) : null,
+                    'norton_target'       => $nortonTarget,
+                    'norton_real'         => $nortonReal,
+                    'norton_pct'          => $nortonTarget > 0 ? round(($nortonReal / $nortonTarget) * 100, 2) : null,
+                    'screen_guard_target' => $sgTarget,
+                    'screen_guard_real'   => $sgReal,
+                    'screen_guard_pct'    => $sgTarget > 0 ? round(($sgReal / $sgTarget) * 100, 2) : null,
+                ];
+            }, $crossStmt->fetchAll());
+
+            // 4. Distribusi Harga [Kolom H]
+            $hargaStmt = $pdo->prepare("
+                SELECT
+                    harga_h,
+                    COUNT(*) AS total_baris,
+                    SUM(CASE WHEN jumlah > 0 THEN 1 ELSE 0 END) AS baris_berbayar,
+                    COALESCE(SUM(qty), 0) AS total_qty,
+                    COALESCE(SUM(jumlah), 0) AS total_omzet
+                FROM penjualan
+                WHERE {$where}
+                GROUP BY harga_h
+                ORDER BY FIELD(harga_h, 'H2', 'H1', 'HD', '< HD'), harga_h ASC
+            ");
+            $hargaStmt->execute($params);
+            $hargaSummary = array_map(fn($r) => [
+                'harga_h'        => $r['harga_h'],
+                'total_baris'    => (int)$r['total_baris'],
+                'baris_berbayar' => (int)$r['baris_berbayar'],
+                'total_qty'      => (int)$r['total_qty'],
+                'total_omzet'    => (float)$r['total_omzet'],
+            ], $hargaStmt->fetchAll());
+
+            // 5. Top 10 Barang berdasarkan Omzet (dan Top Qty untuk barang berbayar)
+            $topOmzetStmt = $pdo->prepare("
+                SELECT
+                    nama_barang,
+                    COALESCE(SUM(qty), 0) AS total_qty,
+                    COALESCE(SUM(jumlah), 0) AS total_omzet,
+                    COUNT(*) AS frekuensi,
+                    GROUP_CONCAT(DISTINCT harga_h ORDER BY FIELD(harga_h, 'H2', 'H1', 'HD', '< HD') SEPARATOR ', ') AS daftar_h
+                FROM penjualan
+                WHERE {$where} AND jumlah > 0
+                GROUP BY nama_barang
+                ORDER BY total_omzet DESC, total_qty DESC
+                LIMIT 10
+            ");
+            $topOmzetStmt->execute($params);
+            $topProducts = array_map(fn($r) => [
+                'nama_barang' => $r['nama_barang'],
+                'total_qty'   => (int)$r['total_qty'],
+                'total_omzet' => (float)$r['total_omzet'],
+                'frekuensi'   => (int)$r['frekuensi'],
+                'daftar_h'    => $r['daftar_h'] ?? '-',
+            ], $topOmzetStmt->fetchAll());
+
+            // 6. Metadata opsi filter (diambil dari keseluruhan tabel agar dropdown selalu lengkap)
+            $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
+            $hargaList = $pdo->query("SELECT DISTINCT harga_h FROM penjualan ORDER BY FIELD(harga_h, 'H2', 'H1', 'HD', '< HD'), harga_h ASC")->fetchAll(PDO::FETCH_COLUMN);
+            $dateRange = $pdo->query("SELECT MIN(tanggal_transaksi) AS min_date, MAX(tanggal_transaksi) AS max_date FROM penjualan")->fetch();
+
+            if (($authUser['role'] ?? '') !== 'super_admin') {
+                // Akun sales hanya menerima ringkasan omzet/estimasi & data pencapaian (Performa Sales, H2 Rate Laptop, Cross-Selling)
+                jsonResponse([
+                    'success'        => true,
+                    'kpi'            => [
+                        'total_omzet'          => $kpi['total_omzet'],
+                        'estimasi_akhir_bulan' => $kpi['estimasi_akhir_bulan'],
+                        'hari_berjalan'        => $kpi['hari_berjalan'],
+                        'total_hari_bulan'     => $kpi['total_hari_bulan'],
+                    ],
+                    'sales_summary'  => $salesSummary,
+                    'h2_rate_laptop' => $h2RateLaptop,
+                    'cross_selling'  => $crossSelling,
+                    'filters'        => [
+                        'min_date' => $dateRange['min_date'] ?? null,
+                        'max_date' => $dateRange['max_date'] ?? null,
+                    ],
+                ]);
+            }
+
+            jsonResponse([
+                'success'        => true,
+                'kpi'            => $kpi,
+                'daily_trend'    => $dailyTrend,
+                'sales_summary'  => $salesSummary,
+                'h2_rate_laptop' => $h2RateLaptop,
+                'cross_selling'  => $crossSelling,
+                'targets'        => $targetsList,
+                'harga_summary' => $hargaSummary,
+                'top_products'  => $topProducts,
+                'filters'       => [
+                    'sales'    => $salesList,
+                    'harga_h'  => $hargaList,
+                    'min_date' => $dateRange['min_date'] ?? null,
+                    'max_date' => $dateRange['max_date'] ?? null,
+                ],
+            ]);
+            break;
+        }
+
+        case 'daily_report': {
+            $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
+
+            $isSalesRole = ($authUser['role'] ?? '') !== 'super_admin';
+            $linkedSales = trim((string)($authUser['nama_sales'] ?? ''));
+
+            if ($isSalesRole && $linkedSales !== '') {
+                $salesName = $linkedSales;
+                $lockedSales = true;
+            } else {
+                $reqSales = trim((string)($_GET['sales'] ?? ''));
+                $salesName = $reqSales !== '' ? $reqSales : ($salesList[0] ?? '');
+                $lockedSales = false;
+            }
+
+            $reqDate = trim((string)($_GET['date'] ?? ''));
+            if ($reqDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate)) {
+                $reportDate = $reqDate;
+            } else {
+                // Default ke tanggal transaksi terakhir sales (atau tanggal hari ini jika belum ada transaksi)
+                $maxDateStmt = $pdo->prepare('SELECT MAX(tanggal_transaksi) FROM penjualan WHERE nama_sales = :sales');
+                $maxDateStmt->execute([':sales' => $salesName]);
+                $latestForSales = $maxDateStmt->fetchColumn();
+                $reportDate = $latestForSales ?: date('Y-m-d');
+            }
+
+            $reportTs = strtotime($reportDate);
+            $monthStart = date('Y-m-01', $reportTs);
+            $hariBerjalan = (int)date('j', $reportTs);
+            $totalHariBulan = (int)date('t', $reportTs);
+
+            // Target Sales
+            $targetStmt = $pdo->prepare('
+                SELECT target_all_revenue, target_laptop, target_aksesoris
+                FROM target_sales
+                WHERE nama_sales = :sales
+                LIMIT 1
+            ');
+            $targetStmt->execute([':sales' => $salesName]);
+            $targetRow = $targetStmt->fetch();
+
+            $targetAll = $targetRow ? (float)$targetRow['target_all_revenue'] : 0.0;
+            $targetLaptop = $targetRow ? (float)$targetRow['target_laptop'] : 0.0;
+            $targetAksesoris = $targetRow ? (float)$targetRow['target_aksesoris'] : 0.0;
+
+            // Realisasi MTD (dari tanggal 1 bulan berjalan s/d reportDate)
+            $laptopCond = "(
+                (
+                    UPPER(COALESCE(kelompok, '')) LIKE 'LAP -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TAB -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE '%LAPTOP%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE '%TABLET%'
+                )
+                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
+                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
+            )";
+
+            $mtdStmt = $pdo->prepare("
+                SELECT
+                    COALESCE(SUM(jumlah), 0) AS total_revenue_mtd,
+                    COALESCE(SUM(CASE WHEN {$laptopCond} THEN jumlah ELSE 0 END), 0) AS omzet_laptop_mtd,
+                    COALESCE(SUM(CASE WHEN NOT {$laptopCond} THEN jumlah ELSE 0 END), 0) AS omzet_aksesoris_mtd
+                FROM penjualan
+                WHERE nama_sales = :sales
+                  AND tanggal_transaksi BETWEEN :month_start AND :report_date
+            ");
+            $mtdStmt->execute([
+                ':sales'       => $salesName,
+                ':month_start' => $monthStart,
+                ':report_date' => $reportDate,
+            ]);
+            $mtd = $mtdStmt->fetch();
+
+            $totalRevenueMtd = (float)$mtd['total_revenue_mtd'];
+            $omzetLaptopMtd = (float)$mtd['omzet_laptop_mtd'];
+            $omzetAksesorisMtd = (float)$mtd['omzet_aksesoris_mtd'];
+
+            // Estimasi Akhir Bulan = (Realisasi Laptop + Realisasi Aksesoris) / Hari Berjalan * Total Hari Bulan
+            $estimasiRealisasi = $hariBerjalan > 0
+                ? round((($omzetLaptopMtd + $omzetAksesorisMtd) / $hariBerjalan) * $totalHariBulan, 0)
+                : 0.0;
+            // Target Prorata (opsional) = (Target Laptop + Target Aksesoris) / Total Hari Bulan * Hari Berjalan
+            $targetProrata = $totalHariBulan > 0
+                ? round((($targetLaptop + $targetAksesoris) / $totalHariBulan) * $hariBerjalan, 0)
+                : 0.0;
+
+            // Transaksi pada hari reportDate
+            $dayStmt = $pdo->prepare("
+                SELECT id, no_faktur, nama_barang, qty, jumlah, harga_h, kelompok, merk, nama_customer
+                FROM penjualan
+                WHERE nama_sales = :sales
+                  AND tanggal_transaksi = :report_date
+                ORDER BY no_faktur ASC,
+                         CASE WHEN {$laptopCond} THEN 0 ELSE 1 END ASC,
+                         jumlah DESC,
+                         id ASC
+            ");
+            $dayStmt->execute([
+                ':sales'       => $salesName,
+                ':report_date' => $reportDate,
+            ]);
+            $dayRows = $dayStmt->fetchAll();
+
+            $revenueHariIni = 0.0;
+            $dealLaptopHariIni = 0;
+            $laptopH2Today = 0;
+            $laptopH1Today = 0;
+            $laptopHdToday = 0;
+            $invoicesMap = [];
+
+            foreach ($dayRows as $row) {
+                $jumlah = (float)$row['jumlah'];
+                $qty = (int)$row['qty'];
+                $hargaH = trim((string)($row['harga_h'] ?? '-'));
+                $isLaptop = isLaptopTabletCategory($row['kelompok']);
+                $revenueHariIni += $jumlah;
+                if ($isLaptop) {
+                    $dealLaptopHariIni += $qty;
+                    if ($hargaH === 'H2') {
+                        $laptopH2Today += $qty;
+                    } elseif ($hargaH === 'H1') {
+                        $laptopH1Today += $qty;
+                    } elseif ($hargaH === 'HD' || $hargaH === '< HD') {
+                        $laptopHdToday += $qty;
+                    }
+                }
+
+                $fakturKey = trim((string)($row['no_faktur'] ?? ''));
+                if ($fakturKey === '') {
+                    $fakturKey = 'TANPA FAKTUR #' . $row['id'];
+                }
+                if (!isset($invoicesMap[$fakturKey])) {
+                    $invoicesMap[$fakturKey] = [
+                        'no_faktur'  => $fakturKey,
+                        'has_laptop' => false,
+                        'items'      => [],
+                    ];
+                }
+                if ($isLaptop) {
+                    $invoicesMap[$fakturKey]['has_laptop'] = true;
+                }
+
+                $invoicesMap[$fakturKey]['items'][] = [
+                    'qty'         => $qty,
+                    'nama_barang' => $row['nama_barang'],
+                    'merk'        => $row['merk'] ?? '',
+                    'harga_h'     => $hargaH,
+                    'jumlah'      => $jumlah,
+                    'kelompok'    => $row['kelompok'] ?? '',
+                    'is_laptop'   => $isLaptop,
+                ];
+            }
+
+            // Urutkan ulang item dalam setiap faktur: Laptop selalu paling atas
+            $invoices = [];
+            $dealAksesorisHariIni = 0;
+            foreach ($invoicesMap as $inv) {
+                usort($inv['items'], function ($a, $b) {
+                    if ($a['is_laptop'] !== $b['is_laptop']) {
+                        return $a['is_laptop'] ? -1 : 1;
+                    }
+                    return $b['jumlah'] <=> $a['jumlah'];
+                });
+                if (!$inv['has_laptop']) {
+                    $hasPaidAcc = false;
+                    foreach ($inv['items'] as $it) {
+                        if ($it['jumlah'] > 0) {
+                            $hasPaidAcc = true;
+                            break;
+                        }
+                    }
+                    if ($hasPaidAcc) {
+                        $dealAksesorisHariIni++;
+                    }
+                }
+                $invoices[] = $inv;
+            }
+
+            // Google Review bulan berjalan (sebelum tanggal report + pada tanggal report)
+            $grPrevStmt = $pdo->prepare('
+                SELECT COALESCE(SUM(review_count), 0)
+                FROM sales_google_reviews
+                WHERE nama_sales = :sales
+                  AND tanggal >= :month_start
+                  AND tanggal < :report_date
+            ');
+            $grPrevStmt->execute([
+                ':sales'       => $salesName,
+                ':month_start' => $monthStart,
+                ':report_date' => $reportDate,
+            ]);
+            $googleReviewPrev = (int)$grPrevStmt->fetchColumn();
+
+            $grTodayStmt = $pdo->prepare('
+                SELECT COALESCE(review_count, 0)
+                FROM sales_google_reviews
+                WHERE nama_sales = :sales AND tanggal = :report_date
+                LIMIT 1
+            ');
+            $grTodayStmt->execute([
+                ':sales'       => $salesName,
+                ':report_date' => $reportDate,
+            ]);
+            $googleReviewTodayRow = $grTodayStmt->fetchColumn();
+            $googleReviewToday = $googleReviewTodayRow !== false ? (int)$googleReviewTodayRow : 0;
+
+            // Sell Out Aging bulan berjalan dari tabel laptop_aging (status Sudah Terjual sesuai Nama Sales)
+            $monthNamesId = [
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+            ];
+            $reportMonthNum = (int)date('n', $reportTs);
+            $reportYearStr = date('Y', $reportTs);
+            $expectedPeriode = ($monthNamesId[$reportMonthNum] ?? '') . ' ' . $reportYearStr;
+
+            $agingSoldStmt = $pdo->prepare("
+                SELECT id, periode, nama_barang, brand, sn, sales, tanggal_terjual
+                FROM laptop_aging
+                WHERE (
+                    (sales IS NOT NULL AND TRIM(sales) <> '')
+                    OR tanggal_terjual IS NOT NULL
+                )
+                AND (
+                    (tanggal_terjual BETWEEN :month_start AND :report_date)
+                    OR (tanggal_terjual IS NULL AND LOWER(TRIM(periode)) = LOWER(:expected_periode))
+                )
+                ORDER BY tanggal_terjual ASC, id ASC
+            ");
+            $agingSoldStmt->execute([
+                ':month_start'      => $monthStart,
+                ':report_date'      => $reportDate,
+                ':expected_periode' => $expectedPeriode,
+            ]);
+            $agingCandidates = $agingSoldStmt->fetchAll();
+
+            $normFullSales = mb_strtolower(trim((string)preg_replace('/\s*-\s*promotor$/i', '', $salesName)));
+            $sellOutAging = [];
+            foreach ($agingCandidates as $ag) {
+                $agSalesRaw = trim((string)($ag['sales'] ?? ''));
+                if ($agSalesRaw === '') {
+                    continue;
+                }
+                $normAgSales = mb_strtolower(trim((string)preg_replace('/\s*-\s*promotor$/i', '', $agSalesRaw)));
+                $matched = ($normAgSales === $normFullSales)
+                    || (mb_strlen($normAgSales) >= 3 && str_contains($normFullSales, $normAgSales))
+                    || (mb_strlen($normFullSales) >= 3 && str_contains($normAgSales, $normFullSales));
+
+                if ($matched) {
+                    $sellOutAging[] = [
+                        'id'              => (int)$ag['id'],
+                        'nama_barang'     => (string)$ag['nama_barang'],
+                        'brand'           => (string)($ag['brand'] ?? ''),
+                        'sn'              => (string)($ag['sn'] ?? ''),
+                        'sales'           => $agSalesRaw,
+                        'tanggal_terjual' => $ag['tanggal_terjual'],
+                    ];
+                }
+            }
+
+            jsonResponse([
+                'success' => true,
+                'report'  => [
+                    'nama_sales'             => $salesName,
+                    'locked_sales'           => $lockedSales,
+                    'sales_list'             => $lockedSales ? [$salesName] : $salesList,
+                    'report_date'            => $reportDate,
+                    'hari_berjalan'          => $hariBerjalan,
+                    'total_hari_bulan'       => $totalHariBulan,
+                    'target_all_revenue'     => $targetAll,
+                    'target_laptop'          => $targetLaptop,
+                    'target_aksesoris'       => $targetAksesoris,
+                    'total_revenue_mtd'      => $totalRevenueMtd,
+                    'omzet_laptop_mtd'       => $omzetLaptopMtd,
+                    'omzet_aksesoris_mtd'    => $omzetAksesorisMtd,
+                    'estimasi_realisasi'     => $estimasiRealisasi,
+                    'target_prorata'         => $targetProrata,
+                    'revenue_hari_ini'       => $revenueHariIni,
+                    'deal_laptop_hari_ini'   => $dealLaptopHariIni,
+                    'deal_aksesoris_hari_ini'=> $dealAksesorisHariIni,
+                    'laptop_h2_today'        => $laptopH2Today,
+                    'laptop_h1_today'        => $laptopH1Today,
+                    'laptop_hd_today'        => $laptopHdToday,
+                    'google_review_prev'     => $googleReviewPrev,
+                    'google_review_today'    => $googleReviewToday,
+                    'sell_out_aging'         => $sellOutAging,
+                    'invoices'               => $invoices,
+                ],
+            ]);
+            break;
+        }
+
+        case 'save_google_review': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+            $isSalesRole = ($authUser['role'] ?? '') !== 'super_admin';
+            $linkedSales = trim((string)($authUser['nama_sales'] ?? ''));
+
+            $salesName = ($isSalesRole && $linkedSales !== '')
+                ? $linkedSales
+                : trim((string)($input['nama_sales'] ?? ''));
+            $tanggal = trim((string)($input['tanggal'] ?? ''));
+            $reviewCount = max(0, (int)($input['review_count'] ?? 0));
+
+            if ($salesName === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+                jsonResponse(['success' => false, 'message' => 'Nama sales dan tanggal tidak valid.'], 422);
+            }
+
+            $stmt = $pdo->prepare('
+                INSERT INTO sales_google_reviews (nama_sales, tanggal, review_count)
+                VALUES (:sales, :tanggal, :review_count)
+                ON DUPLICATE KEY UPDATE review_count = VALUES(review_count)
+            ');
+            $stmt->execute([
+                ':sales'        => $salesName,
+                ':tanggal'      => $tanggal,
+                ':review_count' => $reviewCount,
+            ]);
+
+            jsonResponse([
+                'success' => true,
+                'message' => 'Google Review hari ini berhasil disimpan.',
+            ]);
+            break;
+        }
+
+        case 'list': {
+            [$where, $params] = buildFilterWhere($_GET);
+
+            $allowedSort = [
+                'id'                => 'id',
+                'nama_sales'        => 'nama_sales',
+                'tanggal_transaksi' => 'tanggal_transaksi',
+                'nama_barang'       => 'nama_barang',
+                'qty'               => 'qty',
+                'jumlah'            => 'jumlah',
+                'harga_h'           => 'harga_h',
+            ];
+            $sortBy = $allowedSort[$_GET['sort_by'] ?? 'tanggal_transaksi'] ?? 'tanggal_transaksi';
+            $sortDir = strtoupper((string)($_GET['sort_dir'] ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
+
+            $page = max(1, (int)($_GET['page'] ?? 1));
+            $perPage = min(200, max(5, (int)($_GET['per_page'] ?? 20)));
+            $offset = ($page - 1) * $perPage;
+
+            $countStmt = $pdo->prepare("SELECT COUNT(*) FROM penjualan WHERE {$where}");
+            $countStmt->execute($params);
+            $totalRows = (int)$countStmt->fetchColumn();
+
+            $sumStmt = $pdo->prepare("SELECT COALESCE(SUM(qty),0) AS sum_qty, COALESCE(SUM(jumlah),0) AS sum_jumlah FROM penjualan WHERE {$where}");
+            $sumStmt->execute($params);
+            $totals = $sumStmt->fetch();
+
+            $sql = "
+                SELECT id, nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk
+                FROM penjualan
+                WHERE {$where}
+                ORDER BY {$sortBy} {$sortDir}, id ASC
+                LIMIT :limit OFFSET :offset
+            ";
+            $stmt = $pdo->prepare($sql);
+            foreach ($params as $k => $v) {
+                $stmt->bindValue($k, $v);
+            }
+            $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+
+            $rows = array_map(fn($r) => [
+                'id'                => (int)$r['id'],
+                'nama_sales'        => $r['nama_sales'],
+                'tanggal_transaksi' => $r['tanggal_transaksi'],
+                'nama_barang'       => $r['nama_barang'],
+                'qty'               => (int)$r['qty'],
+                'jumlah'            => (float)$r['jumlah'],
+                'harga_h'           => $r['harga_h'],
+                'no_faktur'         => $r['no_faktur'],
+                'nama_customer'     => $r['nama_customer'],
+                'kelompok'          => $r['kelompok'],
+                'merk'              => $r['merk'],
+            ], $stmt->fetchAll());
+
+            jsonResponse([
+                'success'    => true,
+                'data'       => $rows,
+                'pagination' => [
+                    'page'        => $page,
+                    'per_page'    => $perPage,
+                    'total_rows'  => $totalRows,
+                    'total_pages' => max(1, (int)ceil($totalRows / $perPage)),
+                ],
+                'totals'     => [
+                    'qty'    => (int)$totals['sum_qty'],
+                    'jumlah' => (float)$totals['sum_jumlah'],
+                ],
+            ]);
+            break;
+        }
+
+        case 'create': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+
+            $namaSales = trim((string)($input['nama_sales'] ?? ''));
+            $tanggal = trim((string)($input['tanggal_transaksi'] ?? ''));
+            $namaBarang = trim((string)($input['nama_barang'] ?? ''));
+            $qty = (int)($input['qty'] ?? 0);
+            $jumlah = (float)($input['jumlah'] ?? 0);
+            $hargaH = trim((string)($input['harga_h'] ?? ''));
+            $noFaktur = trim((string)($input['no_faktur'] ?? '')) ?: null;
+            $namaCustomer = trim((string)($input['nama_customer'] ?? '')) ?: null;
+            $kelompok = trim((string)($input['kelompok'] ?? '')) ?: null;
+
+            if ($namaSales === '' || $namaBarang === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || $qty <= 0 || $hargaH === '') {
+                jsonResponse(['success' => false, 'message' => 'Lengkapi seluruh kolom wajib: Nama Sales, Tanggal Transaksi, Nama Barang, Qty (> 0), dan Harga (Kolom H).'], 422);
+            }
+
+            $stmt = $pdo->prepare("
+                INSERT INTO penjualan (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok)
+                VALUES (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok)
+            ");
+            $stmt->execute([
+                ':nama_sales'        => $namaSales,
+                ':tanggal_transaksi' => $tanggal,
+                ':nama_barang'       => $namaBarang,
+                ':qty'               => $qty,
+                ':jumlah'            => max(0, $jumlah),
+                ':harga_h'           => $hargaH,
+                ':no_faktur'         => $noFaktur,
+                ':nama_customer'     => $namaCustomer,
+                ':kelompok'          => $kelompok,
+            ]);
+
+            jsonResponse([
+                'success' => true,
+                'message' => 'Data transaksi berhasil ditambahkan.',
+                'id'      => (int)$pdo->lastInsertId(),
+            ], 201);
+            break;
+        }
+
+        case 'update': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+
+            $id = (int)($input['id'] ?? 0);
+            $namaSales = trim((string)($input['nama_sales'] ?? ''));
+            $tanggal = trim((string)($input['tanggal_transaksi'] ?? ''));
+            $namaBarang = trim((string)($input['nama_barang'] ?? ''));
+            $qty = (int)($input['qty'] ?? 0);
+            $jumlah = (float)($input['jumlah'] ?? 0);
+            $hargaH = trim((string)($input['harga_h'] ?? ''));
+            $noFaktur = trim((string)($input['no_faktur'] ?? '')) ?: null;
+            $namaCustomer = trim((string)($input['nama_customer'] ?? '')) ?: null;
+            $kelompok = trim((string)($input['kelompok'] ?? '')) ?: null;
+
+            if ($id <= 0 || $namaSales === '' || $namaBarang === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || $qty <= 0 || $hargaH === '') {
+                jsonResponse(['success' => false, 'message' => 'Data tidak lengkap atau ID tidak valid.'], 422);
+            }
+
+            $stmt = $pdo->prepare("
+                UPDATE penjualan
+                SET nama_sales = :nama_sales,
+                    tanggal_transaksi = :tanggal_transaksi,
+                    nama_barang = :nama_barang,
+                    qty = :qty,
+                    jumlah = :jumlah,
+                    harga_h = :harga_h,
+                    no_faktur = :no_faktur,
+                    nama_customer = :nama_customer,
+                    kelompok = :kelompok
+                WHERE id = :id
+            ");
+            $stmt->execute([
+                ':id'                => $id,
+                ':nama_sales'        => $namaSales,
+                ':tanggal_transaksi' => $tanggal,
+                ':nama_barang'       => $namaBarang,
+                ':qty'               => $qty,
+                ':jumlah'            => max(0, $jumlah),
+                ':harga_h'           => $hargaH,
+                ':no_faktur'         => $noFaktur,
+                ':nama_customer'     => $namaCustomer,
+                ':kelompok'          => $kelompok,
+            ]);
+
+            jsonResponse([
+                'success' => true,
+                'message' => 'Data transaksi berhasil diperbarui.',
+            ]);
+            break;
+        }
+
+        case 'delete': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                jsonResponse(['success' => false, 'message' => 'ID tidak valid.'], 422);
+            }
+
+            $stmt = $pdo->prepare('DELETE FROM penjualan WHERE id = :id');
+            $stmt->execute([':id' => $id]);
+
+            jsonResponse([
+                'success' => true,
+                'message' => 'Data transaksi berhasil dihapus.',
+            ]);
+            break;
+        }
+
+        case 'import_csv': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            if (!isset($_FILES['csv_file']) || $_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
+                jsonResponse(['success' => false, 'message' => 'File CSV gagal diunggah atau belum dipilih.'], 422);
+            }
+
+            $mode = ($_POST['mode'] ?? 'append') === 'replace' ? 'replace' : 'append';
+            $records = parseSalesCsvFile($_FILES['csv_file']['tmp_name']);
+            if (empty($records)) {
+                jsonResponse(['success' => false, 'message' => 'Tidak ada baris transaksi valid yang ditemukan pada file CSV.'], 422);
+            }
+
+            $pdo->beginTransaction();
+            try {
+                if ($mode === 'replace') {
+                    $pdo->exec('DELETE FROM penjualan');
+                }
+                $stmt = $pdo->prepare("
+                    INSERT INTO penjualan
+                        (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+                    VALUES
+                        (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+                ");
+                foreach ($records as $r) {
+                    $stmt->execute([
+                        ':nama_sales'        => $r['nama_sales'],
+                        ':tanggal_transaksi' => $r['tanggal_transaksi'],
+                        ':nama_barang'       => $r['nama_barang'],
+                        ':qty'               => $r['qty'],
+                        ':jumlah'            => $r['jumlah'],
+                        ':harga_h'           => $r['harga_h'],
+                        ':no_faktur'         => $r['no_faktur'],
+                        ':nama_customer'     => $r['nama_customer'],
+                        ':kelompok'          => $r['kelompok'],
+                        ':merk'              => $r['merk'],
+                    ]);
+                }
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $e;
+            }
+
+            jsonResponse([
+                'success'  => true,
+                'message'  => sprintf('Berhasil mengimpor %d baris transaksi (%s).', count($records), $mode === 'replace' ? 'Ganti Semua Data' : 'Tambahkan Data'),
+                'imported' => count($records),
+            ]);
+            break;
+        }
+
+        case 'targets': {
+            $rows = $pdo->query("
+                SELECT id, nama_sales, target_all_revenue, target_laptop, target_aksesoris,
+                       target_kla_care, target_norton, target_screen_guard, updated_at
+                FROM target_sales
+                ORDER BY nama_sales ASC
+            ")->fetchAll();
+            $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
+
+            jsonResponse([
+                'success' => true,
+                'data'    => array_map(fn($r) => [
+                    'id'                  => (int)$r['id'],
+                    'nama_sales'          => $r['nama_sales'],
+                    'target_all_revenue'  => (float)$r['target_all_revenue'],
+                    'target_laptop'       => (float)$r['target_laptop'],
+                    'target_aksesoris'    => (float)$r['target_aksesoris'],
+                    'target_kla_care'     => (int)$r['target_kla_care'],
+                    'target_norton'       => (int)$r['target_norton'],
+                    'target_screen_guard' => (int)$r['target_screen_guard'],
+                    'updated_at'          => $r['updated_at'],
+                ], $rows),
+                'sales'   => $salesList,
+            ]);
+            break;
+        }
+
+        case 'save_target': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+            $namaSales = trim((string)($input['nama_sales'] ?? ''));
+            $rawRevenue = $input['target_all_revenue'] ?? 0;
+            if (is_string($rawRevenue)) {
+                $clean = preg_replace('/[^\d]/', '', $rawRevenue);
+                $targetAll = $clean !== '' ? (float)$clean : 0.0;
+            } else {
+                $targetAll = max(0.0, (float)$rawRevenue);
+            }
+
+            $targetKlaCare = max(0, (int)($input['target_kla_care'] ?? 0));
+            $targetNorton = max(0, (int)($input['target_norton'] ?? 0));
+            $targetScreenGuard = max(0, (int)($input['target_screen_guard'] ?? 0));
+
+            if ($namaSales === '') {
+                jsonResponse(['success' => false, 'message' => 'Pilih Nama Sales terlebih dahulu.'], 422);
+            }
+            if ($targetAll <= 0 && $targetKlaCare <= 0 && $targetNorton <= 0 && $targetScreenGuard <= 0) {
+                jsonResponse(['success' => false, 'message' => 'Masukkan minimal satu nilai target lebih dari 0.'], 422);
+            }
+
+            $targetLaptop = round($targetAll * 0.90, 2);
+            $targetAksesoris = round($targetAll * 0.10, 2);
+
+            $stmt = $pdo->prepare("
+                INSERT INTO target_sales
+                    (nama_sales, target_all_revenue, target_laptop, target_aksesoris, target_kla_care, target_norton, target_screen_guard)
+                VALUES
+                    (:nama_sales, :target_all, :target_laptop, :target_aksesoris, :target_kla_care, :target_norton, :target_screen_guard)
+                ON DUPLICATE KEY UPDATE
+                    target_all_revenue  = VALUES(target_all_revenue),
+                    target_laptop       = VALUES(target_laptop),
+                    target_aksesoris    = VALUES(target_aksesoris),
+                    target_kla_care     = VALUES(target_kla_care),
+                    target_norton       = VALUES(target_norton),
+                    target_screen_guard = VALUES(target_screen_guard)
+            ");
+            $stmt->execute([
+                ':nama_sales'          => $namaSales,
+                ':target_all'          => $targetAll,
+                ':target_laptop'       => $targetLaptop,
+                ':target_aksesoris'    => $targetAksesoris,
+                ':target_kla_care'     => $targetKlaCare,
+                ':target_norton'       => $targetNorton,
+                ':target_screen_guard' => $targetScreenGuard,
+            ]);
+
+            jsonResponse([
+                'success' => true,
+                'message' => "Target sales untuk {$namaSales} berhasil disimpan.",
+                'data'    => [
+                    'nama_sales'          => $namaSales,
+                    'target_all_revenue'  => $targetAll,
+                    'target_laptop'       => $targetLaptop,
+                    'target_aksesoris'    => $targetAksesoris,
+                    'target_kla_care'     => $targetKlaCare,
+                    'target_norton'       => $targetNorton,
+                    'target_screen_guard' => $targetScreenGuard,
+                ],
+            ]);
+            break;
+        }
+
+        case 'delete_target': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+            $namaSales = trim((string)($input['nama_sales'] ?? ''));
+            $id = (int)($input['id'] ?? 0);
+
+            if ($id > 0) {
+                $stmt = $pdo->prepare('DELETE FROM target_sales WHERE id = :id');
+                $stmt->execute([':id' => $id]);
+            } elseif ($namaSales !== '') {
+                $stmt = $pdo->prepare('DELETE FROM target_sales WHERE nama_sales = :nama_sales');
+                $stmt->execute([':nama_sales' => $namaSales]);
+            } else {
+                jsonResponse(['success' => false, 'message' => 'ID atau Nama Sales tidak valid.'], 422);
+            }
+
+            jsonResponse([
+                'success' => true,
+                'message' => 'Target sales berhasil dihapus.',
+            ]);
+            break;
+        }
+
+        case 'preview_sync': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+            $allowedModes = ['faktur_date', 'faktur_only', 'date_range', 'replace_all'];
+            $syncMode = in_array($input['sync_mode'] ?? 'faktur_date', $allowedModes, true)
+                ? $input['sync_mode']
+                : 'faktur_date';
+            $rawRows = is_array($input['rows'] ?? null) ? $input['rows'] : [];
+
+            $normalized = normalizeUploadedRecords($rawRows);
+            $records = $normalized['records'];
+            if (empty($records)) {
+                jsonResponse(['success' => false, 'message' => 'Tidak ada baris transaksi valid yang ditemukan. Periksa pemetaan kolom file Excel Anda.'], 422);
+            }
+
+            $analysis = analyzeSyncImpact($pdo, $records, $syncMode);
+            unset($analysis['fakturs']);
+            $analysis['skipped_rows'] = $normalized['skipped'];
+
+            jsonResponse([
+                'success' => true,
+                'preview' => $analysis,
+                'sample'  => array_slice($records, 0, 5),
+            ]);
+            break;
+        }
+
+        case 'sync_excel': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $input = getJsonBody();
+            $allowedModes = ['faktur_date', 'faktur_only', 'date_range', 'replace_all'];
+            $syncMode = in_array($input['sync_mode'] ?? 'faktur_date', $allowedModes, true)
+                ? $input['sync_mode']
+                : 'faktur_date';
+            $filename = trim((string)($input['filename'] ?? 'upload-excel.xlsx'));
+            $rawRows = is_array($input['rows'] ?? null) ? $input['rows'] : [];
+
+            $normalized = normalizeUploadedRecords($rawRows);
+            $records = $normalized['records'];
+            if (empty($records)) {
+                jsonResponse(['success' => false, 'message' => 'Tidak ada baris transaksi valid yang dapat disimpan.'], 422);
+            }
+
+            $analysis = analyzeSyncImpact($pdo, $records, $syncMode);
+            if ($syncMode === 'faktur_only' && $analysis['total_faktur'] === 0) {
+                jsonResponse(['success' => false, 'message' => 'Mode "Per No. Faktur" membutuhkan kolom No. Faktur yang terisi. Gunakan mode "Rentang Tanggal" atau "No. Faktur & Rentang Tanggal".'], 422);
+            }
+
+            $pdo->beginTransaction();
+            try {
+                $rowsReplaced = executeSyncDelete($pdo, $analysis, $syncMode);
+
+                $insertStmt = $pdo->prepare("
+                    INSERT INTO penjualan
+                        (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+                    VALUES
+                        (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+                ");
+                foreach ($records as $r) {
+                    $insertStmt->execute([
+                        ':nama_sales'        => $r['nama_sales'],
+                        ':tanggal_transaksi' => $r['tanggal_transaksi'],
+                        ':nama_barang'       => $r['nama_barang'],
+                        ':qty'               => $r['qty'],
+                        ':jumlah'            => $r['jumlah'],
+                        ':harga_h'           => $r['harga_h'],
+                        ':no_faktur'         => $r['no_faktur'],
+                        ':nama_customer'     => $r['nama_customer'],
+                        ':kelompok'          => $r['kelompok'],
+                        ':merk'              => $r['merk'],
+                    ]);
+                }
+
+                $logStmt = $pdo->prepare("
+                    INSERT INTO import_logs
+                        (filename, sync_mode, date_from, date_to, total_faktur, rows_replaced, rows_inserted, total_omzet)
+                    VALUES
+                        (:filename, :sync_mode, :date_from, :date_to, :total_faktur, :rows_replaced, :rows_inserted, :total_omzet)
+                ");
+                $logStmt->execute([
+                    ':filename'      => substr($filename, 0, 255),
+                    ':sync_mode'     => $syncMode,
+                    ':date_from'     => $analysis['date_from'],
+                    ':date_to'       => $analysis['date_to'],
+                    ':total_faktur'  => $analysis['total_faktur'],
+                    ':rows_replaced' => $rowsReplaced,
+                    ':rows_inserted' => count($records),
+                    ':total_omzet'   => $analysis['total_omzet'],
+                ]);
+
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $e;
+            }
+
+            $modeLabels = [
+                'faktur_date' => 'No. Faktur & Rentang Tanggal',
+                'faktur_only' => 'Per No. Faktur',
+                'date_range'  => 'Per Rentang Tanggal',
+                'replace_all' => 'Ganti Seluruh Data',
+            ];
+
+            jsonResponse([
+                'success' => true,
+                'message' => sprintf(
+                    'Sinkronisasi berhasil (%s): %d baris baru/terupdate disimpan (%d baris lama diperbarui).',
+                    $modeLabels[$syncMode],
+                    count($records),
+                    $rowsReplaced
+                ),
+                'summary' => [
+                    'rows_inserted'   => count($records),
+                    'rows_replaced'   => $rowsReplaced,
+                    'total_faktur'    => $analysis['total_faktur'],
+                    'faktur_existing' => $analysis['faktur_existing'],
+                    'faktur_new'      => $analysis['faktur_new'],
+                    'date_from'       => $analysis['date_from'],
+                    'date_to'         => $analysis['date_to'],
+                    'total_omzet'     => $analysis['total_omzet'],
+                ],
+            ]);
+            break;
+        }
+
+        case 'import_logs': {
+            $rows = $pdo->query("
+                SELECT id, filename, sync_mode, date_from, date_to, total_faktur, rows_replaced, rows_inserted, total_omzet, created_at
+                FROM import_logs
+                ORDER BY id DESC
+                LIMIT 10
+            ")->fetchAll();
+
+            jsonResponse([
+                'success' => true,
+                'data'    => array_map(fn($r) => [
+                    'id'            => (int)$r['id'],
+                    'filename'      => $r['filename'],
+                    'sync_mode'     => $r['sync_mode'],
+                    'date_from'     => $r['date_from'],
+                    'date_to'       => $r['date_to'],
+                    'total_faktur'  => (int)$r['total_faktur'],
+                    'rows_replaced' => (int)$r['rows_replaced'],
+                    'rows_inserted' => (int)$r['rows_inserted'],
+                    'total_omzet'   => (float)$r['total_omzet'],
+                    'created_at'    => $r['created_at'],
+                ], $rows),
+            ]);
+            break;
+        }
+
+        case 'reset_seed': {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['success' => false, 'message' => 'Metode harus POST.'], 405);
+            }
+            $pdo->exec('TRUNCATE TABLE penjualan');
+            $count = seedDefaultCsvData($pdo);
+            jsonResponse([
+                'success' => true,
+                'message' => "Data berhasil dikembalikan ke dataset awal ({$count} baris).",
+                'count'   => $count,
+            ]);
+            break;
+        }
+
+        case 'export_csv': {
+            [$where, $params] = buildFilterWhere($_GET);
+            $stmt = $pdo->prepare("
+                SELECT id, nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer
+                FROM penjualan
+                WHERE {$where}
+                ORDER BY tanggal_transaksi ASC, id ASC
+            ");
+            $stmt->execute($params);
+
+            $filename = 'laporan-penjualan-kla-' . date('Ymd-His') . '.csv';
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
+
+            $out = fopen('php://output', 'w');
+            // UTF-8 BOM agar Excel langsung membaca karakter dengan benar
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['No', 'Nama Sales', 'Tanggal Transaksi', 'Nama Barang', 'Qty', 'Jumlah', 'Harga [Kolom H]', 'No. Faktur', 'Nama Customer']);
+
+            $no = 1;
+            while ($row = $stmt->fetch()) {
+                fputcsv($out, [
+                    $no++,
+                    $row['nama_sales'],
+                    $row['tanggal_transaksi'],
+                    $row['nama_barang'],
+                    $row['qty'],
+                    $row['jumlah'],
+                    $row['harga_h'],
+                    $row['no_faktur'] ?? '',
+                    $row['nama_customer'] ?? '',
+                ]);
+            }
+            fclose($out);
+            exit;
+        }
+
+        default:
+            jsonResponse(['success' => false, 'message' => 'Action tidak dikenali.'], 400);
+    }
+} catch (PDOException $e) {
+    jsonResponse([
+        'success'    => false,
+        'error_type' => 'database',
+        'message'    => 'Gagal terhubung ke database MySQL (XAMPP). Pastikan service MySQL aktif di XAMPP Control Panel. Detail: ' . $e->getMessage(),
+    ], 500);
+} catch (Throwable $e) {
+    jsonResponse([
+        'success' => false,
+        'message' => $e->getMessage(),
+    ], 500);
+}

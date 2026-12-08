@@ -1,0 +1,312 @@
+<?php
+/**
+ * Konfigurasi koneksi database MySQL / MariaDB
+ * Mendukung otomatis:
+ *  1. File override lokal/hosting (config/config.local.php — tidak ikut git)
+ *  2. Environment Variables (DB_HOST / MYSQLHOST / MYSQL_URL / DATABASE_URL — Railway/Cloud)
+ *  3. Default XAMPP Lokal (127.0.0.1 / root / db_penjualan_kla)
+ */
+
+if (is_readable(__DIR__ . '/config.local.php')) {
+    require_once __DIR__ . '/config.local.php';
+}
+
+$__dbUrl = getenv('MYSQL_URL') ?: (getenv('DATABASE_URL') ?: '');
+$__parsedUrl = ($__dbUrl !== '' && str_starts_with($__dbUrl, 'mysql')) ? parse_url($__dbUrl) : null;
+
+if (!defined('DB_HOST')) {
+    define('DB_HOST', getenv('DB_HOST') ?: (getenv('MYSQLHOST') ?: ($__parsedUrl['host'] ?? '127.0.0.1')));
+}
+if (!defined('DB_PORT')) {
+    define('DB_PORT', (string)(getenv('DB_PORT') ?: (getenv('MYSQLPORT') ?: ($__parsedUrl['port'] ?? '3306'))));
+}
+if (!defined('DB_NAME')) {
+    $__urlDb = isset($__parsedUrl['path']) ? ltrim((string)$__parsedUrl['path'], '/') : '';
+    define('DB_NAME', getenv('DB_NAME') ?: (getenv('MYSQLDATABASE') ?: ($__urlDb !== '' ? $__urlDb : 'db_penjualan_kla')));
+}
+if (!defined('DB_USER')) {
+    define('DB_USER', getenv('DB_USER') ?: (getenv('MYSQLUSER') ?: ($__parsedUrl['user'] ?? 'root')));
+}
+if (!defined('DB_PASS')) {
+    $__envPass = getenv('DB_PASS');
+    if ($__envPass === false) {
+        $__envPass = getenv('MYSQLPASSWORD');
+    }
+    define('DB_PASS', $__envPass !== false ? $__envPass : ($__parsedUrl['pass'] ?? ''));
+}
+if (!defined('DB_CHARSET')) {
+    define('DB_CHARSET', 'utf8mb4');
+}
+
+date_default_timezone_set('Asia/Jakarta');
+
+require_once __DIR__ . '/../includes/csv_helper.php';
+
+/**
+ * Mengembalikan instance PDO yang terhubung ke db_penjualan_kla.
+ * Jika database/tabel belum ada, otomatis membuat skema dan mengisi data awal dari CSV.
+ */
+function getDbConnection(): PDO
+{
+    static $pdo = null;
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
+
+    $options = [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ];
+
+    try {
+        $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
+        $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+        ensureSchemaAndSeed($pdo, false);
+        return $pdo;
+    } catch (PDOException $e) {
+        // Jika database belum dibuat (Error 1049: Unknown database), buat otomatis
+        if ((int)$e->getCode() === 1049 || str_contains($e->getMessage(), 'Unknown database')) {
+            $serverDsn = sprintf('mysql:host=%s;port=%s;charset=%s', DB_HOST, DB_PORT, DB_CHARSET);
+            $serverPdo = new PDO($serverDsn, DB_USER, DB_PASS, $options);
+            $serverPdo->exec(sprintf(
+                'CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',
+                DB_NAME
+            ));
+
+            $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
+            $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+            ensureSchemaAndSeed($pdo, true);
+            return $pdo;
+        }
+        throw $e;
+    }
+}
+
+/**
+ * Memastikan tabel `penjualan` tersedia dan terisi data awal jika baru dibuat.
+ */
+function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
+{
+    $tableCheck = $pdo->query("SHOW TABLES LIKE 'penjualan'")->fetchColumn();
+    if ($tableCheck === false) {
+        $pdo->exec("
+            CREATE TABLE `penjualan` (
+              `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+              `nama_sales` VARCHAR(150) NOT NULL,
+              `tanggal_transaksi` DATE NOT NULL,
+              `nama_barang` VARCHAR(255) NOT NULL,
+              `qty` INT NOT NULL DEFAULT 1,
+              `jumlah` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+              `harga_h` VARCHAR(20) NOT NULL COMMENT 'Kategori Harga dari Kolom H (H2, H1, HD, < HD)',
+              `no_faktur` VARCHAR(60) DEFAULT NULL,
+              `nama_customer` VARCHAR(150) DEFAULT NULL,
+              `kelompok` VARCHAR(100) DEFAULT NULL,
+              `merk` VARCHAR(100) DEFAULT NULL,
+              `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_tanggal` (`tanggal_transaksi`),
+              KEY `idx_sales` (`nama_sales`),
+              KEY `idx_harga_h` (`harga_h`),
+              KEY `idx_no_faktur` (`no_faktur`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+        $autoSeedIfEmpty = true;
+    } else {
+        // Pastikan index idx_no_faktur ada pada tabel yang sudah dibuat sebelumnya
+        $idxCheck = $pdo->query("SHOW INDEX FROM `penjualan` WHERE Key_name = 'idx_no_faktur'")->fetch();
+        if ($idxCheck === false) {
+            $pdo->exec("ALTER TABLE `penjualan` ADD INDEX `idx_no_faktur` (`no_faktur`)");
+        }
+    }
+
+    // Pastikan tabel target_sales selalu tersedia
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `target_sales` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `nama_sales` VARCHAR(150) NOT NULL,
+          `target_all_revenue` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `target_laptop` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `target_aksesoris` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `target_kla_care` INT NOT NULL DEFAULT 0,
+          `target_norton` INT NOT NULL DEFAULT 0,
+          `target_screen_guard` INT NOT NULL DEFAULT 0,
+          `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uniq_nama_sales` (`nama_sales`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Migrasi otomatis kolom target cross-selling jika tabel target_sales sudah ada sebelumnya
+    $existingCols = $pdo->query("SHOW COLUMNS FROM `target_sales`")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('target_kla_care', $existingCols, true)) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `target_kla_care` INT NOT NULL DEFAULT 0 AFTER `target_aksesoris`");
+    }
+    if (!in_array('target_norton', $existingCols, true)) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `target_norton` INT NOT NULL DEFAULT 0 AFTER `target_kla_care`");
+    }
+    if (!in_array('target_screen_guard', $existingCols, true)) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `target_screen_guard` INT NOT NULL DEFAULT 0 AFTER `target_norton`");
+    }
+
+    // Pastikan tabel import_logs tersedia untuk mencatat riwayat upload Excel/CSV
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `import_logs` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `filename` VARCHAR(255) NOT NULL,
+          `sync_mode` VARCHAR(40) NOT NULL,
+          `date_from` DATE DEFAULT NULL,
+          `date_to` DATE DEFAULT NULL,
+          `total_faktur` INT NOT NULL DEFAULT 0,
+          `rows_replaced` INT NOT NULL DEFAULT 0,
+          `rows_inserted` INT NOT NULL DEFAULT 0,
+          `total_omzet` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Pastikan tabel users tersedia & akun Super Admin default selalu ada
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `users` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `username` VARCHAR(60) NOT NULL,
+          `password_hash` VARCHAR(255) NOT NULL,
+          `nama_lengkap` VARCHAR(150) NOT NULL,
+          `role` ENUM('super_admin', 'sales') NOT NULL DEFAULT 'sales',
+          `nama_sales` VARCHAR(150) DEFAULT NULL,
+          `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+          `last_login_at` DATETIME DEFAULT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uniq_username` (`username`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $adminCheck = $pdo->prepare('SELECT id FROM `users` WHERE `username` = ? LIMIT 1');
+    $adminCheck->execute(['febryramadan']);
+    if ($adminCheck->fetchColumn() === false) {
+        $seedAdmin = $pdo->prepare("
+            INSERT INTO `users` (`username`, `password_hash`, `nama_lengkap`, `role`, `nama_sales`, `is_active`)
+            VALUES (?, ?, ?, 'super_admin', NULL, 1)
+        ");
+        $seedAdmin->execute([
+            'febryramadan',
+            password_hash('owner1995*', PASSWORD_DEFAULT),
+            'Febry Ramadan',
+        ]);
+    }
+
+    // Pastikan tabel sales_google_reviews tersedia untuk akumulasi Google Review harian per sales
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `sales_google_reviews` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `nama_sales` VARCHAR(150) NOT NULL,
+          `tanggal` DATE NOT NULL,
+          `review_count` INT NOT NULL DEFAULT 0,
+          `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uniq_sales_tanggal` (`nama_sales`, `tanggal`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Tabel terpisah khusus List Laptop Aging (tidak tergabung dengan data penjualan utama)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `laptop_aging` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `periode` VARCHAR(100) NOT NULL,
+          `no_urut` INT DEFAULT NULL,
+          `nama_barang` VARCHAR(255) NOT NULL,
+          `kategori` VARCHAR(100) DEFAULT 'Laptop',
+          `brand` VARCHAR(100) DEFAULT NULL,
+          `sn` VARCHAR(120) DEFAULT NULL,
+          `tanggal_masuk` DATE DEFAULT NULL,
+          `umur_hari` INT UNSIGNED NOT NULL DEFAULT 0,
+          `umur_label` VARCHAR(50) DEFAULT NULL,
+          `spesifikasi` TEXT DEFAULT NULL,
+          `sales` VARCHAR(150) DEFAULT NULL,
+          `tanggal_terjual` DATE DEFAULT NULL,
+          `harga` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          KEY `idx_aging_periode` (`periode`),
+          KEY `idx_aging_brand` (`brand`),
+          KEY `idx_aging_sn` (`sn`),
+          KEY `idx_aging_umur` (`umur_hari`),
+          KEY `idx_aging_sales` (`sales`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Riwayat upload khusus Excel Laptop Aging (terpisah dari import_logs utama)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `laptop_aging_imports` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `filename` VARCHAR(255) NOT NULL,
+          `periode` VARCHAR(255) NOT NULL,
+          `sync_mode` VARCHAR(40) NOT NULL,
+          `rows_replaced` INT NOT NULL DEFAULT 0,
+          `rows_inserted` INT NOT NULL DEFAULT 0,
+          `uploaded_by` VARCHAR(100) DEFAULT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    if ($autoSeedIfEmpty) {
+        $count = (int)$pdo->query('SELECT COUNT(*) FROM penjualan')->fetchColumn();
+        if ($count === 0) {
+            seedDefaultCsvData($pdo);
+        }
+    }
+}
+
+/**
+ * Mengisi tabel penjualan dari file CSV bawaan.
+ */
+function seedDefaultCsvData(PDO $pdo): int
+{
+    $csvPath = __DIR__ . '/../data/report-laba-rugi-per-nota_2026-12-06.csv';
+    if (!is_readable($csvPath)) {
+        return 0;
+    }
+
+    $records = parseSalesCsvFile($csvPath);
+    if (empty($records)) {
+        return 0;
+    }
+
+    $stmt = $pdo->prepare("
+        INSERT INTO penjualan
+            (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+        VALUES
+            (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+    ");
+
+    $pdo->beginTransaction();
+    try {
+        foreach ($records as $r) {
+            $stmt->execute([
+                ':nama_sales'        => $r['nama_sales'],
+                ':tanggal_transaksi' => $r['tanggal_transaksi'],
+                ':nama_barang'       => $r['nama_barang'],
+                ':qty'               => $r['qty'],
+                ':jumlah'            => $r['jumlah'],
+                ':harga_h'           => $r['harga_h'],
+                ':no_faktur'         => $r['no_faktur'],
+                ':nama_customer'     => $r['nama_customer'],
+                ':kelompok'          => $r['kelompok'],
+                ':merk'              => $r['merk'],
+            ]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+
+    return count($records);
+}

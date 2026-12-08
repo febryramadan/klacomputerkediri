@@ -1,0 +1,1047 @@
+/**
+ * Portal Akun Sales — KLA Computer Kediri
+ * Menampilkan Pencapaian (Performa Sales, H2 Rate Laptop, Komitmen Cross-Selling) & Edit Profil (Nama & Password)
+ */
+
+const API_DASHBOARD = 'api/penjualan.php';
+const API_PROFILE = 'api/profile.php';
+const API_AGING = 'api/laptop_aging.php';
+const CURRENT_USER = window.CURRENT_USER || {};
+
+const salesState = {
+    date_from: '',
+    date_to: '',
+    initializedDates: false,
+};
+
+const salesAgingState = {
+    loadedOnce: false,
+    activePeriode: 'ALL',
+    filters: {
+        periode: 'LATEST',
+        brand: 'ALL',
+        status: 'ALL',
+        search: '',
+    },
+    table: {
+        page: 1,
+        per_page: '25',
+        sort_by: 'umur_hari',
+        sort_dir: 'DESC',
+    },
+};
+
+const fmtIDR = (val) => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(val) || 0);
+const fmtNum = (val) => new Intl.NumberFormat('id-ID').format(Number(val) || 0);
+const fmtPct = (val) => (Number(val) || 0).toFixed(2).replace('.', ',') + '%';
+
+const fmtDateID = (iso) => {
+    if (!iso) return '-';
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1] || parts[1]} ${parts[0]}`;
+};
+
+const escHtml = (str) =>
+    String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+
+const getInitials = (name) => {
+    const clean = String(name || '').replace(/-.*$/, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+};
+
+const renderAchBadge = (pct) => {
+    if (pct === null || pct === undefined) return '';
+    const num = Number(pct);
+    const cls = num >= 100 ? 'ach-high' : num >= 70 ? 'ach-mid' : 'ach-low';
+    return `<span class="ach-badge ${cls}">${fmtPct(num)}</span>`;
+};
+
+const isMyRow = (namaSales) =>
+    Boolean(CURRENT_USER.nama_sales) &&
+    String(namaSales || '').trim().toLowerCase() === String(CURRENT_USER.nama_sales).trim().toLowerCase();
+
+const showToast = (message, type = 'success') => {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+    }, 3400);
+};
+
+async function fetchJson(url, options = {}) {
+    const res = await fetch(url, options);
+    if (res.status === 401) {
+        window.location.href = 'login.php';
+        throw new Error('Sesi login telah berakhir.');
+    }
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Terjadi kesalahan saat memuat data.');
+    }
+    return data;
+}
+
+function setStatusBadge(connected) {
+    const badge = document.getElementById('dbStatusBadge');
+    const text = document.getElementById('dbStatusText');
+    badge.classList.remove('connected', 'error');
+    if (connected) {
+        badge.classList.add('connected');
+        text.textContent = 'Terhubung';
+    } else {
+        badge.classList.add('error');
+        text.textContent = 'Koneksi Terputus';
+    }
+}
+
+async function loadSalesPencapaian() {
+    const params = new URLSearchParams({ action: 'dashboard' });
+    if (salesState.date_from) params.set('date_from', salesState.date_from);
+    if (salesState.date_to) params.set('date_to', salesState.date_to);
+
+    try {
+        const data = await fetchJson(`${API_DASHBOARD}?${params.toString()}`);
+        setStatusBadge(true);
+
+        if (!salesState.initializedDates && data.filters?.min_date && data.filters?.max_date) {
+            document.getElementById('filterDateFrom').value = data.filters.min_date;
+            document.getElementById('filterDateTo').value = data.filters.max_date;
+            salesState.date_from = data.filters.min_date;
+            salesState.date_to = data.filters.max_date;
+            salesState.initializedDates = true;
+        }
+
+        const fromTxt = salesState.date_from || data.filters?.min_date;
+        const toTxt = salesState.date_to || data.filters?.max_date;
+        document.getElementById('activePeriodLabel').textContent =
+            fromTxt && toTxt
+                ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · Cabang Kediri`
+                : 'Portal Pencapaian Sales · KLA Computer Kediri';
+
+        const kpi = data.kpi || {};
+        document.getElementById('salesTotalOmzet').textContent = fmtIDR(kpi.total_omzet || 0);
+        document.getElementById('salesEstimasiAkhirBulan').textContent = fmtIDR(kpi.estimasi_akhir_bulan || 0);
+        document.getElementById('salesEstimasiHari').textContent =
+            `Berdasarkan ${fmtNum(kpi.hari_berjalan || 0)} / ${fmtNum(kpi.total_hari_bulan || 0)} hari berjalan`;
+
+        renderSalesSummaryTable(data.sales_summary || []);
+        renderH2RateTable(data.h2_rate_laptop || []);
+        renderCrossSellingCards(data.cross_selling || []);
+    } catch (err) {
+        setStatusBadge(false);
+        showToast(err.message, 'error');
+    }
+}
+
+function renderSalesSummaryTable(salesSummary) {
+    const tbody = document.getElementById('salesSummaryBody');
+    const tfoot = document.getElementById('salesSummaryFoot');
+
+    if (!salesSummary || salesSummary.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">Tidak ada data sales pada periode ini.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+    }
+
+    let sumQtyLaptop = 0;
+    let sumOmzet = 0;
+    let sumOmzetLaptop = 0;
+    let sumOmzetAksesoris = 0;
+    let sumTargetAll = 0;
+    let sumTargetLaptop = 0;
+    let sumTargetAksesoris = 0;
+
+    tbody.innerHTML = salesSummary
+        .map((s, idx) => {
+            const hasTarget = s.target_all_revenue > 0;
+            const mine = isMyRow(s.nama_sales);
+
+            sumQtyLaptop += s.qty_laptop || 0;
+            sumOmzet += s.total_omzet;
+            sumOmzetLaptop += s.omzet_laptop || 0;
+            sumOmzetAksesoris += s.omzet_aksesoris || 0;
+            sumTargetAll += s.target_all_revenue || 0;
+            sumTargetLaptop += s.target_laptop || 0;
+            sumTargetAksesoris += s.target_aksesoris || 0;
+
+            return `
+                <tr class="${mine ? 'row-highlight-me' : ''}">
+                    <td><strong>${idx + 1}</strong></td>
+                    <td>
+                        <div class="sales-cell">
+                            <span class="avatar-circle">${escHtml(getInitials(s.nama_sales))}</span>
+                            <div class="item-title">
+                                ${escHtml(s.nama_sales)}
+                                ${mine ? '<span class="pct-pill pill-blue">Anda</span>' : ''}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-right num-acct"><strong>${fmtNum(s.qty_laptop || 0)} Unit</strong></td>
+                    <td class="text-right num-acct">
+                        <strong>${fmtIDR(s.total_omzet)}</strong>
+                        ${hasTarget
+                            ? `<div class="target-sub-val">Target: ${fmtIDR(s.target_all_revenue)} ${renderAchBadge(s.pencapaian_all_pct)}</div>`
+                            : `<div class="target-sub-val">Target belum diisi</div>`}
+                    </td>
+                    <td class="text-right num-acct">
+                        ${hasTarget
+                            ? `<strong>${fmtIDR(s.target_laptop)}</strong>
+                               <div class="target-sub-val">Real: ${fmtIDR(s.omzet_laptop)} ${renderAchBadge(s.pencapaian_laptop_pct)}</div>`
+                            : `<span style="color:#94a3b8">-</span>
+                               <div class="target-sub-val">Real: ${fmtIDR(s.omzet_laptop)}</div>`}
+                    </td>
+                    <td class="text-right num-acct">
+                        ${hasTarget
+                            ? `<strong>${fmtIDR(s.target_aksesoris)}</strong>
+                               <div class="target-sub-val">Real: ${fmtIDR(s.omzet_aksesoris)} ${renderAchBadge(s.pencapaian_aksesoris_pct)}</div>`
+                            : `<span style="color:#94a3b8">-</span>
+                               <div class="target-sub-val">Real: ${fmtIDR(s.omzet_aksesoris)}</div>`}
+                    </td>
+                </tr>
+            `;
+        })
+        .join('');
+
+    const teamPctAll = sumTargetAll > 0 ? (sumOmzet / sumTargetAll) * 100 : null;
+    const teamPctLap = sumTargetLaptop > 0 ? (sumOmzetLaptop / sumTargetLaptop) * 100 : null;
+    const teamPctAcc = sumTargetAksesoris > 0 ? (sumOmzetAksesoris / sumTargetAksesoris) * 100 : null;
+
+    tfoot.innerHTML = `
+        <tr class="summary-row">
+            <td colspan="2"><strong>Total Tim Sales</strong></td>
+            <td class="text-right num-acct"><strong>${fmtNum(sumQtyLaptop)} Unit</strong></td>
+            <td class="text-right num-acct">
+                <strong>${fmtIDR(sumOmzet)}</strong>
+                ${sumTargetAll > 0 ? `<div class="target-sub-val">Target: ${fmtIDR(sumTargetAll)} ${renderAchBadge(teamPctAll)}</div>` : ''}
+            </td>
+            <td class="text-right num-acct">
+                <strong>${sumTargetLaptop > 0 ? fmtIDR(sumTargetLaptop) : '-'}</strong>
+                <div class="target-sub-val">Real: ${fmtIDR(sumOmzetLaptop)} ${teamPctLap !== null ? renderAchBadge(teamPctLap) : ''}</div>
+            </td>
+            <td class="text-right num-acct">
+                <strong>${sumTargetAksesoris > 0 ? fmtIDR(sumTargetAksesoris) : '-'}</strong>
+                <div class="target-sub-val">Real: ${fmtIDR(sumOmzetAksesoris)} ${teamPctAcc !== null ? renderAchBadge(teamPctAcc) : ''}</div>
+            </td>
+        </tr>
+    `;
+}
+
+function renderH2RateTable(rows) {
+    const tbody = document.getElementById('h2RateBody');
+    const tfoot = document.getElementById('h2RateFoot');
+
+    if (!rows || rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-cell">Tidak ada transaksi kategori Laptop pada periode ini.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+    }
+
+    let totHd = 0, totHdOnly = 0, totUnderHd = 0, totH1 = 0, totH2 = 0, totQty = 0;
+
+    tbody.innerHTML = rows
+        .map((r, idx) => {
+            totHd += r.hd;
+            totHdOnly += r.hd_only || 0;
+            totUnderHd += r.under_hd || 0;
+            totH1 += r.h1;
+            totH2 += r.h2;
+            totQty += r.qty;
+            const mine = isMyRow(r.nama_sales);
+
+            return `
+                <tr class="${mine ? 'row-highlight-me' : ''}">
+                    <td><strong>${idx + 1}</strong></td>
+                    <td>
+                        <div class="sales-cell">
+                            <span class="avatar-circle">${escHtml(getInitials(r.nama_sales))}</span>
+                            <div class="item-title">
+                                ${escHtml(r.nama_sales)}
+                                ${mine ? '<span class="pct-pill pill-blue">Anda</span>' : ''}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-right num-acct"><strong>${fmtNum(r.hd)}</strong></td>
+                    <td class="text-right num-acct"><strong>${fmtNum(r.h1)}</strong></td>
+                    <td class="text-right num-acct"><strong>${fmtNum(r.h2)}</strong></td>
+                    <td class="text-right num-acct"><strong>${fmtNum(r.qty)}</strong></td>
+                    <td class="text-right num-acct"><span class="badge-h badge-hd">${fmtPct(r.pct_hd)}</span></td>
+                    <td class="text-right num-acct"><span class="badge-h badge-h1">${fmtPct(r.pct_h1)}</span></td>
+                    <td class="text-right num-acct"><span class="badge-h badge-h2">${fmtPct(r.pct_h2)}</span></td>
+                </tr>
+            `;
+        })
+        .join('');
+
+    const totPctHd = totQty > 0 ? (totHd / totQty) * 100 : 0;
+    const totPctH1 = totQty > 0 ? (totH1 / totQty) * 100 : 0;
+    const totPctH2 = totQty > 0 ? (totH2 / totQty) * 100 : 0;
+
+    tfoot.innerHTML = `
+        <tr class="summary-row">
+            <td colspan="2"><strong>Total Keseluruhan</strong></td>
+            <td class="text-right num-acct"><strong>${fmtNum(totHd)}</strong></td>
+            <td class="text-right num-acct"><strong>${fmtNum(totH1)}</strong></td>
+            <td class="text-right num-acct"><strong>${fmtNum(totH2)}</strong></td>
+            <td class="text-right num-acct"><strong>${fmtNum(totQty)}</strong></td>
+            <td class="text-right num-acct"><span class="badge-h badge-hd">${fmtPct(totPctHd)}</span></td>
+            <td class="text-right num-acct"><span class="badge-h badge-h1">${fmtPct(totPctH1)}</span></td>
+            <td class="text-right num-acct"><span class="badge-h badge-h2">${fmtPct(totPctH2)}</span></td>
+        </tr>
+    `;
+}
+
+function renderSingleCrossSellingTable(bodyId, footId, rows, targetKey, realKey, pctKey) {
+    const tbody = document.getElementById(bodyId);
+    const tfoot = document.getElementById(footId);
+    if (!tbody) return;
+
+    if (!rows || rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Tidak ada data pada periode ini.</td></tr>';
+        if (tfoot) tfoot.innerHTML = '';
+        return;
+    }
+
+    let totTarget = 0;
+    let totReal = 0;
+
+    tbody.innerHTML = rows
+        .map((r) => {
+            const target = Number(r[targetKey]) || 0;
+            const real = Number(r[realKey]) || 0;
+            const pct = r[pctKey];
+            const mine = isMyRow(r.nama_sales);
+            totTarget += target;
+            totReal += real;
+
+            const shortName = r.nama_sales.replace(' - Promotor', '');
+            return `
+                <tr class="${mine ? 'row-highlight-me' : ''}">
+                    <td>
+                        <div class="item-title" title="${escHtml(r.nama_sales)}">
+                            ${escHtml(shortName)}
+                            ${mine ? '<span class="pct-pill pill-blue">Anda</span>' : ''}
+                        </div>
+                    </td>
+                    <td class="text-right num-acct">
+                        ${target > 0 ? `<strong>${fmtNum(target)}</strong>` : '<span style="color:#94a3b8">-</span>'}
+                    </td>
+                    <td class="text-right num-acct"><strong>${fmtNum(real)}</strong></td>
+                    <td class="text-right num-acct">
+                        ${target > 0 && pct !== null ? renderAchBadge(pct) : '<span style="color:#94a3b8">-</span>'}
+                    </td>
+                </tr>
+            `;
+        })
+        .join('');
+
+    const totPct = totTarget > 0 ? (totReal / totTarget) * 100 : null;
+    tfoot.innerHTML = `
+        <tr class="summary-row">
+            <td><strong>Total</strong></td>
+            <td class="text-right num-acct">${totTarget > 0 ? `<strong>${fmtNum(totTarget)}</strong>` : '<span style="color:#94a3b8">-</span>'}</td>
+            <td class="text-right num-acct"><strong>${fmtNum(totReal)}</strong></td>
+            <td class="text-right num-acct">${totPct !== null ? renderAchBadge(totPct) : '<span style="color:#94a3b8">-</span>'}</td>
+        </tr>
+    `;
+}
+
+function renderCrossSellingCards(rows) {
+    renderSingleCrossSellingTable('csKlaBody', 'csKlaFoot', rows, 'kla_care_target', 'kla_care_real', 'kla_care_pct');
+    renderSingleCrossSellingTable('csNortonBody', 'csNortonFoot', rows, 'norton_target', 'norton_real', 'norton_pct');
+    renderSingleCrossSellingTable('csScreenGuardBody', 'csScreenGuardFoot', rows, 'screen_guard_target', 'screen_guard_real', 'screen_guard_pct');
+}
+
+const fmtDateFullID = (iso) => {
+    if (!iso) return '-';
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    const months = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    return `${parts[2]} ${months[parseInt(parts[1], 10) - 1] || parts[1]} ${parts[0]}`;
+};
+
+let dailyReportData = null;
+
+function formatItemNameForReport(item) {
+    const name = String(item.nama_barang || '').trim();
+    const merk = String(item.merk || '').trim();
+    if (
+        item.is_laptop &&
+        merk &&
+        merk.toUpperCase() !== 'NO BRAND' &&
+        /^\d/.test(name) &&
+        !name.toUpperCase().startsWith(merk.toUpperCase())
+    ) {
+        return `${merk} ${name}`;
+    }
+    return name;
+}
+
+function formatInvoiceBlocks(invoices, includeBonus) {
+    const blocks = [];
+    (invoices || []).forEach((inv) => {
+        const items = includeBonus
+            ? inv.items
+            : inv.items.filter((it) => Number(it.jumlah) > 0);
+        if (items.length === 0) return;
+
+        // Pastikan kelompok LAPTOP selalu di atas
+        const sorted = [...items].sort((a, b) => {
+            if (a.is_laptop !== b.is_laptop) return a.is_laptop ? -1 : 1;
+            return b.jumlah - a.jumlah;
+        });
+
+        const blockLines = [inv.no_faktur];
+        sorted.forEach((it, idx) => {
+            const label = formatItemNameForReport(it);
+            const prefix = idx === 0 ? '' : '+ ';
+            blockLines.push(`${prefix}${it.qty} Unit ${label} / ${it.harga_h || '-'}`);
+        });
+        blocks.push(blockLines.join('\n'));
+    });
+    return blocks;
+}
+
+function buildDailyReportText() {
+    const outEl = document.getElementById('repOutputText');
+    if (!outEl || !dailyReportData) return;
+
+    const r = dailyReportData;
+    const includeBonus = document.getElementById('repIncludeBonus').checked;
+
+    const leadsLap = document.getElementById('repLeads').value.trim();
+    const dealLap = document.getElementById('repDeal').value.trim();
+    const noDealLap = document.getElementById('repNoDeal').value.trim();
+    const reasonLap = document.getElementById('repReasonNoDeal').value.trim();
+
+    const leadsAcc = document.getElementById('repLeadsAcc').value.trim();
+    const dealAcc = document.getElementById('repDealAcc').value.trim();
+    const noDealAcc = document.getElementById('repNoDealAcc').value.trim();
+    const reasonAcc = document.getElementById('repReasonNoDealAcc').value.trim();
+
+    const grToday = Math.max(0, parseInt(document.getElementById('repGrToday').value || '0', 10) || 0);
+    const grPrev = Math.max(0, parseInt(document.getElementById('repGrPrev').value || '0', 10) || 0);
+    const grTotal = grPrev + grToday;
+    document.getElementById('repGrTotal').value = String(grTotal);
+
+    const laptopInvoices = (r.invoices || []).filter((inv) => inv.has_laptop);
+    const accInvoices = (r.invoices || []).filter((inv) => !inv.has_laptop);
+
+    const laptopBlocks = formatInvoiceBlocks(laptopInvoices, includeBonus);
+    const accBlocks = formatInvoiceBlocks(accInvoices, includeBonus);
+
+    const agingItems = r.sell_out_aging || [];
+    const sellOutAgingLines =
+        agingItems.length > 0
+            ? agingItems.map((ag, idx) => {
+                  const tglStr = ag.tanggal_terjual ? fmtDateID(ag.tanggal_terjual) : '-';
+                  return `${idx + 1}. ${ag.nama_barang} / ${tglStr}`;
+              })
+            : ['-'];
+
+    const lines = [
+        'REPORT PENJUALAN',
+        `${fmtDateFullID(r.report_date)} ${r.nama_sales}`,
+        '',
+        `TARGET REVENUE : ${r.target_all_revenue > 0 ? fmtIDR(r.target_all_revenue) : 'Rp 0'}`,
+        `TARGET ESTIMASI : ${fmtIDR(r.estimasi_realisasi)}`,
+        `TOTAL REVENUE : ${fmtIDR(r.total_revenue_mtd)}`,
+        `REVENUE HARI INI : ${fmtIDR(r.revenue_hari_ini)}`,
+        '',
+        'REKAP PENJUALAN HARI INI :',
+        '',
+        '*SELL OUT AGING*',
+        ...sellOutAgingLines,
+        '',
+        '*LAPTOP*',
+        `LEADS LAPTOP : ${leadsLap !== '' ? leadsLap : '0'}`,
+        `- DEAL : ${dealLap !== '' ? dealLap : '0'}`,
+        `- NO DEAL : ${noDealLap !== '' ? noDealLap : '0'}`,
+        '',
+        'REASON NO DEAL LAPTOP :',
+        reasonLap !== '' ? reasonLap : '-',
+        '',
+        `H2 : ${fmtNum(r.laptop_h2_today || 0)}`,
+        `H1 : ${fmtNum(r.laptop_h1_today || 0)}`,
+        `HD : ${fmtNum(r.laptop_hd_today || 0)}`,
+        '',
+        '',
+        laptopBlocks.length > 0 ? laptopBlocks.join('\n\n') : '-',
+        '',
+        '*AKSESORIS*',
+        `LEADS AKSESORIS : ${leadsAcc !== '' ? leadsAcc : '0'}`,
+        `- DEAL : ${dealAcc !== '' ? dealAcc : '0'}`,
+        `- NO DEAL : ${noDealAcc !== '' ? noDealAcc : '0'}`,
+        '',
+        'REASON NO DEAL AKSESORIS :',
+        reasonAcc !== '' ? reasonAcc : '-',
+        '',
+        accBlocks.length > 0 ? accBlocks.join('\n\n') : '-',
+        '',
+        '',
+        `GOOGLE REVIEW HARI INI : ${grToday}`,
+        `TOTAL GOOGLE REVIEW : ${grTotal}`,
+    ];
+
+    outEl.value = lines.join('\n');
+}
+
+async function loadDailyReport(opts = {}) {
+    const dateInput = document.getElementById('repDate');
+    const salesSelect = document.getElementById('repSalesSelect');
+    const infoEl = document.getElementById('repSummaryInfo');
+
+    const params = new URLSearchParams({ action: 'daily_report' });
+    if (opts.date || dateInput.value) params.set('date', opts.date || dateInput.value);
+    if (opts.sales || salesSelect.value) params.set('sales', opts.sales || salesSelect.value);
+
+    try {
+        const res = await fetchJson(`${API_DASHBOARD}?${params.toString()}`);
+        const r = res.report;
+        dailyReportData = r;
+
+        dateInput.value = r.report_date;
+
+        salesSelect.innerHTML = '';
+        (r.sales_list || []).forEach((name) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            salesSelect.appendChild(opt);
+        });
+        salesSelect.value = r.nama_sales;
+        salesSelect.disabled = Boolean(r.locked_sales);
+
+        // Isi otomatis DEAL Laptop & DEAL Aksesoris + Google Review dari DB
+        if (opts.autoFillDeal !== false) {
+            const dealLap = r.deal_laptop_hari_ini || 0;
+            const noDealLap = parseInt(document.getElementById('repNoDeal').value || '0', 10) || 0;
+            document.getElementById('repDeal').value = String(dealLap);
+            document.getElementById('repLeads').value = String(dealLap + noDealLap);
+
+            const dealAcc = r.deal_aksesoris_hari_ini || 0;
+            const noDealAcc = parseInt(document.getElementById('repNoDealAcc').value || '0', 10) || 0;
+            document.getElementById('repDealAcc').value = String(dealAcc);
+            document.getElementById('repLeadsAcc').value = String(dealAcc + noDealAcc);
+
+            document.getElementById('repGrPrev').value = String(r.google_review_prev || 0);
+            document.getElementById('repGrToday').value = String(r.google_review_today || 0);
+        }
+
+        const paidInvoiceCount = (r.invoices || []).filter((inv) =>
+            inv.items.some((it) => Number(it.jumlah) > 0)
+        ).length;
+        infoEl.textContent =
+            `${fmtDateFullID(r.report_date)} · ${paidInvoiceCount} faktur berbayar · Estimasi ${r.hari_berjalan}/${r.total_hari_bulan} hari`;
+
+        buildDailyReportText();
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
+
+async function handleCopyReportText() {
+    const textarea = document.getElementById('repOutputText');
+    const btnText = document.getElementById('btnCopyReportText');
+    const text = textarea.value;
+    if (!text.trim()) {
+        showToast('Belum ada teks report untuk disalin.', 'error');
+        return;
+    }
+
+    // Simpan Google Review hari ini ke database secara otomatis agar terakumulasi
+    if (dailyReportData) {
+        const grToday = Math.max(0, parseInt(document.getElementById('repGrToday').value || '0', 10) || 0);
+        fetchJson(`${API_DASHBOARD}?action=save_google_review`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nama_sales: dailyReportData.nama_sales,
+                tanggal: dailyReportData.report_date,
+                review_count: grToday,
+            }),
+        }).catch(() => {});
+    }
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+        } else {
+            textarea.focus();
+            textarea.select();
+            document.execCommand('copy');
+        }
+        btnText.textContent = 'Tersalin!';
+        showToast('Report harian berhasil disalin ke clipboard.', 'success');
+        setTimeout(() => {
+            btnText.textContent = 'Copy Text';
+        }, 2000);
+    } catch (err) {
+        textarea.focus();
+        textarea.select();
+        document.execCommand('copy');
+        showToast('Report harian berhasil disalin.', 'success');
+    }
+}
+
+// =========================================================================
+// List Laptop Aging (Read-Only: Lihat Daftar & Filter Saja)
+// =========================================================================
+
+function getAgingUmurBadgeClass(days) {
+    if (days >= 150) return 'badge-aging-red';
+    if (days >= 120) return 'badge-aging-orange';
+    return 'badge-h1';
+}
+
+async function loadSalesLaptopAging() {
+    const params = new URLSearchParams({
+        action: 'list',
+        periode: salesAgingState.filters.periode,
+        brand: salesAgingState.filters.brand,
+        status: salesAgingState.filters.status,
+        search: salesAgingState.filters.search,
+        sort_by: salesAgingState.table.sort_by,
+        sort_dir: salesAgingState.table.sort_dir,
+        page: String(salesAgingState.table.page),
+        per_page: String(salesAgingState.table.per_page),
+    });
+
+    try {
+        const data = await fetchJson(`${API_AGING}?${params.toString()}`);
+        salesAgingState.loadedOnce = true;
+        salesAgingState.activePeriode = data.active_periode || 'ALL';
+
+        // Dropdown Periode
+        const perSel = document.getElementById('salesAgingFilterPeriode');
+        const periods = data.periods || [];
+        perSel.innerHTML = '<option value="ALL">Semua Periode</option>';
+        periods.forEach((p) => {
+            const opt = document.createElement('option');
+            opt.value = p.periode;
+            opt.textContent = `${p.periode} (${fmtNum(p.total_rows)} unit)`;
+            perSel.appendChild(opt);
+        });
+        if (data.active_periode && (data.active_periode === 'ALL' || periods.some((p) => p.periode === data.active_periode))) {
+            perSel.value = data.active_periode;
+            salesAgingState.filters.periode = data.active_periode;
+        } else {
+            perSel.value = 'ALL';
+            salesAgingState.filters.periode = 'ALL';
+        }
+
+        // Dropdown Brand
+        const brandSel = document.getElementById('salesAgingFilterBrand');
+        const brands = data.brands || [];
+        const curBrand = salesAgingState.filters.brand;
+        brandSel.innerHTML = '<option value="ALL">Semua Brand</option>';
+        brands.forEach((b) => {
+            const opt = document.createElement('option');
+            opt.value = b;
+            opt.textContent = b;
+            brandSel.appendChild(opt);
+        });
+        brandSel.value = brands.includes(curBrand) ? curBrand : 'ALL';
+        salesAgingState.filters.brand = brandSel.value;
+
+        // 3 KPI Cards: Total Unit Aging, Stok Belum Terjual, Stok Sudah Terjual
+        const sum = data.summary || {};
+        const total = sum.total_unit || 0;
+        const tersedia = sum.tersedia_unit || 0;
+        const terjual = sum.terjual_unit || 0;
+        const pctTerjual = total > 0 ? (terjual / total) * 100 : 0;
+
+        document.getElementById('salesAgingKpiTotal').textContent = `${fmtNum(total)} Unit`;
+        document.getElementById('salesAgingKpiPeriodeInfo').textContent =
+            periods.length === 0
+                ? 'Belum ada data laptop aging'
+                : salesAgingState.activePeriode === 'ALL'
+                ? `Gabungan ${periods.length} periode tersimpan`
+                : `Periode aktif: ${salesAgingState.activePeriode}`;
+
+        document.getElementById('salesAgingKpiTersedia').textContent = `${fmtNum(tersedia)} Unit`;
+        document.getElementById('salesAgingKpiNilaiTersedia').textContent = `Nilai Stok: ${fmtIDR(sum.total_nilai_tersedia || 0)}`;
+
+        document.getElementById('salesAgingKpiTerjual').textContent = `${fmtNum(terjual)} Unit`;
+        document.getElementById('salesAgingKpiTerjualPct').textContent = `${fmtPct(pctTerjual)} dari total aging`;
+
+        // Brand Summary Chips (klik untuk filter cepat)
+        const chipsWrap = document.getElementById('salesAgingBrandChips');
+        const breakdown = sum.brand_breakdown || [];
+        if (breakdown.length === 0) {
+            chipsWrap.innerHTML = '<span class="filter-chip-muted">Tidak ada unit pada filter ini</span>';
+        } else {
+            chipsWrap.innerHTML = breakdown
+                .map((b) => {
+                    const activeCls = salesAgingState.filters.brand === b.brand ? ' aging-brand-chip-active' : '';
+                    return `<button type="button" class="filter-chip aging-brand-chip${activeCls}" data-saging-brand="${escHtml(b.brand)}" title="Filter brand ${escHtml(b.brand)}">${escHtml(b.brand)}: <strong>${fmtNum(b.total)}</strong></button>`;
+                })
+                .join('');
+
+            chipsWrap.querySelectorAll('[data-saging-brand]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const picked = btn.getAttribute('data-saging-brand');
+                    salesAgingState.filters.brand = salesAgingState.filters.brand === picked ? 'ALL' : picked;
+                    salesAgingState.table.page = 1;
+                    loadSalesLaptopAging();
+                });
+            });
+        }
+
+        // Tabel Read-Only
+        const rows = data.rows || [];
+        const pg = data.pagination || {};
+        const perLabel =
+            salesAgingState.activePeriode && salesAgingState.activePeriode !== 'ALL'
+                ? `Periode ${salesAgingState.activePeriode}`
+                : 'Semua Periode';
+        document.getElementById('salesAgingCountInfo').textContent =
+            `${perLabel} · Total ${fmtNum(pg.total_rows || 0)} unit (hanya lihat & filter)`;
+
+        const tbody = document.getElementById('salesAgingTableBody');
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Tidak ada data Laptop Aging pada filter ini.</td></tr>';
+        } else {
+            const showPeriodeBadge = salesAgingState.activePeriode === 'ALL';
+            const offset = pg.per_page === 'ALL' ? 0 : ((pg.page || 1) - 1) * (Number(pg.per_page) || 25);
+
+            tbody.innerHTML = rows
+                .map((r, idx) => {
+                    const noDisplay = r.no_urut !== null && r.no_urut !== undefined ? r.no_urut : offset + idx + 1;
+                    const umurCls = getAgingUmurBadgeClass(r.umur_hari);
+                    const hargaStr = Number(r.harga) > 0 ? fmtIDR(r.harga) : '-';
+                    const statusHtml = r.is_sold
+                        ? `<span class="badge-h badge-h2">Sudah Terjual</span>
+                           <div class="aging-sold-meta">${escHtml(r.sales || '-')}${r.tanggal_terjual ? ' · ' + escHtml(fmtDateID(r.tanggal_terjual)) : ''}</div>`
+                        : `<span class="badge-h badge-aging-stock">Belum Terjual</span>`;
+
+                    return `
+                        <tr class="${r.is_sold ? 'aging-row-sold' : ''}">
+                            <td><strong>${escHtml(noDisplay)}</strong></td>
+                            <td>
+                                <div class="item-title">
+                                    ${escHtml(r.nama_barang)}
+                                    ${showPeriodeBadge ? `<span class="badge-bonus">${escHtml(r.periode)}</span>` : ''}
+                                </div>
+                                ${r.spesifikasi ? `<div class="aging-spec-text" title="${escHtml(r.spesifikasi)}">${escHtml(r.spesifikasi)}</div>` : `<div class="item-meta">${escHtml(r.kategori || 'Laptop')}</div>`}
+                            </td>
+                            <td><span class="aging-brand-pill">${escHtml(r.brand || '-')}</span></td>
+                            <td>${r.sn ? `<code class="aging-sn-code">${escHtml(r.sn)}</code>` : '<span class="item-meta">-</span>'}</td>
+                            <td class="text-right num-acct">
+                                <span class="badge-h ${umurCls}">${fmtNum(r.umur_hari)} Hari</span>
+                                ${r.tanggal_masuk ? `<div class="item-meta">Masuk: ${escHtml(fmtDateID(r.tanggal_masuk))}</div>` : ''}
+                            </td>
+                            <td class="text-right num-acct"><strong>${hargaStr}</strong></td>
+                            <td>${statusHtml}</td>
+                        </tr>
+                    `;
+                })
+                .join('');
+        }
+
+        // Pagination
+        const pgInfo = document.getElementById('salesAgingPaginationInfo');
+        const pgCtrl = document.getElementById('salesAgingPaginationControls');
+        const totalRows = pg.total_rows || 0;
+        const page = pg.page || 1;
+        const totalPages = pg.total_pages || 1;
+
+        if (totalRows === 0) {
+            pgInfo.textContent = 'Menampilkan 0 unit';
+            pgCtrl.innerHTML = '';
+        } else if (pg.per_page === 'ALL') {
+            pgInfo.textContent = `Menampilkan semua ${fmtNum(totalRows)} unit`;
+            pgCtrl.innerHTML = '';
+        } else {
+            const perPage = Number(pg.per_page) || 25;
+            const start = (page - 1) * perPage + 1;
+            const end = Math.min(page * perPage, totalRows);
+            pgInfo.textContent = `Menampilkan ${fmtNum(start)}–${fmtNum(end)} dari ${fmtNum(totalRows)} unit (Hal ${page}/${totalPages})`;
+
+            const btns = [];
+            btns.push(`<button type="button" class="page-btn" data-sapage="${page - 1}" ${page <= 1 ? 'disabled' : ''}>&laquo;</button>`);
+            const startP = Math.max(1, page - 2);
+            const endP = Math.min(totalPages, page + 2);
+            for (let p = startP; p <= endP; p++) {
+                btns.push(`<button type="button" class="page-btn ${p === page ? 'active' : ''}" data-sapage="${p}">${p}</button>`);
+            }
+            btns.push(`<button type="button" class="page-btn" data-sapage="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>&raquo;</button>`);
+            pgCtrl.innerHTML = btns.join('');
+
+            pgCtrl.querySelectorAll('[data-sapage]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const target = Number(b.getAttribute('data-sapage'));
+                    if (target >= 1 && target <= totalPages && target !== page) {
+                        salesAgingState.table.page = target;
+                        loadSalesLaptopAging();
+                    }
+                });
+            });
+        }
+
+        // Update sort icons
+        document.querySelectorAll('#salesAgingTable th[data-saging-sort]').forEach((th) => {
+            th.classList.remove('sort-asc', 'sort-desc');
+            const col = th.getAttribute('data-saging-sort');
+            if (col === salesAgingState.table.sort_by) {
+                th.classList.add(salesAgingState.table.sort_dir === 'ASC' ? 'sort-asc' : 'sort-desc');
+            }
+        });
+    } catch (err) {
+        document.getElementById('salesAgingTableBody').innerHTML =
+            `<tr><td colspan="7" class="empty-cell">Gagal memuat List Laptop Aging: ${escHtml(err.message)}</td></tr>`;
+        showToast(err.message, 'error');
+    }
+}
+
+function switchSalesView(viewName) {
+    const viewPencapaian = document.getElementById('viewPencapaian');
+    const viewReport = document.getElementById('viewReport');
+    const viewAging = document.getElementById('viewAging');
+    const viewProfil = document.getElementById('viewProfil');
+    const navPencapaian = document.getElementById('navPencapaian');
+    const navReport = document.getElementById('navReport');
+    const navAging = document.getElementById('navAging');
+    const navProfil = document.getElementById('navProfil');
+    const pageTitle = document.getElementById('salesPageTitle');
+
+    viewPencapaian.classList.toggle('hidden', viewName !== 'pencapaian');
+    viewReport.classList.toggle('hidden', viewName !== 'report');
+    viewAging.classList.toggle('hidden', viewName !== 'aging');
+    viewProfil.classList.toggle('hidden', viewName !== 'profil');
+
+    navPencapaian.classList.toggle('active', viewName === 'pencapaian');
+    navReport.classList.toggle('active', viewName === 'report');
+    navAging.classList.toggle('active', viewName === 'aging');
+    navProfil.classList.toggle('active', viewName === 'profil');
+
+    const titles = {
+        pencapaian: 'Pencapaian Sales',
+        report: 'Report Harian',
+        aging: 'List Laptop Aging',
+        profil: 'Edit Profil',
+    };
+    pageTitle.textContent = titles[viewName] || 'Pencapaian Sales';
+
+    if (viewName === 'report' && !dailyReportData) {
+        loadDailyReport({ autoFillDeal: true });
+    }
+    if (viewName === 'aging') {
+        loadSalesLaptopAging();
+    }
+}
+
+async function handleProfileSubmit(e) {
+    e.preventDefault();
+    const namaLengkap = document.getElementById('profNamaLengkap').value.trim();
+    const currentPassword = document.getElementById('profCurrentPassword').value;
+    const newPassword = document.getElementById('profNewPassword').value;
+    const confirmPassword = document.getElementById('profConfirmPassword').value;
+
+    if (!namaLengkap) {
+        showToast('Nama lengkap tidak boleh kosong.', 'error');
+        return;
+    }
+    if (newPassword || confirmPassword) {
+        if (!currentPassword) {
+            showToast('Masukkan password lama untuk mengubah password.', 'error');
+            return;
+        }
+        if (newPassword.length < 6) {
+            showToast('Password baru minimal 6 karakter.', 'error');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            showToast('Konfirmasi password baru tidak cocok.', 'error');
+            return;
+        }
+    }
+
+    const btn = document.getElementById('btnSaveProfile');
+    btn.disabled = true;
+    try {
+        const res = await fetchJson(`${API_PROFILE}?action=update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nama_lengkap: namaLengkap,
+                current_password: currentPassword,
+                new_password: newPassword,
+                confirm_password: confirmPassword,
+            }),
+        });
+        document.getElementById('sidebarUserName').textContent = res.data.nama_lengkap;
+        document.getElementById('topbarUserName').textContent = res.data.nama_lengkap;
+        document.getElementById('profCurrentPassword').value = '';
+        document.getElementById('profNewPassword').value = '';
+        document.getElementById('profConfirmPassword').value = '';
+        showToast(res.message, 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Sidebar mobile drawer
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const toggleSidebar = (open) => {
+        sidebar.classList.toggle('open', open);
+        backdrop.classList.toggle('show', open);
+    };
+    document.getElementById('btnOpenSidebar').addEventListener('click', () => toggleSidebar(true));
+    document.getElementById('btnCloseSidebar').addEventListener('click', () => toggleSidebar(false));
+    backdrop.addEventListener('click', () => toggleSidebar(false));
+
+    // Switch views
+    document.getElementById('navPencapaian').addEventListener('click', () => {
+        switchSalesView('pencapaian');
+        toggleSidebar(false);
+    });
+    document.getElementById('navReport').addEventListener('click', () => {
+        switchSalesView('report');
+        toggleSidebar(false);
+    });
+    document.getElementById('navAging').addEventListener('click', () => {
+        switchSalesView('aging');
+        toggleSidebar(false);
+    });
+    document.getElementById('navProfil').addEventListener('click', () => {
+        switchSalesView('profil');
+        toggleSidebar(false);
+    });
+
+    // List Laptop Aging (Read-Only) Filter & Sort Events
+    const onSalesAgingFilter = () => {
+        salesAgingState.filters.periode = document.getElementById('salesAgingFilterPeriode').value;
+        salesAgingState.filters.brand = document.getElementById('salesAgingFilterBrand').value;
+        salesAgingState.filters.status = document.getElementById('salesAgingFilterStatus').value;
+        salesAgingState.table.page = 1;
+        loadSalesLaptopAging();
+    };
+    ['salesAgingFilterPeriode', 'salesAgingFilterBrand', 'salesAgingFilterStatus'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', onSalesAgingFilter);
+    });
+
+    let salesAgingSearchTimer = null;
+    document.getElementById('salesAgingFilterSearch').addEventListener('input', (e) => {
+        clearTimeout(salesAgingSearchTimer);
+        salesAgingSearchTimer = setTimeout(() => {
+            salesAgingState.filters.search = e.target.value.trim();
+            salesAgingState.table.page = 1;
+            loadSalesLaptopAging();
+        }, 260);
+    });
+
+    document.getElementById('btnSalesAgingReset').addEventListener('click', () => {
+        salesAgingState.filters.brand = 'ALL';
+        salesAgingState.filters.status = 'ALL';
+        salesAgingState.filters.search = '';
+        document.getElementById('salesAgingFilterBrand').value = 'ALL';
+        document.getElementById('salesAgingFilterStatus').value = 'ALL';
+        document.getElementById('salesAgingFilterSearch').value = '';
+        salesAgingState.table.page = 1;
+        loadSalesLaptopAging();
+    });
+
+    document.getElementById('salesAgingPerPage').addEventListener('change', (e) => {
+        salesAgingState.table.per_page = e.target.value;
+        salesAgingState.table.page = 1;
+        loadSalesLaptopAging();
+    });
+
+    document.querySelectorAll('#salesAgingTable th[data-saging-sort]').forEach((th) => {
+        th.addEventListener('click', () => {
+            const col = th.getAttribute('data-saging-sort');
+            if (salesAgingState.table.sort_by === col) {
+                salesAgingState.table.sort_dir = salesAgingState.table.sort_dir === 'ASC' ? 'DESC' : 'ASC';
+            } else {
+                salesAgingState.table.sort_by = col;
+                salesAgingState.table.sort_dir = col === 'nama_barang' || col === 'brand' || col === 'no_urut' ? 'ASC' : 'DESC';
+            }
+            salesAgingState.table.page = 1;
+            loadSalesLaptopAging();
+        });
+    });
+
+    // Report Harian events
+    document.getElementById('repDate').addEventListener('change', () => {
+        loadDailyReport({ autoFillDeal: true });
+    });
+    document.getElementById('repSalesSelect').addEventListener('change', () => {
+        loadDailyReport({ autoFillDeal: true });
+    });
+    document.getElementById('repIncludeBonus').addEventListener('change', buildDailyReportText);
+
+    const syncLeadsLapSum = () => {
+        const d = parseInt(document.getElementById('repDeal').value || '0', 10) || 0;
+        const nd = parseInt(document.getElementById('repNoDeal').value || '0', 10) || 0;
+        document.getElementById('repLeads').value = String(d + nd);
+        buildDailyReportText();
+    };
+    const syncLeadsAccSum = () => {
+        const d = parseInt(document.getElementById('repDealAcc').value || '0', 10) || 0;
+        const nd = parseInt(document.getElementById('repNoDealAcc').value || '0', 10) || 0;
+        document.getElementById('repLeadsAcc').value = String(d + nd);
+        buildDailyReportText();
+    };
+
+    document.getElementById('repDeal').addEventListener('input', syncLeadsLapSum);
+    document.getElementById('repNoDeal').addEventListener('input', syncLeadsLapSum);
+    document.getElementById('repLeads').addEventListener('input', buildDailyReportText);
+    document.getElementById('repReasonNoDeal').addEventListener('input', buildDailyReportText);
+
+    document.getElementById('repDealAcc').addEventListener('input', syncLeadsAccSum);
+    document.getElementById('repNoDealAcc').addEventListener('input', syncLeadsAccSum);
+    document.getElementById('repLeadsAcc').addEventListener('input', buildDailyReportText);
+    document.getElementById('repReasonNoDealAcc').addEventListener('input', buildDailyReportText);
+
+    document.getElementById('repGrToday').addEventListener('input', buildDailyReportText);
+    document.getElementById('repGrPrev').addEventListener('input', buildDailyReportText);
+
+    document.getElementById('btnCopyReport').addEventListener('click', handleCopyReportText);
+
+    // Date filters
+    const onDateChange = () => {
+        salesState.date_from = document.getElementById('filterDateFrom').value;
+        salesState.date_to = document.getElementById('filterDateTo').value;
+        loadSalesPencapaian();
+    };
+    document.getElementById('filterDateFrom').addEventListener('change', onDateChange);
+    document.getElementById('filterDateTo').addEventListener('change', onDateChange);
+
+    document.getElementById('btnResetFilters').addEventListener('click', () => {
+        salesState.date_from = '';
+        salesState.date_to = '';
+        salesState.initializedDates = false;
+        document.getElementById('filterDateFrom').value = '';
+        document.getElementById('filterDateTo').value = '';
+        loadSalesPencapaian();
+    });
+
+    // Profile form
+    document.getElementById('profileForm').addEventListener('submit', handleProfileSubmit);
+
+    // Initial load
+    loadSalesPencapaian();
+});

@@ -1,0 +1,17 @@
+# Local & Hosting Secret Overrides (jangan pernah di-push ke Git)
+.env
+.env.*
+config/config.local.php
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & Temporary Backups
+*.log
+*.bak
+*.tmp
+*.swp
