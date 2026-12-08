@@ -1019,10 +1019,19 @@
                 const sec = link.getAttribute('data-section');
                 if (sec === 'laptop-aging') {
                     e.preventDefault();
+                    const prView = $('viewPreviewReports');
+                    if (prView) prView.classList.add('hidden');
                     setAgingView(true);
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#laptop-aging');
                     }
+                } else if (sec === 'preview-report-sales') {
+                    // Ditangani oleh preview_reports.js — cukup sembunyikan tampilan aging tanpa membuka mainView
+                    agingState.activeView = false;
+                    const agingView = $('viewLaptopAging');
+                    const agingAct = $('topbarAgingActions');
+                    if (agingView) agingView.classList.add('hidden');
+                    if (agingAct) agingAct.classList.add('hidden');
                 } else {
                     const wasAging = agingState.activeView;
                     setAgingView(false);

@@ -78,6 +78,10 @@ $roleLabel = 'Super Admin';
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                     <span>List Laptop Aging</span>
                 </a>
+                <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+                    <span>Preview Report Sales</span>
+                </a>
                 <?php endif; ?>
                 <a href="#section-transactions" class="nav-item" data-section="transactions">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
@@ -832,6 +836,90 @@ $roleLabel = 'Super Admin';
                         </div>
                     </section>
                 </div><!-- /#viewLaptopAging -->
+
+                <!-- VIEW KHUSUS SUPER ADMIN: PREVIEW REPORT SALES (SEMUA SALES AKTIF + MARK JUARA REVENUE HARI INI) -->
+                <div id="viewPreviewReports" class="dashboard-view hidden">
+                    <!-- Ringkasan Hari Ini & Juara Revenue -->
+                    <section class="dashboard-section">
+                        <div class="kpi-grid">
+                            <article class="kpi-card kpi-primary">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Revenue Tim Hari Ini</span>
+                                    <span class="kpi-icon">Rp</span>
+                                </div>
+                                <div class="kpi-value" id="prKpiTeamRev">Rp 0</div>
+                                <div class="kpi-sub" id="prKpiDateLabel">Memuat tanggal report...</div>
+                            </article>
+
+                            <article class="kpi-card kpi-best-aging">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Juara Revenue Hari Ini</span>
+                                    <span class="kpi-icon icon-gold">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value kpi-value-name" id="prKpiChampName">-</div>
+                                <div class="kpi-sub" id="prKpiChampRev">Belum ada transaksi hari ini</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Laptop Terjual Hari Ini</span>
+                                    <span class="kpi-icon icon-emerald">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="prKpiTeamLaptop">0 Unit</div>
+                                <div class="kpi-sub" id="prKpiEstimasiHari">Hari ke-0 / 0 bulan berjalan</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Sales Aktif Ditampilkan</span>
+                                    <span class="kpi-icon icon-indigo">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="prKpiSalesCount">0 Sales</div>
+                                <div class="kpi-sub">Diurutkan dari Revenue Hari Ini tertinggi</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Kontrol Tanggal & Filter Preview Report Sales -->
+                    <section class="filter-card">
+                        <div class="pr-controls-grid">
+                            <div class="filter-group">
+                                <label for="prDateInput">Tanggal Report Harian</label>
+                                <input type="date" id="prDateInput" class="form-control">
+                            </div>
+                            <div class="filter-group filter-search">
+                                <label for="prSearchSales">Cari Nama Sales</label>
+                                <div class="search-input-wrap">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="prSearchSales" class="form-control" placeholder="Ketik nama sales...">
+                                </div>
+                            </div>
+                            <div class="pr-controls-right">
+                                <label class="checkbox-inline-label">
+                                    <input type="checkbox" id="prIncludeBonus">
+                                    <span>Sertakan item bonus (Rp 0)</span>
+                                </label>
+                                <button type="button" class="btn btn-outline btn-sm" id="btnPrRefresh">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <span>Muat Ulang</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Grid Kartu Preview Report Harian Semua Sales Aktif -->
+                    <section class="dashboard-section">
+                        <div class="preview-reports-grid" id="prCardsGrid">
+                            <div class="card empty-cell">Memuat Preview Report Harian semua sales aktif...</div>
+                        </div>
+                    </section>
+                </div><!-- /#viewPreviewReports -->
                 <?php endif; ?>
 
                 <footer class="app-footer">
@@ -1371,6 +1459,7 @@ $roleLabel = 'Super Admin';
     <script src="assets/js/app.js?v=<?= filemtime(__DIR__ . '/assets/js/app.js') ?>"></script>
     <?php if ($isSuperAdmin): ?>
     <script src="assets/js/aging.js?v=<?= filemtime(__DIR__ . '/assets/js/aging.js') ?>"></script>
+    <script src="assets/js/preview_reports.js?v=<?= filemtime(__DIR__ . '/assets/js/preview_reports.js') ?>"></script>
     <?php endif; ?>
 </body>
 </html>

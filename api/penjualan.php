@@ -25,7 +25,7 @@ if ($action !== 'export_csv') {
 
 // Proteksi Autentikasi & Hak Akses
 $adminOnlyActions = [
-    'list', 'export_csv', 'targets',
+    'list', 'export_csv', 'targets', 'daily_report_all',
     'create', 'update', 'delete',
     'import_csv', 'preview_sync', 'sync_excel', 'import_logs',
     'save_target', 'delete_target', 'reset_seed',
@@ -1022,6 +1022,295 @@ try {
                     'sell_out_aging'         => $sellOutAging,
                     'invoices'               => $invoices,
                 ],
+            ]);
+            break;
+        }
+
+        case 'daily_report_all': {
+            $reqDate = trim((string)($_GET['date'] ?? ''));
+            if ($reqDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate)) {
+                $reportDate = $reqDate;
+            } else {
+                $latestAll = $pdo->query('SELECT MAX(tanggal_transaksi) FROM penjualan')->fetchColumn();
+                $reportDate = $latestAll ?: date('Y-m-d');
+            }
+
+            $reportTs = strtotime($reportDate);
+            $monthStart = date('Y-m-01', $reportTs);
+            $hariBerjalan = (int)date('j', $reportTs);
+            $totalHariBulan = (int)date('t', $reportTs);
+
+            // Daftar semua sales aktif (yang punya transaksi atau akun sales aktif terhubung)
+            $salesRows = $pdo->query("
+                SELECT DISTINCT TRIM(nama_sales) AS nama_sales
+                FROM penjualan
+                WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''
+                UNION
+                SELECT DISTINCT TRIM(nama_sales) AS nama_sales
+                FROM users
+                WHERE role = 'sales' AND is_active = 1 AND nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''
+                ORDER BY nama_sales ASC
+            ")->fetchAll(PDO::FETCH_COLUMN);
+            $salesList = array_values(array_unique(array_filter(array_map('trim', $salesRows), static fn($v) => $v !== '')));
+
+            // 1. Target semua sales
+            $targetMap = [];
+            foreach ($pdo->query('SELECT nama_sales, target_all_revenue, target_laptop, target_aksesoris FROM target_sales')->fetchAll() as $tr) {
+                $targetMap[trim((string)$tr['nama_sales'])] = [
+                    'target_all_revenue' => (float)$tr['target_all_revenue'],
+                    'target_laptop'      => (float)$tr['target_laptop'],
+                    'target_aksesoris'   => (float)$tr['target_aksesoris'],
+                ];
+            }
+
+            // 2. Realisasi MTD per sales
+            $laptopCond = "(
+                (
+                    UPPER(COALESCE(kelompok, '')) LIKE 'LAP -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TAB -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE '%LAPTOP%'
+                    OR UPPER(COALESCE(kelompok, '')) LIKE '%TABLET%'
+                )
+                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
+                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
+            )";
+
+            $mtdStmt = $pdo->prepare("
+                SELECT
+                    TRIM(nama_sales) AS nama_sales,
+                    COALESCE(SUM(jumlah), 0) AS total_revenue_mtd,
+                    COALESCE(SUM(CASE WHEN {$laptopCond} THEN jumlah ELSE 0 END), 0) AS omzet_laptop_mtd,
+                    COALESCE(SUM(CASE WHEN NOT {$laptopCond} THEN jumlah ELSE 0 END), 0) AS omzet_aksesoris_mtd
+                FROM penjualan
+                WHERE tanggal_transaksi BETWEEN :month_start AND :report_date
+                GROUP BY TRIM(nama_sales)
+            ");
+            $mtdStmt->execute([':month_start' => $monthStart, ':report_date' => $reportDate]);
+            $mtdMap = [];
+            foreach ($mtdStmt->fetchAll() as $m) {
+                $mtdMap[$m['nama_sales']] = [
+                    'total_revenue_mtd'   => (float)$m['total_revenue_mtd'],
+                    'omzet_laptop_mtd'    => (float)$m['omzet_laptop_mtd'],
+                    'omzet_aksesoris_mtd' => (float)$m['omzet_aksesoris_mtd'],
+                ];
+            }
+
+            // 3. Semua transaksi pada tanggal reportDate
+            $dayStmt = $pdo->prepare("
+                SELECT id, TRIM(nama_sales) AS nama_sales, no_faktur, nama_barang, qty, jumlah, harga_h, kelompok, merk
+                FROM penjualan
+                WHERE tanggal_transaksi = :report_date
+                ORDER BY nama_sales ASC, no_faktur ASC,
+                         CASE WHEN {$laptopCond} THEN 0 ELSE 1 END ASC,
+                         jumlah DESC, id ASC
+            ");
+            $dayStmt->execute([':report_date' => $reportDate]);
+            $dayBySales = [];
+            foreach ($dayStmt->fetchAll() as $row) {
+                $dayBySales[$row['nama_sales']][] = $row;
+            }
+
+            // 4. Google Review per sales
+            $grStmt = $pdo->prepare("
+                SELECT
+                    TRIM(nama_sales) AS nama_sales,
+                    COALESCE(SUM(CASE WHEN tanggal >= :ms AND tanggal < :rd1 THEN review_count ELSE 0 END), 0) AS gr_prev,
+                    COALESCE(SUM(CASE WHEN tanggal = :rd2 THEN review_count ELSE 0 END), 0) AS gr_today
+                FROM sales_google_reviews
+                WHERE tanggal BETWEEN :ms2 AND :rd3
+                GROUP BY TRIM(nama_sales)
+            ");
+            $grStmt->execute([
+                ':ms'  => $monthStart,
+                ':rd1' => $reportDate,
+                ':rd2' => $reportDate,
+                ':ms2' => $monthStart,
+                ':rd3' => $reportDate,
+            ]);
+            $grMap = [];
+            foreach ($grStmt->fetchAll() as $g) {
+                $grMap[$g['nama_sales']] = [
+                    'prev'  => (int)$g['gr_prev'],
+                    'today' => (int)$g['gr_today'],
+                ];
+            }
+
+            // 5. Sell Out Aging bulan berjalan
+            $monthNamesId = [
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+            ];
+            $expectedPeriode = ($monthNamesId[(int)date('n', $reportTs)] ?? '') . ' ' . date('Y', $reportTs);
+            $agingStmt = $pdo->prepare("
+                SELECT id, periode, nama_barang, brand, sn, sales, tanggal_terjual
+                FROM laptop_aging
+                WHERE ((sales IS NOT NULL AND TRIM(sales) <> '') OR tanggal_terjual IS NOT NULL)
+                  AND ((tanggal_terjual BETWEEN :ms AND :rd) OR (tanggal_terjual IS NULL AND LOWER(TRIM(periode)) = LOWER(:per)))
+                ORDER BY tanggal_terjual ASC, id ASC
+            ");
+            $agingStmt->execute([':ms' => $monthStart, ':rd' => $reportDate, ':per' => $expectedPeriode]);
+            $agingCandidates = $agingStmt->fetchAll();
+
+            // Susun laporan per sales
+            $reports = [];
+            $teamRevenueToday = 0.0;
+            $teamLaptopToday = 0;
+
+            foreach ($salesList as $sName) {
+                $t = $targetMap[$sName] ?? ['target_all_revenue' => 0.0, 'target_laptop' => 0.0, 'target_aksesoris' => 0.0];
+                $m = $mtdMap[$sName] ?? ['total_revenue_mtd' => 0.0, 'omzet_laptop_mtd' => 0.0, 'omzet_aksesoris_mtd' => 0.0];
+                $estimasiRealisasi = $hariBerjalan > 0
+                    ? round((($m['omzet_laptop_mtd'] + $m['omzet_aksesoris_mtd']) / $hariBerjalan) * $totalHariBulan, 0)
+                    : 0.0;
+
+                $revenueHariIni = 0.0;
+                $dealLaptopHariIni = 0;
+                $laptopH2Today = 0;
+                $laptopH1Today = 0;
+                $laptopHdToday = 0;
+                $invoicesMap = [];
+
+                foreach (($dayBySales[$sName] ?? []) as $row) {
+                    $jumlah = (float)$row['jumlah'];
+                    $qty = (int)$row['qty'];
+                    $hargaH = trim((string)($row['harga_h'] ?? '-'));
+                    $isLaptop = isLaptopTabletCategory($row['kelompok']);
+                    $revenueHariIni += $jumlah;
+                    if ($isLaptop) {
+                        $dealLaptopHariIni += $qty;
+                        if ($hargaH === 'H2') $laptopH2Today += $qty;
+                        elseif ($hargaH === 'H1') $laptopH1Today += $qty;
+                        elseif ($hargaH === 'HD' || $hargaH === '< HD') $laptopHdToday += $qty;
+                    }
+
+                    $fakturKey = trim((string)($row['no_faktur'] ?? ''));
+                    if ($fakturKey === '') $fakturKey = 'TANPA FAKTUR #' . $row['id'];
+                    if (!isset($invoicesMap[$fakturKey])) {
+                        $invoicesMap[$fakturKey] = [
+                            'no_faktur'  => $fakturKey,
+                            'has_laptop' => false,
+                            'items'      => [],
+                        ];
+                    }
+                    if ($isLaptop) $invoicesMap[$fakturKey]['has_laptop'] = true;
+                    $invoicesMap[$fakturKey]['items'][] = [
+                        'qty'         => $qty,
+                        'nama_barang' => $row['nama_barang'],
+                        'merk'        => $row['merk'] ?? '',
+                        'harga_h'     => $hargaH,
+                        'jumlah'      => $jumlah,
+                        'kelompok'    => $row['kelompok'] ?? '',
+                        'is_laptop'   => $isLaptop,
+                    ];
+                }
+
+                $invoices = [];
+                $dealAksesorisHariIni = 0;
+                foreach ($invoicesMap as $inv) {
+                    usort($inv['items'], static function ($a, $b) {
+                        if ($a['is_laptop'] !== $b['is_laptop']) return $a['is_laptop'] ? -1 : 1;
+                        return $b['jumlah'] <=> $a['jumlah'];
+                    });
+                    if (!$inv['has_laptop']) {
+                        foreach ($inv['items'] as $it) {
+                            if ($it['jumlah'] > 0) {
+                                $dealAksesorisHariIni++;
+                                break;
+                            }
+                        }
+                    }
+                    $invoices[] = $inv;
+                }
+
+                $normFull = mb_strtolower(trim((string)preg_replace('/\s*-\s*promotor$/i', '', $sName)));
+                $sellOutAging = [];
+                foreach ($agingCandidates as $ag) {
+                    $agSalesRaw = trim((string)($ag['sales'] ?? ''));
+                    if ($agSalesRaw === '') continue;
+                    $normAg = mb_strtolower(trim((string)preg_replace('/\s*-\s*promotor$/i', '', $agSalesRaw)));
+                    $matched = ($normAg === $normFull)
+                        || (mb_strlen($normAg) >= 3 && str_contains($normFull, $normAg))
+                        || (mb_strlen($normFull) >= 3 && str_contains($normAg, $normFull));
+                    if ($matched) {
+                        $sellOutAging[] = [
+                            'id'              => (int)$ag['id'],
+                            'nama_barang'     => (string)$ag['nama_barang'],
+                            'brand'           => (string)($ag['brand'] ?? ''),
+                            'sn'              => (string)($ag['sn'] ?? ''),
+                            'sales'           => $agSalesRaw,
+                            'tanggal_terjual' => $ag['tanggal_terjual'],
+                        ];
+                    }
+                }
+
+                $gr = $grMap[$sName] ?? ['prev' => 0, 'today' => 0];
+                $teamRevenueToday += $revenueHariIni;
+                $teamLaptopToday += $dealLaptopHariIni;
+
+                $reports[] = [
+                    'nama_sales'              => $sName,
+                    'report_date'             => $reportDate,
+                    'hari_berjalan'           => $hariBerjalan,
+                    'total_hari_bulan'        => $totalHariBulan,
+                    'target_all_revenue'      => $t['target_all_revenue'],
+                    'target_laptop'           => $t['target_laptop'],
+                    'target_aksesoris'        => $t['target_aksesoris'],
+                    'total_revenue_mtd'       => $m['total_revenue_mtd'],
+                    'omzet_laptop_mtd'        => $m['omzet_laptop_mtd'],
+                    'omzet_aksesoris_mtd'     => $m['omzet_aksesoris_mtd'],
+                    'estimasi_realisasi'      => $estimasiRealisasi,
+                    'revenue_hari_ini'        => $revenueHariIni,
+                    'deal_laptop_hari_ini'    => $dealLaptopHariIni,
+                    'deal_aksesoris_hari_ini' => $dealAksesorisHariIni,
+                    'laptop_h2_today'         => $laptopH2Today,
+                    'laptop_h1_today'         => $laptopH1Today,
+                    'laptop_hd_today'         => $laptopHdToday,
+                    'google_review_prev'      => $gr['prev'],
+                    'google_review_today'     => $gr['today'],
+                    'sell_out_aging'          => $sellOutAging,
+                    'invoices'                => $invoices,
+                ];
+            }
+
+            // Urutkan berdasarkan Revenue Hari Ini terbanyak (tie-breaker Total Revenue MTD, lalu nama)
+            usort($reports, static function ($a, $b) {
+                if ($b['revenue_hari_ini'] !== $a['revenue_hari_ini']) {
+                    return $b['revenue_hari_ini'] <=> $a['revenue_hari_ini'];
+                }
+                if ($b['total_revenue_mtd'] !== $a['total_revenue_mtd']) {
+                    return $b['total_revenue_mtd'] <=> $a['total_revenue_mtd'];
+                }
+                return strcmp($a['nama_sales'], $b['nama_sales']);
+            });
+
+            $championName = null;
+            $championRevenue = 0.0;
+            foreach ($reports as $idx => &$rep) {
+                $rep['rank'] = $idx + 1;
+                $isChamp = ($idx === 0 && $rep['revenue_hari_ini'] > 0);
+                $rep['is_champion'] = $isChamp;
+                if ($isChamp) {
+                    $championName = $rep['nama_sales'];
+                    $championRevenue = $rep['revenue_hari_ini'];
+                }
+            }
+            unset($rep);
+
+            jsonResponse([
+                'success' => true,
+                'meta'    => [
+                    'report_date'        => $reportDate,
+                    'hari_berjalan'      => $hariBerjalan,
+                    'total_hari_bulan'   => $totalHariBulan,
+                    'active_sales_count' => count($reports),
+                    'team_revenue_today' => $teamRevenueToday,
+                    'team_laptop_today'  => $teamLaptopToday,
+                    'champion_sales'     => $championName,
+                    'champion_revenue'   => $championRevenue,
+                ],
+                'reports' => $reports,
             ]);
             break;
         }
