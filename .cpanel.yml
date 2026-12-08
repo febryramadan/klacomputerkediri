@@ -1,0 +1,8 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/klacomputerkeff9/public_html/
+    - /bin/cp -f .htaccess favicon.ico health.php index.php login.php logout.php sales.php $DEPLOYPATH
+    - /bin/cp -Rf api assets data includes $DEPLOYPATH
+    - /bin/mkdir -p ${DEPLOYPATH}config
+    - /bin/cp -f config/database.php ${DEPLOYPATH}config/database.php
