@@ -48,60 +48,96 @@ $roleLabel = 'Super Admin';
             </div>
 
             <nav class="sidebar-nav">
-                <div class="nav-label">Menu Utama</div>
-                <a href="#section-overview" class="nav-item active" data-section="overview">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-                    <span>Ringkasan Dashboard</span>
-                </a>
-                <a href="#section-sales" class="nav-item" data-section="sales">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <span>Performa Sales</span>
-                </a>
-                <a href="#section-h2-rate" class="nav-item" data-section="h2-rate">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-                    <span>H2 Rate Laptop</span>
-                </a>
-                <a href="#section-cross-selling" class="nav-item" data-section="cross-selling">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-                    <span>Komitmen Cross-Selling</span>
-                </a>
-                <?php if ($isSuperAdmin): ?>
-                <a href="#section-target-sales" class="nav-item" data-section="target-sales">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-                    <span>Isi Target Sales</span>
-                </a>
-                <a href="#section-users" class="nav-item" data-section="users">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-                    <span>Kelola User Sales</span>
-                </a>
-                <a href="#laptop-aging" class="nav-item" data-section="laptop-aging" id="navLaptopAging">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
-                    <span>List Laptop Aging</span>
-                </a>
-                <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-                    <span>Preview Report Sales</span>
-                </a>
-                <?php endif; ?>
-                <a href="#section-transactions" class="nav-item" data-section="transactions">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
-                    <span>Data Transaksi</span>
-                </a>
+                <!-- Grup 1: Dashboard & Analitik -->
+                <div class="nav-group" data-nav-group="analitik">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true">
+                        <span class="nav-label">Dashboard &amp; Analitik</span>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="nav-group-items">
+                        <a href="#section-overview" class="nav-item active" data-section="overview">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                            <span>Ringkasan Dashboard</span>
+                        </a>
+                        <a href="#section-sales" class="nav-item" data-section="sales">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Performa Sales</span>
+                        </a>
+                        <a href="#section-h2-rate" class="nav-item" data-section="h2-rate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                            <span>H2 Rate Laptop</span>
+                        </a>
+                        <a href="#section-cross-selling" class="nav-item" data-section="cross-selling">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                            <span>Komitmen Cross-Selling</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grup 2: Laporan & Stok -->
+                <div class="nav-group" data-nav-group="laporan-stok">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true">
+                        <span class="nav-label">Laporan &amp; Stok</span>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="nav-group-items">
+                        <?php if ($isSuperAdmin): ?>
+                        <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+                            <span>Preview Report Sales</span>
+                        </a>
+                        <a href="#laptop-aging" class="nav-item" data-section="laptop-aging" id="navLaptopAging">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
+                            <span>List Laptop Aging</span>
+                        </a>
+                        <?php endif; ?>
+                        <a href="#section-transactions" class="nav-item" data-section="transactions">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+                            <span>Data Transaksi</span>
+                        </a>
+                    </div>
+                </div>
 
                 <?php if ($isSuperAdmin): ?>
-                <div class="nav-label" style="margin-top: 1.25rem;">Aksi Data</div>
-                <button type="button" class="nav-item nav-btn" id="navBtnAdd">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-                    <span>Tambah Transaksi</span>
-                </button>
-                <button type="button" class="nav-item nav-btn" id="navBtnImport">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    <span>Upload Excel / CSV</span>
-                </button>
-                <button type="button" class="nav-item nav-btn" id="navBtnSyncErp">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                    <span>Sync ERP Sekarang</span>
-                </button>
+                <!-- Grup 3: Manajemen Tim -->
+                <div class="nav-group" data-nav-group="manajemen">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true">
+                        <span class="nav-label">Manajemen Tim</span>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="nav-group-items">
+                        <a href="#section-target-sales" class="nav-item" data-section="target-sales">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                            <span>Isi Target Sales</span>
+                        </a>
+                        <a href="#section-users" class="nav-item" data-section="users">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                            <span>Kelola User Sales</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grup 4: Aksi Cepat -->
+                <div class="nav-group" data-nav-group="aksi-cepat">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true">
+                        <span class="nav-label">Aksi Cepat</span>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item nav-btn nav-item-accent" id="navBtnSyncErp">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            <span>Sync ERP Sekarang</span>
+                        </button>
+                        <button type="button" class="nav-item nav-btn" id="navBtnImport">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <span>Upload Excel / CSV</span>
+                        </button>
+                        <button type="button" class="nav-item nav-btn" id="navBtnAdd">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                            <span>Tambah Transaksi</span>
+                        </button>
+                    </div>
+                </div>
                 <?php endif; ?>
             </nav>
 

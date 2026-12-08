@@ -1879,11 +1879,57 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnCloseSidebar').addEventListener('click', () => toggleSidebar(false));
     backdrop.addEventListener('click', () => toggleSidebar(false));
 
+    // Sidebar collapsible menu groups (persist state in localStorage)
+    const SIDEBAR_GROUPS_KEY = 'kla_sidebar_groups';
+    let savedGroupState = {};
+    try {
+        savedGroupState = JSON.parse(localStorage.getItem(SIDEBAR_GROUPS_KEY) || '{}') || {};
+    } catch {
+        savedGroupState = {};
+    }
+
+    const persistGroupState = () => {
+        try {
+            localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify(savedGroupState));
+        } catch {
+            // Ignore storage quota / private mode errors
+        }
+    };
+
+    document.querySelectorAll('.sidebar-nav .nav-group[data-nav-group]').forEach((group) => {
+        const key = group.getAttribute('data-nav-group');
+        const toggleBtn = group.querySelector('.nav-group-toggle');
+        if (!key || !toggleBtn) return;
+
+        const hasActive = Boolean(group.querySelector('.nav-item.active'));
+        const isCollapsed = Boolean(savedGroupState[key]) && !hasActive;
+        group.classList.toggle('collapsed', isCollapsed);
+        toggleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+
+        toggleBtn.addEventListener('click', () => {
+            const nowCollapsed = group.classList.toggle('collapsed');
+            toggleBtn.setAttribute('aria-expanded', nowCollapsed ? 'false' : 'true');
+            savedGroupState[key] = nowCollapsed;
+            persistGroupState();
+        });
+    });
+
     // Sidebar section highlight
     document.querySelectorAll('.sidebar-nav a.nav-item').forEach((link) => {
         link.addEventListener('click', () => {
             document.querySelectorAll('.sidebar-nav a.nav-item').forEach((l) => l.classList.remove('active'));
             link.classList.add('active');
+            const parentGroup = link.closest('.nav-group[data-nav-group]');
+            if (parentGroup && parentGroup.classList.contains('collapsed')) {
+                parentGroup.classList.remove('collapsed');
+                const btn = parentGroup.querySelector('.nav-group-toggle');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+                const key = parentGroup.getAttribute('data-nav-group');
+                if (key) {
+                    savedGroupState[key] = false;
+                    persistGroupState();
+                }
+            }
             toggleSidebar(false);
         });
     });
