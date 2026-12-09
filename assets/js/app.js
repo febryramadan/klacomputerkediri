@@ -524,6 +524,8 @@ function renderKPI(kpi, filters) {
     document.getElementById('kpiEstimasiAkhirBulan').textContent =
         `Estimasi Akhir Bulan: ${fmtIDR(kpi.estimasi_akhir_bulan)} (${fmtNum(kpi.hari_berjalan)}/${fmtNum(kpi.total_hari_bulan)} hari)`;
 
+    renderOnTrackAchievementCard(kpi.total_omzet || 0);
+
     document.getElementById('kpiTotalQty').textContent = fmtNum(kpi.qty_laptop_tablet) + ' Unit';
     document.getElementById('kpiQtyDetail').textContent =
         `${fmtNum(kpi.qty_laptop)} Laptop · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
@@ -544,6 +546,84 @@ function renderKPI(kpi, filters) {
     const mainViewEl = document.getElementById('viewMainDashboard');
     if (!mainViewEl || !mainViewEl.classList.contains('hidden')) {
         document.getElementById('activePeriodLabel').textContent = state.mainPeriodSubtitle;
+    }
+}
+
+function renderOnTrackAchievementCard(totalOmzet) {
+    const STORE_TARGET = 2050000000;
+    const now = new Date();
+    const monthName = MONTH_NAMES_ID[now.getMonth() + 1] || '';
+    const yearNum = now.getFullYear();
+
+    const titleEl = document.getElementById('onTrackTitle');
+    const currentEl = document.getElementById('onTrackCurrentOmzet');
+    const targetEl = document.getElementById('onTrackTargetOmzet');
+    const gapLabelEl = document.getElementById('onTrackGapLabel');
+    const gapValEl = document.getElementById('onTrackGapValue');
+    const pctEl = document.getElementById('onTrackPct');
+    const pillEl = document.getElementById('onTrackStatusPill');
+    const fillEl = document.getElementById('onTrackBarFill');
+    const roleEl = document.getElementById('onTrackProgressRole');
+    const cardEl = document.getElementById('onTrackAchievementCard');
+
+    if (!fillEl) return;
+
+    const omzet = Math.max(0, Number(totalOmzet) || 0);
+    const pct = STORE_TARGET > 0 ? (omzet / STORE_TARGET) * 100 : 0;
+    const clampedWidth = omzet > 0 ? Math.min(100, Math.max(2.5, pct)) : 0;
+    const diff = STORE_TARGET - omzet;
+
+    if (titleEl) {
+        titleEl.textContent = `On Track Achievement ${monthName} ${yearNum}`;
+    }
+    if (currentEl) currentEl.textContent = fmtIDR(omzet);
+    if (targetEl) targetEl.textContent = fmtIDR(STORE_TARGET);
+
+    if (diff > 0) {
+        if (gapLabelEl) gapLabelEl.textContent = 'Sisa Menuju Target';
+        if (gapValEl) {
+            gapValEl.textContent = fmtIDR(diff);
+            gapValEl.classList.remove('is-surplus');
+        }
+    } else {
+        if (gapLabelEl) gapLabelEl.textContent = 'Target Tercapai · Surplus';
+        if (gapValEl) {
+            gapValEl.textContent = '+' + fmtIDR(Math.abs(diff));
+            gapValEl.classList.add('is-surplus');
+        }
+    }
+
+    if (pctEl) {
+        pctEl.textContent = pct.toLocaleString('id-ID', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+        }) + '%';
+    }
+
+    if (pillEl) {
+        pillEl.classList.remove('is-achieved', 'is-hot', 'is-warming');
+        if (pct >= 100) {
+            pillEl.textContent = 'Target Achieved!';
+            pillEl.classList.add('is-achieved');
+        } else if (pct >= 75) {
+            pillEl.textContent = 'Blazing On Track';
+            pillEl.classList.add('is-hot');
+        } else if (pct >= 40) {
+            pillEl.textContent = 'Keep Pushing';
+            pillEl.classList.add('is-warming');
+        } else {
+            pillEl.textContent = 'Gaspol Target!';
+        }
+    }
+
+    if (cardEl) {
+        cardEl.classList.toggle('is-achieved', pct >= 100);
+        cardEl.classList.toggle('is-empty', omzet <= 0);
+    }
+
+    fillEl.style.width = `${clampedWidth.toFixed(2)}%`;
+    if (roleEl) {
+        roleEl.setAttribute('aria-valuenow', Math.min(100, Math.round(pct)).toString());
     }
 }
 
