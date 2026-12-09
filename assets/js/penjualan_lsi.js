@@ -223,12 +223,6 @@
 
         if ($('lsiKpiQty')) $('lsiKpiQty').textContent = `${fmtNum(totalQty)} Unit`;
         if ($('lsiKpiAvg')) $('lsiKpiAvg').textContent = `Rata-rata ${fmtIDR(avgPerUnit)} / unit`;
-
-        if ($('lsiKpiPricetagQty')) $('lsiKpiPricetagQty').textContent = `${fmtNum(kpi?.pricetag_qty || 0)} Unit`;
-        if ($('lsiKpiPricetagOmzet')) $('lsiKpiPricetagOmzet').textContent = fmtIDR(kpi?.pricetag_jumlah || 0);
-
-        if ($('lsiKpiNettQty')) $('lsiKpiNettQty').textContent = `${fmtNum(kpi?.nett_qty || 0)} Unit`;
-        if ($('lsiKpiNettOmzet')) $('lsiKpiNettOmzet').textContent = fmtIDR(kpi?.nett_jumlah || 0);
     }
 
     function renderTable(rows, pagination, kpi) {

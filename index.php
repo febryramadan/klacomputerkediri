@@ -92,10 +92,7 @@ $roleLabel = 'Super Admin';
                         </a>
                         <a href="#penjualan-lsi" class="nav-item" data-section="penjualan-lsi" id="navPenjualanLsi">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                            <span class="nav-item-label-stack">
-                                <span>Penjualan LSI</span>
-                                <small>Laptop Second Indonesia</small>
-                            </span>
+                            <span>Penjualan LSI</span>
                         </a>
                         <?php endif; ?>
                         <a href="#section-transactions" class="nav-item" data-section="transactions">
@@ -1054,7 +1051,7 @@ $roleLabel = 'Super Admin';
                 <div id="viewPenjualanLsi" class="dashboard-view hidden">
                     <!-- KPI Ringkasan Penjualan LSI -->
                     <section class="dashboard-section">
-                        <div class="kpi-grid">
+                        <div class="kpi-grid kpi-grid-2">
                             <article class="kpi-card kpi-primary">
                                 <div class="kpi-head">
                                     <span class="kpi-label">Total Revenue LSI</span>
@@ -1073,28 +1070,6 @@ $roleLabel = 'Super Admin';
                                 </div>
                                 <div class="kpi-value" id="lsiKpiQty">0 Unit</div>
                                 <div class="kpi-sub" id="lsiKpiAvg">Rata-rata Rp 0 / unit</div>
-                            </article>
-
-                            <article class="kpi-card">
-                                <div class="kpi-head">
-                                    <span class="kpi-label">Tier Pricetag</span>
-                                    <span class="kpi-icon icon-indigo">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                                    </span>
-                                </div>
-                                <div class="kpi-value" id="lsiKpiPricetagQty">0 Unit</div>
-                                <div class="kpi-sub" id="lsiKpiPricetagOmzet">Rp 0</div>
-                            </article>
-
-                            <article class="kpi-card">
-                                <div class="kpi-head">
-                                    <span class="kpi-label">Tier Nett</span>
-                                    <span class="kpi-icon icon-amber">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-                                    </span>
-                                </div>
-                                <div class="kpi-value" id="lsiKpiNettQty">0 Unit</div>
-                                <div class="kpi-sub" id="lsiKpiNettOmzet">Rp 0</div>
                             </article>
                         </div>
                     </section>
