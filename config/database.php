@@ -92,7 +92,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v4_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v5_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -159,11 +159,15 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
         }
     }
 
-    // Pastikan tabel target_sales selalu tersedia
+    // Pastikan tabel target_sales selalu tersedia (dengan periode bulan & tahun)
+    $defaultMonth = (int)date('n');
+    $defaultYear = (int)date('Y');
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `target_sales` (
           `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
           `nama_sales` VARCHAR(150) NOT NULL,
+          `periode_bulan` TINYINT UNSIGNED NOT NULL DEFAULT {$defaultMonth},
+          `periode_tahun` SMALLINT UNSIGNED NOT NULL DEFAULT {$defaultYear},
           `target_all_revenue` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
           `target_laptop` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
           `target_aksesoris` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
@@ -172,11 +176,12 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           `target_screen_guard` INT NOT NULL DEFAULT 0,
           `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
           PRIMARY KEY (`id`),
-          UNIQUE KEY `uniq_nama_sales` (`nama_sales`)
+          UNIQUE KEY `uniq_sales_periode` (`nama_sales`, `periode_bulan`, `periode_tahun`),
+          KEY `idx_target_periode` (`periode_tahun`, `periode_bulan`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    // Migrasi otomatis kolom target cross-selling jika tabel target_sales sudah ada sebelumnya
+    // Migrasi otomatis kolom target cross-selling & periode bulan/tahun jika tabel target_sales sudah ada sebelumnya
     $existingCols = $pdo->query("SHOW COLUMNS FROM `target_sales`")->fetchAll(PDO::FETCH_COLUMN);
     if (!in_array('target_kla_care', $existingCols, true)) {
         $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `target_kla_care` INT NOT NULL DEFAULT 0 AFTER `target_aksesoris`");
@@ -186,6 +191,26 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
     }
     if (!in_array('target_screen_guard', $existingCols, true)) {
         $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `target_screen_guard` INT NOT NULL DEFAULT 0 AFTER `target_norton`");
+    }
+    if (!in_array('periode_bulan', $existingCols, true)) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `periode_bulan` TINYINT UNSIGNED NOT NULL DEFAULT {$defaultMonth} AFTER `nama_sales`");
+        $pdo->exec("UPDATE `target_sales` SET `periode_bulan` = {$defaultMonth} WHERE `periode_bulan` = 0 OR `periode_bulan` > 12");
+    }
+    if (!in_array('periode_tahun', $existingCols, true)) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `periode_tahun` SMALLINT UNSIGNED NOT NULL DEFAULT {$defaultYear} AFTER `periode_bulan`");
+        $pdo->exec("UPDATE `target_sales` SET `periode_tahun` = {$defaultYear} WHERE `periode_tahun` < 2000");
+    }
+    $oldUniqIdx = $pdo->query("SHOW INDEX FROM `target_sales` WHERE Key_name = 'uniq_nama_sales'")->fetch();
+    if ($oldUniqIdx !== false) {
+        $pdo->exec("ALTER TABLE `target_sales` DROP INDEX `uniq_nama_sales`");
+    }
+    $newUniqIdx = $pdo->query("SHOW INDEX FROM `target_sales` WHERE Key_name = 'uniq_sales_periode'")->fetch();
+    if ($newUniqIdx === false) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD UNIQUE KEY `uniq_sales_periode` (`nama_sales`, `periode_bulan`, `periode_tahun`)");
+    }
+    $periodeIdx = $pdo->query("SHOW INDEX FROM `target_sales` WHERE Key_name = 'idx_target_periode'")->fetch();
+    if ($periodeIdx === false) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD KEY `idx_target_periode` (`periode_tahun`, `periode_bulan`)");
     }
 
     // Pastikan tabel import_logs tersedia untuk mencatat riwayat upload Excel/CSV

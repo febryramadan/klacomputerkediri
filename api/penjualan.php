@@ -43,6 +43,103 @@ function jsonResponse(array $payload, int $status = 200): void
     exit;
 }
 
+function getIndonesianMonthName(int $bulan): string
+{
+    $names = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+    return $names[$bulan] ?? (string)$bulan;
+}
+
+function resolveTargetPeriodFromQuery(array $query): array
+{
+    $bulanRaw = (int)($query['target_bulan'] ?? $query['bulan'] ?? 0);
+    $tahunRaw = (int)($query['target_tahun'] ?? $query['tahun'] ?? 0);
+    if ($bulanRaw >= 1 && $bulanRaw <= 12 && $tahunRaw >= 2000 && $tahunRaw <= 2100) {
+        return [$bulanRaw, $tahunRaw];
+    }
+
+    foreach (['date_from', 'date_to'] as $k) {
+        $d = trim((string)($query[$k] ?? ''));
+        if ($d !== '' && preg_match('/^(\d{4})-(\d{2})-\d{2}$/', $d, $m)) {
+            $y = (int)$m[1];
+            $mo = (int)$m[2];
+            if ($mo >= 1 && $mo <= 12 && $y >= 2000 && $y <= 2100) {
+                return [$mo, $y];
+            }
+        }
+    }
+
+    return [(int)date('n'), (int)date('Y')];
+}
+
+function fetchTargetSalesByPeriod(PDO $pdo, int $bulan, int $tahun): array
+{
+    $stmt = $pdo->prepare("
+        SELECT id, nama_sales, periode_bulan, periode_tahun,
+               target_all_revenue, target_laptop, target_aksesoris,
+               target_kla_care, target_norton, target_screen_guard, updated_at
+        FROM target_sales
+        WHERE periode_bulan = :bulan AND periode_tahun = :tahun
+        ORDER BY nama_sales ASC
+    ");
+    $stmt->execute([
+        ':bulan' => $bulan,
+        ':tahun' => $tahun,
+    ]);
+    $rows = $stmt->fetchAll();
+
+    $map = [];
+    $list = [];
+    foreach ($rows as $tr) {
+        $item = [
+            'id'                  => (int)$tr['id'],
+            'nama_sales'          => (string)$tr['nama_sales'],
+            'periode_bulan'       => (int)$tr['periode_bulan'],
+            'periode_tahun'       => (int)$tr['periode_tahun'],
+            'target_all_revenue'  => (float)$tr['target_all_revenue'],
+            'target_laptop'       => (float)$tr['target_laptop'],
+            'target_aksesoris'    => (float)$tr['target_aksesoris'],
+            'target_kla_care'     => (int)$tr['target_kla_care'],
+            'target_norton'       => (int)$tr['target_norton'],
+            'target_screen_guard' => (int)$tr['target_screen_guard'],
+            'updated_at'          => $tr['updated_at'],
+        ];
+        $map[$item['nama_sales']] = $item;
+        $list[] = $item;
+    }
+
+    return ['map' => $map, 'list' => $list];
+}
+
+function fetchAvailableTargetYears(PDO $pdo, int $activeYear): array
+{
+    $curYear = (int)date('Y');
+    $years = [
+        $curYear - 1 => true,
+        $curYear     => true,
+        $curYear + 1 => true,
+        $activeYear  => true,
+    ];
+    foreach (["SELECT DISTINCT periode_tahun FROM target_sales", "SELECT DISTINCT YEAR(tanggal_transaksi) FROM penjualan"] as $sql) {
+        try {
+            foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_COLUMN) as $y) {
+                $yi = (int)$y;
+                if ($yi >= 2000 && $yi <= 2100) {
+                    $years[$yi] = true;
+                }
+            }
+        } catch (Throwable $e) {
+            // Abaikan jika tabel kosong
+        }
+    }
+    $list = array_keys($years);
+    rsort($list, SORT_NUMERIC);
+    return $list;
+}
+
 function buildFilterWhere(array $query): array
 {
     $conditions = [];
@@ -566,30 +663,11 @@ try {
                 'total_omzet'       => (float)$r['total_omzet'],
             ], $dailyStmt->fetchAll());
 
-            // 3. Performa Per Nama Sales + Target Sales
-            $targetRows = $pdo->query("
-                SELECT id, nama_sales, target_all_revenue, target_laptop, target_aksesoris,
-                       target_kla_care, target_norton, target_screen_guard, updated_at
-                FROM target_sales
-                ORDER BY nama_sales ASC
-            ")->fetchAll();
-            $targetMap = [];
-            $targetsList = [];
-            foreach ($targetRows as $tr) {
-                $item = [
-                    'id'                  => (int)$tr['id'],
-                    'nama_sales'          => $tr['nama_sales'],
-                    'target_all_revenue'  => (float)$tr['target_all_revenue'],
-                    'target_laptop'       => (float)$tr['target_laptop'],
-                    'target_aksesoris'    => (float)$tr['target_aksesoris'],
-                    'target_kla_care'     => (int)$tr['target_kla_care'],
-                    'target_norton'       => (int)$tr['target_norton'],
-                    'target_screen_guard' => (int)$tr['target_screen_guard'],
-                    'updated_at'          => $tr['updated_at'],
-                ];
-                $targetMap[$tr['nama_sales']] = $item;
-                $targetsList[] = $item;
-            }
+            // 3. Performa Per Nama Sales + Target Sales (sesuai periode bulan & tahun filter aktif)
+            [$targetBulan, $targetTahun] = resolveTargetPeriodFromQuery($_GET);
+            $targetBundle = fetchTargetSalesByPeriod($pdo, $targetBulan, $targetTahun);
+            $targetMap = $targetBundle['map'];
+            $targetsList = $targetBundle['list'];
 
             $salesStmt = $pdo->prepare("
                 SELECT
@@ -860,14 +938,22 @@ try {
             $hariBerjalan = (int)date('j', $reportTs);
             $totalHariBulan = (int)date('t', $reportTs);
 
-            // Target Sales
+            // Target Sales sesuai bulan & tahun tanggal report
+            $reportBulan = (int)date('n', $reportTs);
+            $reportTahun = (int)date('Y', $reportTs);
             $targetStmt = $pdo->prepare('
                 SELECT target_all_revenue, target_laptop, target_aksesoris
                 FROM target_sales
                 WHERE nama_sales = :sales
+                  AND periode_bulan = :bulan
+                  AND periode_tahun = :tahun
                 LIMIT 1
             ');
-            $targetStmt->execute([':sales' => $salesName]);
+            $targetStmt->execute([
+                ':sales' => $salesName,
+                ':bulan' => $reportBulan,
+                ':tahun' => $reportTahun,
+            ]);
             $targetRow = $targetStmt->fetch();
 
             $targetAll = $targetRow ? (float)$targetRow['target_all_revenue'] : 0.0;
@@ -1139,9 +1225,20 @@ try {
             ")->fetchAll(PDO::FETCH_COLUMN);
             $salesList = array_values(array_unique(array_filter(array_map('trim', $salesRows), static fn($v) => $v !== '')));
 
-            // 1. Target semua sales
+            // 1. Target semua sales sesuai bulan & tahun tanggal report
+            $reportBulanAll = (int)date('n', $reportTs);
+            $reportTahunAll = (int)date('Y', $reportTs);
+            $targetAllStmt = $pdo->prepare('
+                SELECT nama_sales, target_all_revenue, target_laptop, target_aksesoris
+                FROM target_sales
+                WHERE periode_bulan = :bulan AND periode_tahun = :tahun
+            ');
+            $targetAllStmt->execute([
+                ':bulan' => $reportBulanAll,
+                ':tahun' => $reportTahunAll,
+            ]);
             $targetMap = [];
-            foreach ($pdo->query('SELECT nama_sales, target_all_revenue, target_laptop, target_aksesoris FROM target_sales')->fetchAll() as $tr) {
+            foreach ($targetAllStmt->fetchAll() as $tr) {
                 $targetMap[trim((string)$tr['nama_sales'])] = [
                     'target_all_revenue' => (float)$tr['target_all_revenue'],
                     'target_laptop'      => (float)$tr['target_laptop'],
@@ -1674,19 +1771,70 @@ try {
         }
 
         case 'targets': {
-            $rows = $pdo->query("
-                SELECT id, nama_sales, target_all_revenue, target_laptop, target_aksesoris,
+            $bulanParam = trim((string)($_GET['bulan'] ?? ''));
+            $tahunParam = trim((string)($_GET['tahun'] ?? ''));
+
+            $curBulan = (int)date('n');
+            $curTahun = (int)date('Y');
+
+            $filterBulan = ($bulanParam === 'ALL') ? 'ALL' : (($bulanParam !== '' && ctype_digit($bulanParam) && (int)$bulanParam >= 1 && (int)$bulanParam <= 12) ? (int)$bulanParam : $curBulan);
+            $filterTahun = ($tahunParam === 'ALL') ? 'ALL' : (($tahunParam !== '' && ctype_digit($tahunParam) && (int)$tahunParam >= 2000 && (int)$tahunParam <= 2100) ? (int)$tahunParam : $curTahun);
+
+            $whereParts = ['1=1'];
+            $tParams = [];
+            if ($filterBulan !== 'ALL') {
+                $whereParts[] = 'periode_bulan = :bulan';
+                $tParams[':bulan'] = $filterBulan;
+            }
+            if ($filterTahun !== 'ALL') {
+                $whereParts[] = 'periode_tahun = :tahun';
+                $tParams[':tahun'] = $filterTahun;
+            }
+            $whereSql = implode(' AND ', $whereParts);
+
+            $stmt = $pdo->prepare("
+                SELECT id, nama_sales, periode_bulan, periode_tahun,
+                       target_all_revenue, target_laptop, target_aksesoris,
                        target_kla_care, target_norton, target_screen_guard, updated_at
                 FROM target_sales
-                ORDER BY nama_sales ASC
-            ")->fetchAll();
-            $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
+                WHERE {$whereSql}
+                ORDER BY periode_tahun DESC, periode_bulan DESC, nama_sales ASC
+            ");
+            $stmt->execute($tParams);
+            $rows = $stmt->fetchAll();
+
+            // Gabungkan nama sales dari penjualan, users aktif, dan target_sales
+            $salesNames = [];
+            $salesQueries = [
+                "SELECT DISTINCT TRIM(nama_sales) AS nm FROM penjualan WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''",
+                "SELECT DISTINCT TRIM(COALESCE(NULLIF(nama_sales, ''), nama_lengkap)) AS nm FROM users WHERE role = 'sales' AND is_active = 1",
+                "SELECT DISTINCT TRIM(nama_sales) AS nm FROM target_sales WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''",
+            ];
+            foreach ($salesQueries as $sq) {
+                try {
+                    foreach ($pdo->query($sq)->fetchAll(PDO::FETCH_COLUMN) as $nm) {
+                        $clean = trim((string)$nm);
+                        if ($clean !== '') {
+                            $salesNames[$clean] = $clean;
+                        }
+                    }
+                } catch (Throwable $e) {
+                    // Abaikan jika tabel kosong
+                }
+            }
+            $salesList = array_values($salesNames);
+            natcasesort($salesList);
+            $salesList = array_values($salesList);
+
+            $activeYearInt = is_int($filterTahun) ? $filterTahun : $curTahun;
 
             jsonResponse([
-                'success' => true,
-                'data'    => array_map(fn($r) => [
+                'success'         => true,
+                'data'            => array_map(fn($r) => [
                     'id'                  => (int)$r['id'],
                     'nama_sales'          => $r['nama_sales'],
+                    'periode_bulan'       => (int)$r['periode_bulan'],
+                    'periode_tahun'       => (int)$r['periode_tahun'],
                     'target_all_revenue'  => (float)$r['target_all_revenue'],
                     'target_laptop'       => (float)$r['target_laptop'],
                     'target_aksesoris'    => (float)$r['target_aksesoris'],
@@ -1695,7 +1843,12 @@ try {
                     'target_screen_guard' => (int)$r['target_screen_guard'],
                     'updated_at'          => $r['updated_at'],
                 ], $rows),
-                'sales'   => $salesList,
+                'sales'           => $salesList,
+                'available_years' => fetchAvailableTargetYears($pdo, $activeYearInt),
+                'periode'         => [
+                    'bulan' => $filterBulan,
+                    'tahun' => $filterTahun,
+                ],
             ]);
             break;
         }
@@ -1706,6 +1859,8 @@ try {
             }
             $input = getJsonBody();
             $namaSales = trim((string)($input['nama_sales'] ?? ''));
+            $periodeBulan = (int)($input['periode_bulan'] ?? date('n'));
+            $periodeTahun = (int)($input['periode_tahun'] ?? date('Y'));
             $rawRevenue = $input['target_all_revenue'] ?? 0;
             if (is_string($rawRevenue)) {
                 $clean = preg_replace('/[^\d]/', '', $rawRevenue);
@@ -1721,6 +1876,12 @@ try {
             if ($namaSales === '') {
                 jsonResponse(['success' => false, 'message' => 'Pilih Nama Sales terlebih dahulu.'], 422);
             }
+            if ($periodeBulan < 1 || $periodeBulan > 12) {
+                jsonResponse(['success' => false, 'message' => 'Periode bulan tidak valid (1–12).'], 422);
+            }
+            if ($periodeTahun < 2000 || $periodeTahun > 2100) {
+                jsonResponse(['success' => false, 'message' => 'Periode tahun tidak valid.'], 422);
+            }
             if ($targetAll <= 0 && $targetKlaCare <= 0 && $targetNorton <= 0 && $targetScreenGuard <= 0) {
                 jsonResponse(['success' => false, 'message' => 'Masukkan minimal satu nilai target lebih dari 0.'], 422);
             }
@@ -1730,9 +1891,9 @@ try {
 
             $stmt = $pdo->prepare("
                 INSERT INTO target_sales
-                    (nama_sales, target_all_revenue, target_laptop, target_aksesoris, target_kla_care, target_norton, target_screen_guard)
+                    (nama_sales, periode_bulan, periode_tahun, target_all_revenue, target_laptop, target_aksesoris, target_kla_care, target_norton, target_screen_guard)
                 VALUES
-                    (:nama_sales, :target_all, :target_laptop, :target_aksesoris, :target_kla_care, :target_norton, :target_screen_guard)
+                    (:nama_sales, :periode_bulan, :periode_tahun, :target_all, :target_laptop, :target_aksesoris, :target_kla_care, :target_norton, :target_screen_guard)
                 ON DUPLICATE KEY UPDATE
                     target_all_revenue  = VALUES(target_all_revenue),
                     target_laptop       = VALUES(target_laptop),
@@ -1743,6 +1904,8 @@ try {
             ");
             $stmt->execute([
                 ':nama_sales'          => $namaSales,
+                ':periode_bulan'       => $periodeBulan,
+                ':periode_tahun'       => $periodeTahun,
                 ':target_all'          => $targetAll,
                 ':target_laptop'       => $targetLaptop,
                 ':target_aksesoris'    => $targetAksesoris,
@@ -1751,11 +1914,15 @@ try {
                 ':target_screen_guard' => $targetScreenGuard,
             ]);
 
+            $periodeLabel = getIndonesianMonthName($periodeBulan) . ' ' . $periodeTahun;
+
             jsonResponse([
                 'success' => true,
-                'message' => "Target sales untuk {$namaSales} berhasil disimpan.",
+                'message' => "Target sales untuk {$namaSales} ({$periodeLabel}) berhasil disimpan.",
                 'data'    => [
                     'nama_sales'          => $namaSales,
+                    'periode_bulan'       => $periodeBulan,
+                    'periode_tahun'       => $periodeTahun,
                     'target_all_revenue'  => $targetAll,
                     'target_laptop'       => $targetLaptop,
                     'target_aksesoris'    => $targetAksesoris,
@@ -1774,10 +1941,19 @@ try {
             $input = getJsonBody();
             $namaSales = trim((string)($input['nama_sales'] ?? ''));
             $id = (int)($input['id'] ?? 0);
+            $periodeBulan = (int)($input['periode_bulan'] ?? 0);
+            $periodeTahun = (int)($input['periode_tahun'] ?? 0);
 
             if ($id > 0) {
                 $stmt = $pdo->prepare('DELETE FROM target_sales WHERE id = :id');
                 $stmt->execute([':id' => $id]);
+            } elseif ($namaSales !== '' && $periodeBulan >= 1 && $periodeBulan <= 12 && $periodeTahun >= 2000) {
+                $stmt = $pdo->prepare('DELETE FROM target_sales WHERE nama_sales = :nama_sales AND periode_bulan = :bulan AND periode_tahun = :tahun');
+                $stmt->execute([
+                    ':nama_sales' => $namaSales,
+                    ':bulan'      => $periodeBulan,
+                    ':tahun'      => $periodeTahun,
+                ]);
             } elseif ($namaSales !== '') {
                 $stmt = $pdo->prepare('DELETE FROM target_sales WHERE nama_sales = :nama_sales');
                 $stmt->execute([':nama_sales' => $namaSales]);

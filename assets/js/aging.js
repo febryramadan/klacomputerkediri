@@ -1023,11 +1023,13 @@
                     if (prView) prView.classList.add('hidden');
                     const lsiView = $('viewPenjualanLsi');
                     if (lsiView) lsiView.classList.add('hidden');
+                    const targetView = $('viewTargetSales');
+                    if (targetView) targetView.classList.add('hidden');
                     setAgingView(true);
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#laptop-aging');
                     }
-                } else if (sec === 'preview-report-sales' || sec === 'penjualan-lsi') {
+                } else if (sec === 'preview-report-sales' || sec === 'penjualan-lsi' || sec === 'target-sales') {
                     // Ditangani oleh view handler masing-masing — cukup sembunyikan tampilan aging tanpa membuka mainView
                     agingState.activeView = false;
                     const agingView = $('viewLaptopAging');

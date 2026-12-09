@@ -37,6 +37,12 @@ const state = {
     initializedFilters: false,
     mainPeriodSubtitle: '',
     lsiActiveView: false,
+    targetActiveView: false,
+    targetFilter: {
+        bulan: String(new Date().getMonth() + 1),
+        tahun: String(new Date().getFullYear()),
+    },
+    targetAvailableYears: [],
     cardDates: {
         sales_summary: null,
         h2_rate: null,
@@ -301,9 +307,10 @@ async function loadDashboardData() {
     const data = await fetchJson(`${API_BASE}?${qs}`);
 
     populateFilterOptions(data.filters);
-    state.savedTargets = data.targets || [];
-    populateTargetSalesDropdown(data.filters?.sales || []);
-    renderSavedTargetsTable(state.savedTargets);
+    if (!state.targetActiveView) {
+        state.savedTargets = data.targets || [];
+        populateTargetSalesDropdown(data.filters?.sales || []);
+    }
 
     renderKPI(data.kpi, data.filters);
     renderActiveFilterChips();
@@ -544,6 +551,7 @@ function setPenjualanLsiView(show) {
     const mainView = document.getElementById('viewMainDashboard');
     const agingView = document.getElementById('viewLaptopAging');
     const prView = document.getElementById('viewPreviewReports');
+    const targetView = document.getElementById('viewTargetSales');
     const lsiView = document.getElementById('viewPenjualanLsi');
     const titleEl = document.getElementById('mainPageTitle');
     const subEl = document.getElementById('activePeriodLabel');
@@ -557,9 +565,11 @@ function setPenjualanLsiView(show) {
             state.mainPeriodSubtitle = subEl.textContent;
         }
         state.lsiActiveView = true;
+        state.targetActiveView = false;
         if (mainView) mainView.classList.add('hidden');
         if (agingView) agingView.classList.add('hidden');
         if (prView) prView.classList.add('hidden');
+        if (targetView) targetView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
         lsiView.classList.remove('hidden');
@@ -572,6 +582,79 @@ function setPenjualanLsiView(show) {
     } else if (state.lsiActiveView) {
         state.lsiActiveView = false;
         lsiView.classList.add('hidden');
+    }
+}
+
+function setTargetSalesView(show) {
+    const mainView = document.getElementById('viewMainDashboard');
+    const agingView = document.getElementById('viewLaptopAging');
+    const prView = document.getElementById('viewPreviewReports');
+    const lsiView = document.getElementById('viewPenjualanLsi');
+    const targetView = document.getElementById('viewTargetSales');
+    const titleEl = document.getElementById('mainPageTitle');
+    const subEl = document.getElementById('activePeriodLabel');
+    const mainAct = document.getElementById('topbarMainActions');
+    const agingAct = document.getElementById('topbarAgingActions');
+
+    if (!targetView) return;
+
+    if (show) {
+        if (!state.targetActiveView && subEl && mainView && !mainView.classList.contains('hidden')) {
+            state.mainPeriodSubtitle = subEl.textContent;
+        }
+        state.targetActiveView = true;
+        state.lsiActiveView = false;
+        if (mainView) mainView.classList.add('hidden');
+        if (agingView) agingView.classList.add('hidden');
+        if (prView) prView.classList.add('hidden');
+        if (lsiView) lsiView.classList.add('hidden');
+        if (mainAct) mainAct.classList.add('hidden');
+        if (agingAct) agingAct.classList.add('hidden');
+        targetView.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = 'Isi Target Sales';
+        if (subEl) subEl.textContent = 'Kelola Target Revenue & Komitmen Cross-Selling per Periode Bulan & Tahun';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return loadTargetSalesData();
+    } else if (state.targetActiveView) {
+        state.targetActiveView = false;
+        targetView.classList.add('hidden');
+    }
+    return Promise.resolve();
+}
+
+function openTargetSalesPage(preselectSalesName = '') {
+    const navTarget = document.getElementById('navTargetSales');
+    if (navTarget) {
+        document.querySelectorAll('.sidebar-nav a.nav-item').forEach((l) => l.classList.remove('active'));
+        navTarget.classList.add('active');
+        const parentGroup = navTarget.closest('.nav-group[data-nav-group]');
+        if (parentGroup && parentGroup.classList.contains('collapsed')) {
+            parentGroup.classList.remove('collapsed');
+            const btn = parentGroup.querySelector('.nav-group-toggle');
+            if (btn) btn.setAttribute('aria-expanded', 'true');
+        }
+    }
+    if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', '#target-sales');
+    }
+    const loadPromise = setTargetSalesView(true);
+    if (preselectSalesName) {
+        loadPromise.then(() => {
+            const select = document.getElementById('targetNamaSales');
+            if (select) {
+                const exists = Array.from(select.options).some((o) => o.value === preselectSalesName);
+                if (!exists) {
+                    const opt = document.createElement('option');
+                    opt.value = preselectSalesName;
+                    opt.textContent = preselectSalesName;
+                    select.appendChild(opt);
+                }
+                select.value = preselectSalesName;
+                syncTargetFormFromSales(preselectSalesName);
+            }
+            const inputAll = document.getElementById('targetAllRevenue');
+            if (inputAll) inputAll.focus();
+        });
     }
 }
 
@@ -979,21 +1062,129 @@ function renderCrossSellingCards(rows) {
 }
 
 // =========================================================================
-// Menu: Isi Target Sales (Format Akunting & Auto-Calc 90% / 10%)
+// Menu: Isi Target Sales (Standalone View + Filter Periode Bulan & Tahun)
 // =========================================================================
+
+const MONTH_NAMES_ID = [
+    '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const MONTH_SHORT_ID = [
+    '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+function getTargetPeriodLabel(bulan, tahun) {
+    const bAll = String(bulan) === 'ALL';
+    const tAll = String(tahun) === 'ALL';
+    if (!bAll && !tAll) {
+        return `${MONTH_NAMES_ID[Number(bulan)] || bulan} ${tahun}`;
+    }
+    if (bAll && !tAll) {
+        return `Semua Bulan · ${tahun}`;
+    }
+    if (!bAll && tAll) {
+        return `${MONTH_NAMES_ID[Number(bulan)] || bulan} · Semua Tahun`;
+    }
+    return 'Semua Periode';
+}
+
+function populateTargetYearSelects(yearsList) {
+    const nowYear = new Date().getFullYear();
+    const yearSet = new Set([nowYear - 1, nowYear, nowYear + 1]);
+    (yearsList || []).forEach((y) => {
+        const yi = Number(y);
+        if (yi >= 2000 && yi <= 2100) yearSet.add(yi);
+    });
+    if (state.targetFilter.tahun !== 'ALL') {
+        const fy = Number(state.targetFilter.tahun);
+        if (fy >= 2000 && fy <= 2100) yearSet.add(fy);
+    }
+    const sortedYears = Array.from(yearSet).sort((a, b) => b - a);
+    state.targetAvailableYears = sortedYears;
+
+    const filterYearEl = document.getElementById('targetFilterTahun');
+    if (filterYearEl) {
+        filterYearEl.innerHTML = sortedYears.map((y) => `<option value="${y}">${y}</option>`).join('')
+            + '<option value="ALL">Semua Tahun</option>';
+        filterYearEl.value = String(state.targetFilter.tahun);
+    }
+
+    const formYearEl = document.getElementById('targetPeriodeTahun');
+    if (formYearEl) {
+        const prevFormYear = formYearEl.value || (state.targetFilter.tahun !== 'ALL' ? String(state.targetFilter.tahun) : String(nowYear));
+        formYearEl.innerHTML = sortedYears.map((y) => `<option value="${y}">${y}</option>`).join('');
+        formYearEl.value = sortedYears.includes(Number(prevFormYear)) ? String(prevFormYear) : String(nowYear);
+    }
+}
+
+function updateTargetPeriodLabels() {
+    const label = getTargetPeriodLabel(state.targetFilter.bulan, state.targetFilter.tahun);
+    const pill = document.getElementById('targetActivePeriodPill');
+    const badge = document.getElementById('targetListPeriodBadge');
+    if (pill) pill.textContent = `Periode: ${label}`;
+    if (badge) badge.textContent = label;
+}
+
+function syncFormPeriodWithFilter() {
+    const now = new Date();
+    const formBulanEl = document.getElementById('targetPeriodeBulan');
+    const formTahunEl = document.getElementById('targetPeriodeTahun');
+    if (formBulanEl) {
+        formBulanEl.value = state.targetFilter.bulan !== 'ALL'
+            ? String(state.targetFilter.bulan)
+            : String(now.getMonth() + 1);
+    }
+    if (formTahunEl) {
+        const targetY = state.targetFilter.tahun !== 'ALL'
+            ? String(state.targetFilter.tahun)
+            : String(now.getFullYear());
+        if (!Array.from(formTahunEl.options).some((o) => o.value === targetY)) {
+            const opt = document.createElement('option');
+            opt.value = targetY;
+            opt.textContent = targetY;
+            formTahunEl.appendChild(opt);
+        }
+        formTahunEl.value = targetY;
+    }
+}
+
+async function loadTargetSalesData() {
+    if (!IS_SUPER_ADMIN) return;
+    const params = new URLSearchParams({
+        action: 'targets',
+        bulan: String(state.targetFilter.bulan),
+        tahun: String(state.targetFilter.tahun),
+    });
+    try {
+        const res = await fetchJson(`${API_BASE}?${params.toString()}`);
+        state.savedTargets = res.data || [];
+        populateTargetYearSelects(res.available_years || []);
+        populateTargetSalesDropdown(res.sales || state.allSalesOptions || []);
+        updateTargetPeriodLabels();
+        renderSavedTargetsTable(state.savedTargets);
+
+        const selSales = document.getElementById('targetNamaSales')?.value || '';
+        if (selSales) {
+            syncTargetFormFromSales(selSales);
+        }
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
 
 function populateTargetSalesDropdown(salesList) {
     const select = document.getElementById('targetNamaSales');
     if (!select) return;
     const prevVal = select.value;
     select.innerHTML = '<option value="">-- Pilih Nama Sales --</option>';
-    salesList.forEach((name) => {
+    (salesList || []).forEach((name) => {
         const opt = document.createElement('option');
         opt.value = name;
         opt.textContent = name;
         select.appendChild(opt);
     });
-    if (salesList.includes(prevVal)) {
+    if (prevVal && (salesList || []).includes(prevVal)) {
         select.value = prevVal;
     }
 }
@@ -1012,8 +1203,14 @@ function syncTargetFormFromSales(namaSales) {
     const inputKla = document.getElementById('targetKlaCare');
     const inputNorton = document.getElementById('targetNorton');
     const inputSg = document.getElementById('targetScreenGuard');
+    const formBulan = Number(document.getElementById('targetPeriodeBulan')?.value || 0);
+    const formTahun = Number(document.getElementById('targetPeriodeTahun')?.value || 0);
 
-    const found = state.savedTargets.find((t) => t.nama_sales === namaSales);
+    const found = state.savedTargets.find(
+        (t) => t.nama_sales === namaSales
+            && (!formBulan || Number(t.periode_bulan) === formBulan)
+            && (!formTahun || Number(t.periode_tahun) === formTahun)
+    );
     if (found) {
         if (found.target_all_revenue > 0) {
             inputAll.value = formatAccounting(found.target_all_revenue);
@@ -1035,17 +1232,19 @@ function syncTargetFormFromSales(namaSales) {
 }
 
 function focusTargetSalesForm(namaSales) {
-    const select = document.getElementById('targetNamaSales');
-    if (select && namaSales) {
-        select.value = namaSales;
-        syncTargetFormFromSales(namaSales);
+    // Sinkronkan filter periode target dengan filter tanggal dashboard aktif jika tersedia
+    const refDate = state.filters.date_from || state.filters.date_to;
+    if (refDate && /^\d{4}-\d{2}-\d{2}$/.test(refDate)) {
+        const [y, m] = refDate.split('-');
+        state.targetFilter.bulan = String(Number(m));
+        state.targetFilter.tahun = String(Number(y));
+        const fb = document.getElementById('targetFilterBulan');
+        const ft = document.getElementById('targetFilterTahun');
+        if (fb) fb.value = state.targetFilter.bulan;
+        if (ft) ft.value = state.targetFilter.tahun;
+        syncFormPeriodWithFilter();
     }
-    const sec = document.getElementById('section-target-sales');
-    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setTimeout(() => {
-        const inputAll = document.getElementById('targetAllRevenue');
-        if (inputAll) inputAll.focus();
-    }, 350);
+    openTargetSalesPage(namaSales || '');
 }
 
 function renderSavedTargetsTable(targets) {
@@ -1054,7 +1253,8 @@ function renderSavedTargetsTable(targets) {
     if (!tbody) return;
 
     if (!targets || targets.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">Belum ada target sales yang disimpan. Pilih sales dan isi target di samping.</td></tr>';
+        const lbl = getTargetPeriodLabel(state.targetFilter.bulan, state.targetFilter.tahun);
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-cell">Belum ada target sales untuk periode ${escHtml(lbl)}. Pilih sales dan isi target di samping.</td></tr>`;
         if (tfoot) tfoot.innerHTML = '';
         return;
     }
@@ -1074,8 +1274,10 @@ function renderSavedTargetsTable(targets) {
             sumKla += t.target_kla_care || 0;
             sumNorton += t.target_norton || 0;
             sumSg += t.target_screen_guard || 0;
+            const periodeShort = `${MONTH_SHORT_ID[Number(t.periode_bulan)] || t.periode_bulan} ${t.periode_tahun}`;
             return `
                 <tr>
+                    <td class="nowrap"><span class="badge-target-period">${escHtml(periodeShort)}</span></td>
                     <td><span class="item-title">${escHtml(t.nama_sales)}</span></td>
                     <td class="text-right num-acct"><strong>${t.target_all_revenue > 0 ? fmtIDR(t.target_all_revenue) : '-'}</strong></td>
                     <td class="text-right num-acct">${t.target_laptop > 0 ? fmtIDR(t.target_laptop) : '-'}</td>
@@ -1085,10 +1287,10 @@ function renderSavedTargetsTable(targets) {
                     <td class="text-right num-acct">${t.target_screen_guard > 0 ? fmtNum(t.target_screen_guard) : '-'}</td>
                     <td class="text-center">
                         <div class="action-group">
-                            <button type="button" class="btn-icon" title="Edit Target" data-edit-target="${escHtml(t.nama_sales)}">
+                            <button type="button" class="btn-icon" title="Edit Target" data-edit-target-id="${t.id}">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                             </button>
-                            <button type="button" class="btn-icon btn-danger" title="Hapus Target" data-delete-target="${t.id}" data-delete-name="${escHtml(t.nama_sales)}">
+                            <button type="button" class="btn-icon btn-danger" title="Hapus Target" data-delete-target="${t.id}" data-delete-name="${escHtml(t.nama_sales)}" data-delete-period="${escHtml(periodeShort)}">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
                             </button>
                         </div>
@@ -1098,12 +1300,38 @@ function renderSavedTargetsTable(targets) {
         })
         .join('');
 
-    tbody.querySelectorAll('[data-edit-target]').forEach((btn) => {
+    tbody.querySelectorAll('[data-edit-target-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const name = btn.getAttribute('data-edit-target');
-            document.getElementById('targetNamaSales').value = name;
-            syncTargetFormFromSales(name);
-            document.getElementById('targetAllRevenue').focus();
+            const id = Number(btn.getAttribute('data-edit-target-id'));
+            const row = targets.find((item) => item.id === id);
+            if (!row) return;
+
+            const formBulanEl = document.getElementById('targetPeriodeBulan');
+            const formTahunEl = document.getElementById('targetPeriodeTahun');
+            const salesEl = document.getElementById('targetNamaSales');
+
+            if (formBulanEl) formBulanEl.value = String(row.periode_bulan);
+            if (formTahunEl) {
+                const yStr = String(row.periode_tahun);
+                if (!Array.from(formTahunEl.options).some((o) => o.value === yStr)) {
+                    const opt = document.createElement('option');
+                    opt.value = yStr;
+                    opt.textContent = yStr;
+                    formTahunEl.appendChild(opt);
+                }
+                formTahunEl.value = yStr;
+            }
+            if (salesEl) {
+                if (!Array.from(salesEl.options).some((o) => o.value === row.nama_sales)) {
+                    const opt = document.createElement('option');
+                    opt.value = row.nama_sales;
+                    opt.textContent = row.nama_sales;
+                    salesEl.appendChild(opt);
+                }
+                salesEl.value = row.nama_sales;
+            }
+            syncTargetFormFromSales(row.nama_sales);
+            document.getElementById('targetAllRevenue')?.focus();
         });
     });
 
@@ -1111,7 +1339,8 @@ function renderSavedTargetsTable(targets) {
         btn.addEventListener('click', async () => {
             const id = Number(btn.getAttribute('data-delete-target'));
             const name = btn.getAttribute('data-delete-name');
-            if (!confirm(`Hapus target sales untuk ${name}?`)) return;
+            const periodTxt = btn.getAttribute('data-delete-period') || '';
+            if (!confirm(`Hapus target sales untuk ${name} (${periodTxt})?`)) return;
             try {
                 const res = await fetchJson(`${API_BASE}?action=delete_target`, {
                     method: 'POST',
@@ -1120,10 +1349,14 @@ function renderSavedTargetsTable(targets) {
                 });
                 showToast(res.message, 'success');
                 if (document.getElementById('targetNamaSales').value === name) {
-                    document.getElementById('targetSalesForm').reset();
+                    document.getElementById('targetAllRevenue').value = '';
+                    document.getElementById('targetKlaCare').value = '';
+                    document.getElementById('targetNorton').value = '';
+                    document.getElementById('targetScreenGuard').value = '';
                     updateTargetSplitDisplay(0);
                 }
-                await loadDashboardData();
+                await loadTargetSalesData();
+                loadDashboardData();
             } catch (err) {
                 showToast(err.message, 'error');
             }
@@ -1133,7 +1366,7 @@ function renderSavedTargetsTable(targets) {
     if (tfoot) {
         tfoot.innerHTML = `
             <tr class="summary-row">
-                <td><strong>Total (${targets.length} Sales)</strong></td>
+                <td colspan="2"><strong>Total (${targets.length} Target)</strong></td>
                 <td class="text-right num-acct"><strong>${sumAll > 0 ? fmtIDR(sumAll) : '-'}</strong></td>
                 <td class="text-right num-acct"><strong>${sumLap > 0 ? fmtIDR(sumLap) : '-'}</strong></td>
                 <td class="text-right num-acct"><strong>${sumAcc > 0 ? fmtIDR(sumAcc) : '-'}</strong></td>
@@ -1149,6 +1382,8 @@ function renderSavedTargetsTable(targets) {
 async function handleTargetSalesSubmit(e) {
     e.preventDefault();
     const namaSales = document.getElementById('targetNamaSales').value.trim();
+    const periodeBulan = parseInt(document.getElementById('targetPeriodeBulan')?.value || '0', 10);
+    const periodeTahun = parseInt(document.getElementById('targetPeriodeTahun')?.value || '0', 10);
     const targetAll = parseAccounting(document.getElementById('targetAllRevenue').value);
     const targetKlaCare = Math.max(0, parseInt(document.getElementById('targetKlaCare').value || '0', 10) || 0);
     const targetNorton = Math.max(0, parseInt(document.getElementById('targetNorton').value || '0', 10) || 0);
@@ -1156,6 +1391,10 @@ async function handleTargetSalesSubmit(e) {
 
     if (!namaSales) {
         showToast('Silakan pilih Nama Sales terlebih dahulu.', 'error');
+        return;
+    }
+    if (!periodeBulan || periodeBulan < 1 || periodeBulan > 12 || !periodeTahun || periodeTahun < 2000) {
+        showToast('Silakan pilih Periode Bulan dan Tahun yang valid.', 'error');
         return;
     }
     if (targetAll <= 0 && targetKlaCare <= 0 && targetNorton <= 0 && targetScreenGuard <= 0) {
@@ -1171,6 +1410,8 @@ async function handleTargetSalesSubmit(e) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 nama_sales: namaSales,
+                periode_bulan: periodeBulan,
+                periode_tahun: periodeTahun,
                 target_all_revenue: targetAll,
                 target_kla_care: targetKlaCare,
                 target_norton: targetNorton,
@@ -1178,7 +1419,19 @@ async function handleTargetSalesSubmit(e) {
             }),
         });
         showToast(res.message, 'success');
-        await loadDashboardData();
+        // Pastikan filter daftar menampilkan periode yang baru disimpan jika filter spesifik berbeda
+        if (state.targetFilter.bulan !== 'ALL' && Number(state.targetFilter.bulan) !== periodeBulan) {
+            state.targetFilter.bulan = String(periodeBulan);
+            const fb = document.getElementById('targetFilterBulan');
+            if (fb) fb.value = state.targetFilter.bulan;
+        }
+        if (state.targetFilter.tahun !== 'ALL' && Number(state.targetFilter.tahun) !== periodeTahun) {
+            state.targetFilter.tahun = String(periodeTahun);
+            const ft = document.getElementById('targetFilterTahun');
+            if (ft) ft.value = state.targetFilter.tahun;
+        }
+        await loadTargetSalesData();
+        loadDashboardData();
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
@@ -2139,14 +2392,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const sec = link.getAttribute('data-section');
             if (sec === 'penjualan-lsi') {
                 e.preventDefault();
+                setTargetSalesView(false);
                 setPenjualanLsiView(true);
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#penjualan-lsi');
                 }
-            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales') {
-                const wasLsi = state.lsiActiveView;
+            } else if (sec === 'target-sales') {
+                e.preventDefault();
                 setPenjualanLsiView(false);
-                if (wasLsi) {
+                setTargetSalesView(true);
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', '#target-sales');
+                }
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales') {
+                const wasStandalone = state.lsiActiveView || state.targetActiveView;
+                setPenjualanLsiView(false);
+                setTargetSalesView(false);
+                if (wasStandalone) {
                     const mainView = document.getElementById('viewMainDashboard');
                     const mainAct = document.getElementById('topbarMainActions');
                     const titleEl = document.getElementById('mainPageTitle');
@@ -2164,6 +2426,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else {
                 setPenjualanLsiView(false);
+                setTargetSalesView(false);
             }
 
             toggleSidebar(false);
@@ -2320,11 +2583,60 @@ document.addEventListener('DOMContentLoaded', () => {
     const importForm = document.getElementById('importForm');
     if (importForm) importForm.addEventListener('submit', handleImportSubmit);
 
-    // Menu Isi Target Sales events (Super Admin)
+    // Menu Isi Target Sales events & Filter Periode Bulan/Tahun (Super Admin)
+    const targetFilterBulan = document.getElementById('targetFilterBulan');
+    const targetFilterTahun = document.getElementById('targetFilterTahun');
+    const btnTargetCurrentPeriod = document.getElementById('btnTargetCurrentPeriod');
+    const targetPeriodeBulan = document.getElementById('targetPeriodeBulan');
+    const targetPeriodeTahun = document.getElementById('targetPeriodeTahun');
     const targetSalesSelect = document.getElementById('targetNamaSales');
     const targetAllInput = document.getElementById('targetAllRevenue');
     const targetForm = document.getElementById('targetSalesForm');
     const btnResetTarget = document.getElementById('btnResetTargetForm');
+
+    if (targetFilterBulan && targetFilterTahun) {
+        targetFilterBulan.value = String(state.targetFilter.bulan);
+        populateTargetYearSelects([]);
+        syncFormPeriodWithFilter();
+        updateTargetPeriodLabels();
+
+        const onTargetPeriodFilterChange = () => {
+            state.targetFilter.bulan = targetFilterBulan.value;
+            state.targetFilter.tahun = targetFilterTahun.value;
+            syncFormPeriodWithFilter();
+            updateTargetPeriodLabels();
+            loadTargetSalesData();
+        };
+
+        targetFilterBulan.addEventListener('change', onTargetPeriodFilterChange);
+        targetFilterTahun.addEventListener('change', onTargetPeriodFilterChange);
+
+        if (btnTargetCurrentPeriod) {
+            btnTargetCurrentPeriod.addEventListener('click', () => {
+                const now = new Date();
+                state.targetFilter.bulan = String(now.getMonth() + 1);
+                state.targetFilter.tahun = String(now.getFullYear());
+                targetFilterBulan.value = state.targetFilter.bulan;
+                targetFilterTahun.value = state.targetFilter.tahun;
+                syncFormPeriodWithFilter();
+                updateTargetPeriodLabels();
+                loadTargetSalesData();
+            });
+        }
+    }
+
+    if (targetPeriodeBulan) {
+        targetPeriodeBulan.addEventListener('change', () => {
+            const s = targetSalesSelect?.value || '';
+            if (s) syncTargetFormFromSales(s);
+        });
+    }
+    if (targetPeriodeTahun) {
+        targetPeriodeTahun.addEventListener('change', () => {
+            const s = targetSalesSelect?.value || '';
+            if (s) syncTargetFormFromSales(s);
+        });
+    }
 
     if (targetSalesSelect && targetAllInput && targetForm) {
         targetSalesSelect.addEventListener('change', (e) => {
@@ -2340,12 +2652,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnResetTarget) {
             btnResetTarget.addEventListener('click', () => {
                 targetForm.reset();
+                syncFormPeriodWithFilter();
                 updateTargetSplitDisplay(0);
             });
         }
 
         targetForm.addEventListener('submit', handleTargetSalesSubmit);
     }
+
+    // Tombol pintas "Atur Target Sales" & "Isi Target Cross-Selling" di Dashboard Utama
+    document.querySelectorAll('[data-open-target-view="true"]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            focusTargetSalesForm('');
+        });
+    });
 
     // Menu Kelola User Sales events (Super Admin)
     const btnAddUser = document.getElementById('btnAddUser');
@@ -2361,7 +2682,7 @@ document.addEventListener('DOMContentLoaded', () => {
     applyDefaultCurrentMonthFilters();
     syncRecapCardDateUI(state.filters.date_from, state.filters.date_to);
 
-    // Jika langsung buka URL dengan hash #penjualan-lsi
+    // Jika langsung buka URL dengan hash #penjualan-lsi atau #target-sales
     if (window.location.hash === '#penjualan-lsi') {
         const navLsi = document.getElementById('navPenjualanLsi');
         if (navLsi) {
@@ -2375,6 +2696,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         setPenjualanLsiView(true);
+    } else if (window.location.hash === '#target-sales') {
+        openTargetSalesPage('');
     }
 
     // Initial Load

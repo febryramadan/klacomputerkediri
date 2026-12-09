@@ -249,6 +249,8 @@ DROP TABLE IF EXISTS `target_sales`;
 CREATE TABLE `target_sales` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `nama_sales` VARCHAR(150) NOT NULL,
+  `periode_bulan` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  `periode_tahun` SMALLINT UNSIGNED NOT NULL DEFAULT 2026,
   `target_all_revenue` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   `target_laptop` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   `target_aksesoris` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
@@ -257,7 +259,8 @@ CREATE TABLE `target_sales` (
   `target_screen_guard` INT NOT NULL DEFAULT 0,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_nama_sales` (`nama_sales`)
+  UNIQUE KEY `uniq_sales_periode` (`nama_sales`, `periode_bulan`, `periode_tahun`),
+  KEY `idx_target_periode` (`periode_tahun`, `periode_bulan`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `import_logs`;

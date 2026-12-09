@@ -110,7 +110,7 @@ $roleLabel = 'Super Admin';
                         <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="nav-group-items">
-                        <a href="#section-target-sales" class="nav-item" data-section="target-sales">
+                        <a href="#target-sales" class="nav-item" data-section="target-sales" id="navTargetSales">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
                             <span>Isi Target Sales</span>
                         </a>
@@ -372,7 +372,7 @@ $roleLabel = 'Super Admin';
                                     <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
                                 </div>
                                 <?php if ($isSuperAdmin): ?>
-                                <a href="#section-target-sales" class="btn btn-outline btn-sm" id="btnJumpToTarget">
+                                <a href="#target-sales" class="btn btn-outline btn-sm" id="btnJumpToTarget" data-open-target-view="true">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
                                     <span>Atur Target Sales</span>
                                 </a>
@@ -451,7 +451,7 @@ $roleLabel = 'Super Admin';
                             <p class="card-desc">Monitoring pencapaian target komitmen KLA Care / Protect, Anti Virus Norton, dan Screen Guard</p>
                         </div>
                         <?php if ($isSuperAdmin): ?>
-                        <a href="#section-target-sales" class="btn btn-outline btn-sm">
+                        <a href="#target-sales" class="btn btn-outline btn-sm" id="btnJumpToTargetCross" data-open-target-view="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
                             <span>Isi Target Cross-Selling</span>
                         </a>
@@ -573,133 +573,6 @@ $roleLabel = 'Super Admin';
                 </section>
 
                 <?php if ($isSuperAdmin): ?>
-                <!-- Section 2B: Menu Isi Target Sales -->
-                <section id="section-target-sales" class="dashboard-section">
-                    <div class="target-grid">
-                        <div class="card">
-                            <div class="card-header">
-                                <div>
-                                    <h3 class="card-title">Isi Target Sales</h3>
-                                    <p class="card-desc">Tentukan Target All Revenue — Target Laptop (90%) dan Target Aksesoris (10%) dihitung otomatis</p>
-                                </div>
-                            </div>
-                            <form id="targetSalesForm" class="target-form">
-                                <div class="form-group">
-                                    <label for="targetNamaSales">Nama Sales <span class="req">*</span></label>
-                                    <select id="targetNamaSales" name="nama_sales" class="form-control" required>
-                                        <option value="">-- Pilih Nama Sales --</option>
-                                    </select>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="targetAllRevenue">Target All Revenue</label>
-                                    <div class="accounting-input-wrap">
-                                        <span class="currency-prefix">Rp</span>
-                                        <input
-                                            type="text"
-                                            id="targetAllRevenue"
-                                            name="target_all_revenue"
-                                            class="form-control accounting-input"
-                                            inputmode="numeric"
-                                            autocomplete="off"
-                                            placeholder="0"
-                                        >
-                                    </div>
-                                    <span class="field-help">Ketik angka, otomatis diformat akunting (contoh: 150.000.000)</span>
-                                </div>
-
-                                <div class="form-row">
-                                    <div class="form-group">
-                                        <label for="targetLaptop">Target Laptop <span class="pct-pill pill-blue">90%</span></label>
-                                        <div class="accounting-input-wrap readonly-wrap">
-                                            <span class="currency-prefix">Rp</span>
-                                            <input
-                                                type="text"
-                                                id="targetLaptop"
-                                                class="form-control accounting-input"
-                                                value="0"
-                                                readonly
-                                                tabindex="-1"
-                                            >
-                                        </div>
-                                        <span class="field-help">90% &times; Target All Revenue</span>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label for="targetAksesoris">Target Aksesoris <span class="pct-pill pill-emerald">10%</span></label>
-                                        <div class="accounting-input-wrap readonly-wrap">
-                                            <span class="currency-prefix">Rp</span>
-                                            <input
-                                                type="text"
-                                                id="targetAksesoris"
-                                                class="form-control accounting-input"
-                                                value="0"
-                                                readonly
-                                                tabindex="-1"
-                                            >
-                                        </div>
-                                        <span class="field-help">10% &times; Target All Revenue</span>
-                                    </div>
-                                </div>
-
-                                <div class="target-subdivider">Target Komitmen Cross-Selling (Unit / Qty)</div>
-
-                                <div class="form-row form-row-3">
-                                    <div class="form-group">
-                                        <label for="targetKlaCare">KLA Care / Protect</label>
-                                        <input type="number" id="targetKlaCare" name="target_kla_care" class="form-control num-acct" min="0" step="1" placeholder="0">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="targetNorton">Anti Virus Norton</label>
-                                        <input type="number" id="targetNorton" name="target_norton" class="form-control num-acct" min="0" step="1" placeholder="0">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="targetScreenGuard">Screen Guard</label>
-                                        <input type="number" id="targetScreenGuard" name="target_screen_guard" class="form-control num-acct" min="0" step="1" placeholder="0">
-                                    </div>
-                                </div>
-
-                                <div class="target-form-actions">
-                                    <button type="button" class="btn btn-outline" id="btnResetTargetForm">Reset</button>
-                                    <button type="submit" class="btn btn-primary" id="btnSaveTarget">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                        <span>Simpan Target Sales</span>
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-
-                        <div class="card">
-                            <div class="card-header">
-                                <div>
-                                    <h3 class="card-title">Daftar Target Sales Tersimpan</h3>
-                                    <p class="card-desc">Klik edit untuk mengubah target atau langsung lihat pencapaiannya di tabel Performa Sales</p>
-                                </div>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="data-table" id="savedTargetsTable">
-                                    <thead>
-                                        <tr>
-                                            <th>Nama Sales</th>
-                                            <th class="text-right">Target All Revenue</th>
-                                            <th class="text-right">Laptop (90%)</th>
-                                            <th class="text-right">Aksesoris (10%)</th>
-                                            <th class="text-right">KLA Care</th>
-                                            <th class="text-right">Norton</th>
-                                            <th class="text-right">Screen Guard</th>
-                                            <th class="text-center col-actions">Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="savedTargetsBody">
-                                        <tr><td colspan="8" class="empty-cell">Belum ada target sales yang disimpan.</td></tr>
-                                    </tbody>
-                                    <tfoot id="savedTargetsFoot"></tfoot>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
                 <!-- Section 2C: Kelola User Sales (Khusus Super Admin) -->
                 <section id="section-users" class="dashboard-section">
                     <div class="card">
@@ -1235,6 +1108,194 @@ $roleLabel = 'Super Admin';
                         </div>
                     </section>
                 </div><!-- /#viewPenjualanLsi -->
+
+                <!-- VIEW KHUSUS SUPER ADMIN: ISI TARGET & DAFTAR TARGET SALES (FILTER PER BULAN & TAHUN) -->
+                <div id="viewTargetSales" class="dashboard-view hidden">
+                    <!-- Filter Periode Bulan & Tahun -->
+                    <section class="filter-card">
+                        <div class="target-period-bar">
+                            <div class="filter-group">
+                                <label for="targetFilterBulan">Filter Periode Bulan</label>
+                                <select id="targetFilterBulan" class="form-control">
+                                    <option value="1">Januari</option>
+                                    <option value="2">Februari</option>
+                                    <option value="3">Maret</option>
+                                    <option value="4">April</option>
+                                    <option value="5">Mei</option>
+                                    <option value="6">Juni</option>
+                                    <option value="7">Juli</option>
+                                    <option value="8">Agustus</option>
+                                    <option value="9">September</option>
+                                    <option value="10">Oktober</option>
+                                    <option value="11">November</option>
+                                    <option value="12">Desember</option>
+                                    <option value="ALL">Semua Bulan</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="targetFilterTahun">Filter Periode Tahun</label>
+                                <select id="targetFilterTahun" class="form-control"></select>
+                            </div>
+                            <div class="target-period-actions">
+                                <button type="button" class="btn btn-outline btn-sm" id="btnTargetCurrentPeriod">Bulan Ini</button>
+                                <span class="target-period-pill" id="targetActivePeriodPill">Periode: -</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Kartu Isi Target Sales & Daftar Target Sales Tersimpan -->
+                    <section id="section-target-sales" class="dashboard-section">
+                        <div class="target-grid">
+                            <div class="card">
+                                <div class="card-header">
+                                    <div>
+                                        <h3 class="card-title">Isi Target Sales</h3>
+                                        <p class="card-desc">Tentukan Target All Revenue — Target Laptop (90%) dan Target Aksesoris (10%) dihitung otomatis</p>
+                                    </div>
+                                </div>
+                                <form id="targetSalesForm" class="target-form">
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="targetPeriodeBulan">Bulan <span class="req">*</span></label>
+                                            <select id="targetPeriodeBulan" name="periode_bulan" class="form-control" required>
+                                                <option value="1">Januari</option>
+                                                <option value="2">Februari</option>
+                                                <option value="3">Maret</option>
+                                                <option value="4">April</option>
+                                                <option value="5">Mei</option>
+                                                <option value="6">Juni</option>
+                                                <option value="7">Juli</option>
+                                                <option value="8">Agustus</option>
+                                                <option value="9">September</option>
+                                                <option value="10">Oktober</option>
+                                                <option value="11">November</option>
+                                                <option value="12">Desember</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="targetPeriodeTahun">Tahun <span class="req">*</span></label>
+                                            <select id="targetPeriodeTahun" name="periode_tahun" class="form-control" required></select>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="targetNamaSales">Nama Sales <span class="req">*</span></label>
+                                        <select id="targetNamaSales" name="nama_sales" class="form-control" required>
+                                            <option value="">-- Pilih Nama Sales --</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="targetAllRevenue">Target All Revenue</label>
+                                        <div class="accounting-input-wrap">
+                                            <span class="currency-prefix">Rp</span>
+                                            <input
+                                                type="text"
+                                                id="targetAllRevenue"
+                                                name="target_all_revenue"
+                                                class="form-control accounting-input"
+                                                inputmode="numeric"
+                                                autocomplete="off"
+                                                placeholder="0"
+                                            >
+                                        </div>
+                                        <span class="field-help">Ketik angka, otomatis diformat akunting (contoh: 150.000.000)</span>
+                                    </div>
+
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="targetLaptop">Target Laptop <span class="pct-pill pill-blue">90%</span></label>
+                                            <div class="accounting-input-wrap readonly-wrap">
+                                                <span class="currency-prefix">Rp</span>
+                                                <input
+                                                    type="text"
+                                                    id="targetLaptop"
+                                                    class="form-control accounting-input"
+                                                    value="0"
+                                                    readonly
+                                                    tabindex="-1"
+                                                >
+                                            </div>
+                                            <span class="field-help">90% &times; Target All Revenue</span>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label for="targetAksesoris">Target Aksesoris <span class="pct-pill pill-emerald">10%</span></label>
+                                            <div class="accounting-input-wrap readonly-wrap">
+                                                <span class="currency-prefix">Rp</span>
+                                                <input
+                                                    type="text"
+                                                    id="targetAksesoris"
+                                                    class="form-control accounting-input"
+                                                    value="0"
+                                                    readonly
+                                                    tabindex="-1"
+                                                >
+                                            </div>
+                                            <span class="field-help">10% &times; Target All Revenue</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="target-subdivider">Target Komitmen Cross-Selling (Unit / Qty)</div>
+
+                                    <div class="form-row form-row-3">
+                                        <div class="form-group">
+                                            <label for="targetKlaCare">KLA Care / Protect</label>
+                                            <input type="number" id="targetKlaCare" name="target_kla_care" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="targetNorton">Anti Virus Norton</label>
+                                            <input type="number" id="targetNorton" name="target_norton" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="targetScreenGuard">Screen Guard</label>
+                                            <input type="number" id="targetScreenGuard" name="target_screen_guard" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        </div>
+                                    </div>
+
+                                    <div class="target-form-actions">
+                                        <button type="button" class="btn btn-outline" id="btnResetTargetForm">Reset</button>
+                                        <button type="submit" class="btn btn-primary" id="btnSaveTarget">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                            <span>Simpan Target Sales</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div class="card">
+                                <div class="card-header">
+                                    <div>
+                                        <h3 class="card-title">Daftar Target Sales Tersimpan</h3>
+                                        <p class="card-desc">Klik edit untuk mengubah target atau langsung lihat pencapaiannya di tabel Performa Sales</p>
+                                    </div>
+                                    <span class="target-period-pill" id="targetListPeriodBadge">-</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table" id="savedTargetsTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Periode</th>
+                                                <th>Nama Sales</th>
+                                                <th class="text-right">Target All Revenue</th>
+                                                <th class="text-right">Laptop (90%)</th>
+                                                <th class="text-right">Aksesoris (10%)</th>
+                                                <th class="text-right">KLA Care</th>
+                                                <th class="text-right">Norton</th>
+                                                <th class="text-right">Screen Guard</th>
+                                                <th class="text-center col-actions">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="savedTargetsBody">
+                                            <tr><td colspan="9" class="empty-cell">Memuat daftar target sales...</td></tr>
+                                        </tbody>
+                                        <tfoot id="savedTargetsFoot"></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div><!-- /#viewTargetSales -->
                 <?php endif; ?>
 
                 <footer class="app-footer">
