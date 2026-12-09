@@ -171,7 +171,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                         <tr>
                                             <th class="col-no">#</th>
                                             <th>Nama Sales</th>
-                                            <th class="text-right">Qty (Laptop &amp; Tablet)</th>
+                                            <th class="text-right">Qty (Laptop, Tablet &amp; Prosesor)</th>
                                             <th class="text-right">Realisasi vs Target All Revenue</th>
                                             <th class="text-right">Target Laptop (90%)</th>
                                             <th class="text-right">Target Aksesoris (10%)</th>
@@ -192,7 +192,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                             <div class="card-header">
                                 <div>
                                     <h3 class="card-title">Rekapitulasi H2 Rate Laptop</h3>
-                                    <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop per Nama Sales</p>
+                                    <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet &amp; Prosesor per Nama Sales</p>
                                 </div>
                             </div>
                             <div class="table-responsive">

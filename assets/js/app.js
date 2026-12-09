@@ -350,7 +350,7 @@ function renderKPI(kpi, filters) {
     }
     if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
     if (todayUnitDetailEl) {
-        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet`;
+        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
     }
 
     document.getElementById('kpiTotalOmzet').textContent = fmtIDR(kpi.total_omzet);
@@ -359,7 +359,7 @@ function renderKPI(kpi, filters) {
 
     document.getElementById('kpiTotalQty').textContent = fmtNum(kpi.qty_laptop_tablet) + ' Unit';
     document.getElementById('kpiQtyDetail').textContent =
-        `${fmtNum(kpi.qty_laptop)} Laptop · ${fmtNum(kpi.qty_tablet)} Tablet (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
+        `${fmtNum(kpi.qty_laptop)} Laptop · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
 
     document.getElementById('kpiKlaServiceOmzet').textContent = fmtIDR(kpi.kla_service_omzet);
     document.getElementById('kpiKlaServiceDetail').textContent =
@@ -429,7 +429,7 @@ function renderDailyTrendChart(dailyTrend) {
                 },
                 {
                     type: 'line',
-                    label: 'Qty Laptop & Tablet',
+                    label: 'Qty Laptop, Tablet & Prosesor',
                     data: qtyLaptopTabletData,
                     borderColor: '#059669',
                     backgroundColor: '#059669',
@@ -452,7 +452,7 @@ function renderDailyTrendChart(dailyTrend) {
                         label: (ctxItem) =>
                             ctxItem.dataset.yAxisID === 'y'
                                 ? ` Omzet: ${fmtIDR(ctxItem.raw)}`
-                                : ` Qty Laptop & Tablet: ${fmtNum(ctxItem.raw)} unit`,
+                                : ` Qty Laptop, Tablet & Prosesor: ${fmtNum(ctxItem.raw)} unit`,
                     },
                 },
             },
@@ -1475,7 +1475,7 @@ function renderSyncPreview(p, sampleRows) {
             <div class="sync-stat-sub">Cocokkan dengan total di Excel</div>
         </div>
         <div class="sync-stat-box">
-            <div class="sync-stat-label">Qty Laptop &amp; Tablet</div>
+            <div class="sync-stat-label">Qty Laptop, Tablet &amp; Prosesor</div>
             <div class="sync-stat-value">${fmtNum(p.qty_laptop_tablet)} Unit</div>
             <div class="sync-stat-sub">Total semua item: ${fmtNum(p.total_qty_all)} qty</div>
         </div>

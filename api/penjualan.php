@@ -106,6 +106,27 @@ function getJsonBody(): array
     return $_POST;
 }
 
+function isProcessorCategory(?string $kelompok): bool
+{
+    $u = strtoupper(trim((string)$kelompok));
+    if ($u === '') {
+        return false;
+    }
+    if (
+        str_contains($u, 'AKSESORIS')
+        || str_contains($u, 'BONUS')
+        || str_contains($u, 'FAN')
+        || str_contains($u, 'COOLER')
+        || str_contains($u, 'PASTA')
+        || str_contains($u, 'THERMAL')
+    ) {
+        return false;
+    }
+    return str_starts_with($u, 'PRC -')
+        || str_contains($u, 'PROCESSOR')
+        || str_contains($u, 'PROSESOR');
+}
+
 function isLaptopTabletCategory(?string $kelompok): bool
 {
     $u = strtoupper(trim((string)$kelompok));
@@ -115,11 +136,54 @@ function isLaptopTabletCategory(?string $kelompok): bool
     if (str_contains($u, 'AKSESORIS') || str_contains($u, 'BONUS')) {
         return false;
     }
-    return str_starts_with($u, 'LAP -')
+    if (
+        str_starts_with($u, 'LAP -')
         || str_starts_with($u, 'TAB -')
         || str_starts_with($u, 'TBL -')
+        || str_starts_with($u, 'TBLT -')
         || str_contains($u, 'LAPTOP')
-        || str_contains($u, 'TABLET');
+        || str_contains($u, 'TABLET')
+    ) {
+        return true;
+    }
+    return isProcessorCategory($u);
+}
+
+function getProcessorSqlCond(): string
+{
+    return "(
+        (
+            UPPER(COALESCE(kelompok, '')) LIKE 'PRC -%'
+            OR UPPER(COALESCE(kelompok, '')) LIKE '%PROCESSOR%'
+            OR UPPER(COALESCE(kelompok, '')) LIKE '%PROSESOR%'
+        )
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%FAN%'
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%COOLER%'
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%PASTA%'
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%THERMAL%'
+    )";
+}
+
+function getPrimaryUnitSqlCond(): string
+{
+    $processorCond = getProcessorSqlCond();
+    return "(
+        (
+            (
+                UPPER(COALESCE(kelompok, '')) LIKE 'LAP -%'
+                OR UPPER(COALESCE(kelompok, '')) LIKE 'TAB -%'
+                OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%'
+                OR UPPER(COALESCE(kelompok, '')) LIKE 'TBLT -%'
+                OR UPPER(COALESCE(kelompok, '')) LIKE '%LAPTOP%'
+                OR UPPER(COALESCE(kelompok, '')) LIKE '%TABLET%'
+            )
+            AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
+            AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
+        )
+        OR {$processorCond}
+    )";
 }
 
 function normalizeUploadedRecords(array $rawRows): array
@@ -351,18 +415,9 @@ try {
         case 'dashboard': {
             [$where, $params] = buildFilterWhere($_GET);
 
-            // Kondisi kategori Laptop & Tablet (mengecualikan aksesoris/bonus)
-            $laptopTabletCond = "(
-                (
-                    UPPER(COALESCE(kelompok, '')) LIKE 'LAP -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TAB -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE '%LAPTOP%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE '%TABLET%'
-                )
-                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
-                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
-            )";
+            // Kondisi kategori Laptop, Tablet & Prosesor (mengecualikan aksesoris/bonus/fan)
+            $laptopTabletCond = getPrimaryUnitSqlCond();
+            $processorCond = getProcessorSqlCond();
 
             // Kondisi KLA Care & KLA Protect Berbayar (Jumlah > 0)
             $klaServicePaidCond = "(
@@ -378,7 +433,8 @@ try {
                     COALESCE(SUM(qty), 0) AS total_qty,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN qty ELSE 0 END), 0) AS qty_laptop_tablet,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS qty_laptop,
-                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%') THEN qty ELSE 0 END), 0) AS qty_tablet,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBLT -%') THEN qty ELSE 0 END), 0) AS qty_tablet,
+                    COALESCE(SUM(CASE WHEN {$processorCond} THEN qty ELSE 0 END), 0) AS qty_prosesor,
                     COALESCE(SUM(CASE WHEN {$klaServicePaidCond} THEN jumlah ELSE 0 END), 0) AS kla_service_omzet,
                     COALESCE(SUM(CASE WHEN {$klaServicePaidCond} THEN qty ELSE 0 END), 0) AS kla_service_qty,
                     COALESCE(SUM(CASE WHEN UPPER(COALESCE(nama_barang, '')) LIKE '%KLA CARE%' AND jumlah > 0 THEN qty ELSE 0 END), 0) AS kla_care_qty,
@@ -406,6 +462,7 @@ try {
             $kpi['qty_laptop_tablet'] = (int)$kpi['qty_laptop_tablet'];
             $kpi['qty_laptop'] = (int)$kpi['qty_laptop'];
             $kpi['qty_tablet'] = (int)$kpi['qty_tablet'];
+            $kpi['qty_prosesor'] = (int)$kpi['qty_prosesor'];
             $kpi['kla_service_omzet'] = (float)$kpi['kla_service_omzet'];
             $kpi['kla_service_qty'] = (int)$kpi['kla_service_qty'];
             $kpi['kla_care_qty'] = (int)$kpi['kla_care_qty'];
@@ -457,7 +514,8 @@ try {
                     COALESCE(SUM(jumlah), 0) AS today_revenue,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN qty ELSE 0 END), 0) AS today_unit_laptop_tablet,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS today_qty_laptop,
-                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%') THEN qty ELSE 0 END), 0) AS today_qty_tablet,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBLT -%') THEN qty ELSE 0 END), 0) AS today_qty_tablet,
+                    COALESCE(SUM(CASE WHEN {$processorCond} THEN qty ELSE 0 END), 0) AS today_qty_prosesor,
                     COALESCE(SUM(qty), 0) AS today_qty_all,
                     COUNT(DISTINCT NULLIF(TRIM(no_faktur), '')) AS today_faktur_count
                 FROM penjualan
@@ -470,6 +528,7 @@ try {
             $kpi['today_unit_laptop_tablet'] = (int)($todayRow['today_unit_laptop_tablet'] ?? 0);
             $kpi['today_qty_laptop'] = (int)($todayRow['today_qty_laptop'] ?? 0);
             $kpi['today_qty_tablet'] = (int)($todayRow['today_qty_tablet'] ?? 0);
+            $kpi['today_qty_prosesor'] = (int)($todayRow['today_qty_prosesor'] ?? 0);
             $kpi['today_qty_all'] = (int)($todayRow['today_qty_all'] ?? 0);
             $kpi['today_faktur_count'] = (int)($todayRow['today_faktur_count'] ?? 0);
 
@@ -809,17 +868,7 @@ try {
             $targetAksesoris = $targetRow ? (float)$targetRow['target_aksesoris'] : 0.0;
 
             // Realisasi MTD (dari tanggal 1 bulan berjalan s/d reportDate)
-            $laptopCond = "(
-                (
-                    UPPER(COALESCE(kelompok, '')) LIKE 'LAP -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TAB -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE '%LAPTOP%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE '%TABLET%'
-                )
-                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
-                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
-            )";
+            $laptopCond = getPrimaryUnitSqlCond();
 
             $mtdStmt = $pdo->prepare("
                 SELECT
@@ -1094,17 +1143,7 @@ try {
             }
 
             // 2. Realisasi MTD per sales
-            $laptopCond = "(
-                (
-                    UPPER(COALESCE(kelompok, '')) LIKE 'LAP -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TAB -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE '%LAPTOP%'
-                    OR UPPER(COALESCE(kelompok, '')) LIKE '%TABLET%'
-                )
-                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
-                AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
-            )";
+            $laptopCond = getPrimaryUnitSqlCond();
 
             $mtdStmt = $pdo->prepare("
                 SELECT

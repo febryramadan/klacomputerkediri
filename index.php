@@ -274,7 +274,7 @@ $roleLabel = 'Super Admin';
                                 </span>
                             </div>
                             <div class="today-luxury-unit" id="kpiTodayUnit">0 Unit</div>
-                            <div class="today-luxury-meta" id="kpiTodayUnitDetail">0 Laptop · 0 Tablet</div>
+                            <div class="today-luxury-meta" id="kpiTodayUnitDetail">0 Laptop · 0 Tablet · 0 Prosesor</div>
                         </div>
                     </article>
 
@@ -290,13 +290,13 @@ $roleLabel = 'Super Admin';
 
                         <article class="kpi-card">
                             <div class="kpi-head">
-                                <span class="kpi-label">Total Qty Terjual (Laptop &amp; Tablet)</span>
+                                <span class="kpi-label">Total Qty Terjual (Laptop, Tablet &amp; Prosesor)</span>
                                 <span class="kpi-icon icon-emerald">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                                 </span>
                             </div>
                             <div class="kpi-value" id="kpiTotalQty">0 Unit</div>
-                            <div class="kpi-sub" id="kpiQtyDetail">0 Laptop · 0 Tablet</div>
+                            <div class="kpi-sub" id="kpiQtyDetail">0 Laptop · 0 Tablet · 0 Prosesor</div>
                         </article>
 
                         <article class="kpi-card">
@@ -328,7 +328,7 @@ $roleLabel = 'Super Admin';
                             <div class="card-header">
                                 <div>
                                     <h3 class="card-title">Tren Penjualan Harian</h3>
-                                    <p class="card-desc">Total Jumlah (Rp) dan Qty Laptop &amp; Tablet terjual per Tanggal Transaksi</p>
+                                    <p class="card-desc">Total Jumlah (Rp) dan Qty Laptop, Tablet &amp; Prosesor terjual per Tanggal Transaksi</p>
                                 </div>
                             </div>
                             <div class="chart-box chart-box-lg">
@@ -371,7 +371,7 @@ $roleLabel = 'Super Admin';
                                     <tr>
                                         <th>#</th>
                                         <th>Nama Sales</th>
-                                        <th class="text-right">Qty (Laptop &amp; Tablet)</th>
+                                        <th class="text-right">Qty (Laptop, Tablet &amp; Prosesor)</th>
                                         <th class="text-right">Realisasi vs Target All Revenue</th>
                                         <th class="text-right">Target Laptop (90%)</th>
                                         <th class="text-right">Target Aksesoris (10%)</th>
@@ -392,7 +392,7 @@ $roleLabel = 'Super Admin';
                         <div class="card-header">
                             <div>
                                 <h3 class="card-title">Rekapitulasi H2 Rate Laptop</h3>
-                                <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop per Nama Sales</p>
+                                <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet &amp; Prosesor per Nama Sales</p>
                             </div>
                         </div>
                         <div class="table-responsive">
