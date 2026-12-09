@@ -519,9 +519,9 @@ function renderKPI(kpi, filters) {
     document.getElementById('kpiQtyDetail').textContent =
         `${fmtNum(kpi.qty_laptop)} Laptop · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
 
-    document.getElementById('kpiKlaServiceOmzet').textContent = fmtIDR(kpi.kla_service_omzet);
+    document.getElementById('kpiKlaServiceQty').textContent = fmtNum(kpi.kla_service_qty) + ' Unit';
     document.getElementById('kpiKlaServiceDetail').textContent =
-        `${fmtNum(kpi.kla_service_qty)} Unit (${fmtNum(kpi.kla_care_qty)} KLA Care · ${fmtNum(kpi.kla_protect_qty)} KLA Protect)`;
+        `${fmtIDR(kpi.kla_service_omzet)} (${fmtNum(kpi.kla_care_qty)} KLA Care · ${fmtNum(kpi.kla_protect_qty)} KLA Protect)`;
 
     document.getElementById('kpiTotalSales').textContent = fmtNum(kpi.total_sales) + ' Sales';
     document.getElementById('kpiTotalHari').textContent = `Dalam ${fmtNum(kpi.total_hari)} hari transaksi`;
