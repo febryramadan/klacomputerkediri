@@ -90,6 +90,10 @@ $roleLabel = 'Super Admin';
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
                         </a>
+                        <a href="#penjualan-lsi" class="nav-item" data-section="penjualan-lsi" id="navPenjualanLsi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span>Penjualan LSI</span>
+                        </a>
                         <?php endif; ?>
                         <a href="#section-transactions" class="nav-item" data-section="transactions">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
@@ -1042,6 +1046,9 @@ $roleLabel = 'Super Admin';
                         </div>
                     </section>
                 </div><!-- /#viewPreviewReports -->
+
+                <!-- VIEW KHUSUS SUPER ADMIN: PENJUALAN LSI (SEMENTARA KOSONG) -->
+                <div id="viewPenjualanLsi" class="dashboard-view hidden" style="min-height: 60vh;"></div><!-- /#viewPenjualanLsi -->
                 <?php endif; ?>
 
                 <footer class="app-footer">

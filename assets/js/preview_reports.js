@@ -192,6 +192,7 @@
         const mainView = $('viewMainDashboard');
         const agingView = $('viewLaptopAging');
         const prView = $('viewPreviewReports');
+        const lsiView = $('viewPenjualanLsi');
         const titleEl = $('mainPageTitle');
         const subEl = $('activePeriodLabel');
         const mainAct = $('topbarMainActions');
@@ -206,6 +207,7 @@
             prState.activeView = true;
             if (mainView) mainView.classList.add('hidden');
             if (agingView) agingView.classList.add('hidden');
+            if (lsiView) lsiView.classList.add('hidden');
             if (mainAct) mainAct.classList.add('hidden');
             if (agingAct) agingAct.classList.add('hidden');
             prView.classList.remove('hidden');
@@ -449,7 +451,7 @@
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#preview-report-sales');
                     }
-                } else if (sec !== 'laptop-aging') {
+                } else if (sec !== 'laptop-aging' && sec !== 'penjualan-lsi') {
                     const wasPr = prState.activeView;
                     setPreviewReportsView(false);
                     if (wasPr) {

@@ -1021,12 +1021,14 @@
                     e.preventDefault();
                     const prView = $('viewPreviewReports');
                     if (prView) prView.classList.add('hidden');
+                    const lsiView = $('viewPenjualanLsi');
+                    if (lsiView) lsiView.classList.add('hidden');
                     setAgingView(true);
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#laptop-aging');
                     }
-                } else if (sec === 'preview-report-sales') {
-                    // Ditangani oleh preview_reports.js — cukup sembunyikan tampilan aging tanpa membuka mainView
+                } else if (sec === 'preview-report-sales' || sec === 'penjualan-lsi') {
+                    // Ditangani oleh view handler masing-masing — cukup sembunyikan tampilan aging tanpa membuka mainView
                     agingState.activeView = false;
                     const agingView = $('viewLaptopAging');
                     const agingAct = $('topbarAgingActions');

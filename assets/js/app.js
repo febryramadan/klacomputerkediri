@@ -35,6 +35,8 @@ const state = {
         topProducts: null,
     },
     initializedFilters: false,
+    mainPeriodSubtitle: '',
+    lsiActiveView: false,
     cardDates: {
         sales_summary: null,
         h2_rate: null,
@@ -528,10 +530,46 @@ function renderKPI(kpi, filters) {
 
     const fromTxt = state.filters.date_from || filters?.min_date;
     const toTxt = state.filters.date_to || filters?.max_date;
-    document.getElementById('activePeriodLabel').textContent =
+    state.mainPeriodSubtitle =
         fromTxt && toTxt
             ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · Cabang Kediri`
             : 'Laporan Penjualan KLA Computer Kediri';
+    const mainViewEl = document.getElementById('viewMainDashboard');
+    if (!mainViewEl || !mainViewEl.classList.contains('hidden')) {
+        document.getElementById('activePeriodLabel').textContent = state.mainPeriodSubtitle;
+    }
+}
+
+function setPenjualanLsiView(show) {
+    const mainView = document.getElementById('viewMainDashboard');
+    const agingView = document.getElementById('viewLaptopAging');
+    const prView = document.getElementById('viewPreviewReports');
+    const lsiView = document.getElementById('viewPenjualanLsi');
+    const titleEl = document.getElementById('mainPageTitle');
+    const subEl = document.getElementById('activePeriodLabel');
+    const mainAct = document.getElementById('topbarMainActions');
+    const agingAct = document.getElementById('topbarAgingActions');
+
+    if (!lsiView) return;
+
+    if (show) {
+        if (!state.lsiActiveView && subEl && mainView && !mainView.classList.contains('hidden')) {
+            state.mainPeriodSubtitle = subEl.textContent;
+        }
+        state.lsiActiveView = true;
+        if (mainView) mainView.classList.add('hidden');
+        if (agingView) agingView.classList.add('hidden');
+        if (prView) prView.classList.add('hidden');
+        if (mainAct) mainAct.classList.add('hidden');
+        if (agingAct) agingAct.classList.add('hidden');
+        lsiView.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = 'Penjualan LSI';
+        if (subEl) subEl.textContent = 'Penjualan LSI · Cabang Kediri';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (state.lsiActiveView) {
+        state.lsiActiveView = false;
+        lsiView.classList.add('hidden');
+    }
 }
 
 function renderActiveFilterChips() {
@@ -2078,9 +2116,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Sidebar section highlight
+    // Sidebar section highlight & Penjualan LSI view switching
     document.querySelectorAll('.sidebar-nav a.nav-item').forEach((link) => {
-        link.addEventListener('click', () => {
+        link.addEventListener('click', (e) => {
             document.querySelectorAll('.sidebar-nav a.nav-item').forEach((l) => l.classList.remove('active'));
             link.classList.add('active');
             const parentGroup = link.closest('.nav-group[data-nav-group]');
@@ -2094,6 +2132,37 @@ document.addEventListener('DOMContentLoaded', () => {
                     persistGroupState();
                 }
             }
+
+            const sec = link.getAttribute('data-section');
+            if (sec === 'penjualan-lsi') {
+                e.preventDefault();
+                setPenjualanLsiView(true);
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', '#penjualan-lsi');
+                }
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales') {
+                const wasLsi = state.lsiActiveView;
+                setPenjualanLsiView(false);
+                if (wasLsi) {
+                    const mainView = document.getElementById('viewMainDashboard');
+                    const mainAct = document.getElementById('topbarMainActions');
+                    const titleEl = document.getElementById('mainPageTitle');
+                    const subEl = document.getElementById('activePeriodLabel');
+                    if (mainView) mainView.classList.remove('hidden');
+                    if (mainAct) mainAct.classList.remove('hidden');
+                    if (titleEl) titleEl.textContent = 'Dashboard Penjualan';
+                    if (subEl && state.mainPeriodSubtitle) subEl.textContent = state.mainPeriodSubtitle;
+
+                    const href = link.getAttribute('href');
+                    if (href && href.startsWith('#')) {
+                        const target = document.querySelector(href);
+                        if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 30);
+                    }
+                }
+            } else {
+                setPenjualanLsiView(false);
+            }
+
             toggleSidebar(false);
         });
     });
@@ -2288,6 +2357,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Default tampilan awal: hanya bulan berjalan (tanggal 1 s/d akhir bulan ini)
     applyDefaultCurrentMonthFilters();
     syncRecapCardDateUI(state.filters.date_from, state.filters.date_to);
+
+    // Jika langsung buka URL dengan hash #penjualan-lsi
+    if (window.location.hash === '#penjualan-lsi') {
+        const navLsi = document.getElementById('navPenjualanLsi');
+        if (navLsi) {
+            document.querySelectorAll('.sidebar-nav a.nav-item').forEach((l) => l.classList.remove('active'));
+            navLsi.classList.add('active');
+            const parentGroup = navLsi.closest('.nav-group[data-nav-group]');
+            if (parentGroup && parentGroup.classList.contains('collapsed')) {
+                parentGroup.classList.remove('collapsed');
+                const btn = parentGroup.querySelector('.nav-group-toggle');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+            }
+        }
+        setPenjualanLsiView(true);
+    }
 
     // Initial Load
     loadAllData();
