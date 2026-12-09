@@ -308,3 +308,24 @@ CREATE TABLE `sales_google_reviews` (
   UNIQUE KEY `uniq_sales_tanggal` (`nama_sales`, `tanggal`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `penjualan_lsi`;
+
+CREATE TABLE `penjualan_lsi` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nama_sales` VARCHAR(150) NOT NULL,
+  `tanggal_transaksi` DATE NOT NULL,
+  `nama_barang` VARCHAR(255) NOT NULL,
+  `qty` INT UNSIGNED NOT NULL DEFAULT 1,
+  `jumlah` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `tier_harga` ENUM('Pricetag', 'Nett') NOT NULL DEFAULT 'Pricetag',
+  `nama_customer` VARCHAR(150) NOT NULL,
+  `no_whatsapp` VARCHAR(30) NOT NULL,
+  `created_by` VARCHAR(100) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_lsi_tanggal` (`tanggal_transaksi`),
+  KEY `idx_lsi_sales` (`nama_sales`),
+  KEY `idx_lsi_tier` (`tier_harga`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

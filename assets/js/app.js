@@ -563,9 +563,12 @@ function setPenjualanLsiView(show) {
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
         lsiView.classList.remove('hidden');
-        if (titleEl) titleEl.textContent = 'Penjualan LSI';
-        if (subEl) subEl.textContent = 'Penjualan LSI · Cabang Kediri';
+        if (titleEl) titleEl.textContent = 'Penjualan LSI (Laptop Second Indonesia)';
+        if (subEl) subEl.textContent = 'Input & Rekap Transaksi Penjualan LSI (Laptop Second Indonesia) · Cabang Kediri';
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (typeof window.loadPenjualanLsiData === 'function') {
+            window.loadPenjualanLsiData();
+        }
     } else if (state.lsiActiveView) {
         state.lsiActiveView = false;
         lsiView.classList.add('hidden');

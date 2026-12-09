@@ -92,7 +92,10 @@ $roleLabel = 'Super Admin';
                         </a>
                         <a href="#penjualan-lsi" class="nav-item" data-section="penjualan-lsi" id="navPenjualanLsi">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                            <span>Penjualan LSI</span>
+                            <span class="nav-item-label-stack">
+                                <span>Penjualan LSI</span>
+                                <small>Laptop Second Indonesia</small>
+                            </span>
                         </a>
                         <?php endif; ?>
                         <a href="#section-transactions" class="nav-item" data-section="transactions">
@@ -1047,8 +1050,216 @@ $roleLabel = 'Super Admin';
                     </section>
                 </div><!-- /#viewPreviewReports -->
 
-                <!-- VIEW KHUSUS SUPER ADMIN: PENJUALAN LSI (SEMENTARA KOSONG) -->
-                <div id="viewPenjualanLsi" class="dashboard-view hidden" style="min-height: 60vh;"></div><!-- /#viewPenjualanLsi -->
+                <!-- VIEW KHUSUS SUPER ADMIN: PENJUALAN LSI (LAPTOP SECOND INDONESIA) -->
+                <div id="viewPenjualanLsi" class="dashboard-view hidden">
+                    <!-- KPI Ringkasan Penjualan LSI -->
+                    <section class="dashboard-section">
+                        <div class="kpi-grid">
+                            <article class="kpi-card kpi-primary">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Revenue LSI</span>
+                                    <span class="kpi-icon">Rp</span>
+                                </div>
+                                <div class="kpi-value" id="lsiKpiOmzet">Rp 0</div>
+                                <div class="kpi-sub" id="lsiKpiTransaksi">0 transaksi tercatat</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Qty Terjual</span>
+                                    <span class="kpi-icon icon-emerald">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="lsiKpiQty">0 Unit</div>
+                                <div class="kpi-sub" id="lsiKpiAvg">Rata-rata Rp 0 / unit</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Tier Pricetag</span>
+                                    <span class="kpi-icon icon-indigo">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="lsiKpiPricetagQty">0 Unit</div>
+                                <div class="kpi-sub" id="lsiKpiPricetagOmzet">Rp 0</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Tier Nett</span>
+                                    <span class="kpi-icon icon-amber">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="lsiKpiNettQty">0 Unit</div>
+                                <div class="kpi-sub" id="lsiKpiNettOmzet">Rp 0</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Form Input Transaksi Penjualan LSI (Tanpa Nomor Faktur) -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title" id="lsiFormTitle">Input Transaksi Penjualan LSI (Laptop Second Indonesia)</h3>
+                                    <p class="card-desc">Input transaksi penjualan langsung tanpa nomor faktur</p>
+                                </div>
+                                <span class="badge-edit-mode hidden" id="lsiEditBadge">Mode Edit Transaksi</span>
+                            </div>
+
+                            <form id="lsiTransactionForm" class="lsi-form" autocomplete="off">
+                                <input type="hidden" id="lsiTxId" name="id">
+
+                                <div class="form-row form-row-3">
+                                    <div class="form-group">
+                                        <label for="lsiNamaSales">Nama Sales <span class="req">*</span></label>
+                                        <select id="lsiNamaSales" name="nama_sales" class="form-control" required>
+                                            <option value="">-- Pilih Nama Sales --</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="lsiTanggal">Tanggal Transaksi <span class="req">*</span></label>
+                                        <input type="date" id="lsiTanggal" name="tanggal_transaksi" class="form-control" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="lsiTierHarga">Tier Harga <span class="req">*</span></label>
+                                        <select id="lsiTierHarga" name="tier_harga" class="form-control" required>
+                                            <option value="">-- Pilih Tier Harga --</option>
+                                            <option value="Pricetag">Pricetag</option>
+                                            <option value="Nett">Nett</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row lsi-row-item">
+                                    <div class="form-group">
+                                        <label for="lsiNamaBarang">Nama Barang <span class="req">*</span></label>
+                                        <input type="text" id="lsiNamaBarang" name="nama_barang" class="form-control" required placeholder="Contoh: ThinkPad X1 Carbon Gen 9 i7 16/512GB">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="lsiQty">Qty <span class="req">*</span></label>
+                                        <input type="number" id="lsiQty" name="qty" class="form-control num-acct" min="1" step="1" inputmode="numeric" value="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="lsiJumlah">Jumlah <span class="req">*</span></label>
+                                        <div class="accounting-input-wrap">
+                                            <span class="currency-prefix">Rp</span>
+                                            <input type="text" id="lsiJumlah" name="jumlah" class="form-control accounting-input" inputmode="numeric" autocomplete="off" placeholder="0" required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="lsiNamaCustomer">Nama Customer <span class="req">*</span></label>
+                                        <input type="text" id="lsiNamaCustomer" name="nama_customer" class="form-control" required placeholder="Masukkan nama customer">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="lsiNoWhatsapp">No. WhatsApp <span class="req">*</span></label>
+                                        <div class="accounting-input-wrap">
+                                            <span class="currency-prefix">+62</span>
+                                            <input type="tel" id="lsiNoWhatsapp" name="no_whatsapp" class="form-control lsi-wa-input" inputmode="numeric" autocomplete="off" placeholder="81234567890" required>
+                                        </div>
+                                        <span class="field-help">Otomatis diawali (+62), ketik angka setelah 0 (contoh: 81234567890)</span>
+                                    </div>
+                                </div>
+
+                                <div class="lsi-form-actions">
+                                    <button type="button" class="btn btn-outline hidden" id="btnCancelLsiEdit">Batal Edit</button>
+                                    <button type="button" class="btn btn-ghost" id="btnResetLsiForm">Reset</button>
+                                    <button type="submit" class="btn btn-primary" id="btnSaveLsiTx">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        <span id="btnSaveLsiTxLabel">Simpan Transaksi</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <!-- Daftar Transaksi Penjualan LSI -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Daftar Transaksi Penjualan LSI (Laptop Second Indonesia)</h3>
+                                    <p class="card-desc">Riwayat seluruh transaksi Penjualan LSI tanpa nomor faktur</p>
+                                </div>
+                                <div class="card-header-actions">
+                                    <button type="button" class="btn btn-outline btn-sm" id="btnRefreshLsi">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                        <span>Muat Ulang</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="lsi-filter-bar">
+                                <div class="filter-group">
+                                    <label for="lsiFilterDateFrom">Dari Tanggal</label>
+                                    <input type="date" id="lsiFilterDateFrom" class="form-control">
+                                </div>
+                                <div class="filter-group">
+                                    <label for="lsiFilterDateTo">Sampai Tanggal</label>
+                                    <input type="date" id="lsiFilterDateTo" class="form-control">
+                                </div>
+                                <div class="filter-group">
+                                    <label for="lsiFilterSales">Nama Sales</label>
+                                    <select id="lsiFilterSales" class="form-control">
+                                        <option value="ALL">Semua Sales</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label for="lsiFilterTier">Tier Harga</label>
+                                    <select id="lsiFilterTier" class="form-control">
+                                        <option value="ALL">Semua Tier</option>
+                                        <option value="Pricetag">Pricetag</option>
+                                        <option value="Nett">Nett</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group filter-search">
+                                    <label for="lsiFilterSearch">Cari Barang / Customer / WA</label>
+                                    <div class="search-input-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        <input type="text" id="lsiFilterSearch" class="form-control" placeholder="Cari transaksi LSI...">
+                                    </div>
+                                </div>
+                                <div class="lsi-filter-reset-wrap">
+                                    <button type="button" class="btn btn-ghost btn-sm" id="btnResetLsiFilters">Reset Filter</button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="data-table" id="lsiTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-no">#</th>
+                                            <th>Tanggal</th>
+                                            <th>Nama Sales</th>
+                                            <th>Nama Barang</th>
+                                            <th class="text-right">Qty</th>
+                                            <th class="text-right">Jumlah (Rp)</th>
+                                            <th>Tier Harga</th>
+                                            <th>Nama Customer</th>
+                                            <th>No. WhatsApp</th>
+                                            <th class="text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lsiTableBody">
+                                        <tr><td colspan="10" class="empty-cell">Memuat data Penjualan LSI...</td></tr>
+                                    </tbody>
+                                    <tfoot id="lsiTableFoot"></tfoot>
+                                </table>
+                            </div>
+
+                            <div class="table-pagination">
+                                <div class="pagination-info" id="lsiPaginationInfo">Menampilkan 0 transaksi</div>
+                                <div class="pagination-controls" id="lsiPaginationControls"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div><!-- /#viewPenjualanLsi -->
                 <?php endif; ?>
 
                 <footer class="app-footer">
@@ -1589,6 +1800,7 @@ $roleLabel = 'Super Admin';
     <?php if ($isSuperAdmin): ?>
     <script src="assets/js/aging.js?v=<?= filemtime(__DIR__ . '/assets/js/aging.js') ?>"></script>
     <script src="assets/js/preview_reports.js?v=<?= filemtime(__DIR__ . '/assets/js/preview_reports.js') ?>"></script>
+    <script src="assets/js/penjualan_lsi.js?v=<?= filemtime(__DIR__ . '/assets/js/penjualan_lsi.js') ?>"></script>
     <?php endif; ?>
 </body>
 </html>
