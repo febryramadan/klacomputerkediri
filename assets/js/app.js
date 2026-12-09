@@ -35,7 +35,22 @@ const state = {
         topProducts: null,
     },
     initializedFilters: false,
+    cardDates: {
+        sales_summary: null,
+        h2_rate: null,
+        cs_kla: null,
+        cs_norton: null,
+        cs_sg: null,
+    },
 };
+
+function getLocalTodayIso() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
 
 // =========================================================================
 // Formatters & Helpers
@@ -276,9 +291,141 @@ async function loadDashboardData() {
 
     renderDailyTrendChart(data.daily_trend);
     renderSalesBarChart(data.sales_summary);
-    renderSalesSummaryTable(data.sales_summary, data.kpi.total_omzet);
-    renderH2RateTable(data.h2_rate_laptop || []);
-    renderCrossSellingCards(data.cross_selling || []);
+
+    if (!state.cardDates.sales_summary) {
+        renderSalesSummaryTable(data.sales_summary, data.kpi.total_omzet);
+    }
+    if (!state.cardDates.h2_rate) {
+        renderH2RateTable(data.h2_rate_laptop || []);
+    }
+    if (!state.cardDates.cs_kla) {
+        renderSingleCrossSellingTable('csKlaBody', 'csKlaFoot', data.cross_selling || [], 'kla_care_target', 'kla_care_real', 'kla_care_pct');
+    }
+    if (!state.cardDates.cs_norton) {
+        renderSingleCrossSellingTable('csNortonBody', 'csNortonFoot', data.cross_selling || [], 'norton_target', 'norton_real', 'norton_pct');
+    }
+    if (!state.cardDates.cs_sg) {
+        renderSingleCrossSellingTable('csScreenGuardBody', 'csScreenGuardFoot', data.cross_selling || [], 'screen_guard_target', 'screen_guard_real', 'screen_guard_pct');
+    }
+
+    syncRecapCardDateUI(
+        state.filters.date_from || data.filters?.min_date || '',
+        state.filters.date_to || data.filters?.max_date || ''
+    );
+
+    // Reload kartu yang sedang menggunakan tanggal kalender khusus agar tetap sinkron dengan filter Sales/Search global
+    for (const key of Object.keys(state.cardDates)) {
+        if (state.cardDates[key]) {
+            await loadSingleRecapCard(key);
+        }
+    }
+}
+
+function syncRecapCardDateUI(globalFrom, globalTo) {
+    document.querySelectorAll('.card-date-filter[data-recap-card]').forEach((wrap) => {
+        const key = wrap.getAttribute('data-recap-card');
+        const fromEl = wrap.querySelector('.cdf-from');
+        const toEl = wrap.querySelector('.cdf-to');
+        const resetBtn = wrap.querySelector('.cdf-reset');
+        const custom = state.cardDates[key];
+
+        if (custom) {
+            if (fromEl) fromEl.value = custom.from || '';
+            if (toEl) toEl.value = custom.to || '';
+            wrap.classList.add('is-custom');
+            if (resetBtn) resetBtn.classList.remove('hidden');
+        } else {
+            if (fromEl) fromEl.value = globalFrom || '';
+            if (toEl) toEl.value = globalTo || '';
+            wrap.classList.remove('is-custom');
+            if (resetBtn) resetBtn.classList.add('hidden');
+        }
+    });
+}
+
+async function loadSingleRecapCard(cardKey) {
+    const wrap = document.querySelector(`.card-date-filter[data-recap-card="${cardKey}"]`);
+    if (wrap) wrap.classList.add('is-loading');
+
+    const custom = state.cardDates[cardKey];
+    const params = new URLSearchParams({ action: 'dashboard' });
+    const df = custom ? custom.from : state.filters.date_from;
+    const dt = custom ? custom.to : state.filters.date_to;
+    if (df) params.set('date_from', df);
+    if (dt) params.set('date_to', dt);
+    if (state.filters.sales && state.filters.sales !== 'ALL') params.set('sales', state.filters.sales);
+    if (state.filters.harga_h && state.filters.harga_h !== 'ALL') params.set('harga_h', state.filters.harga_h);
+    if (state.filters.tipe && state.filters.tipe !== 'all') params.set('tipe', state.filters.tipe);
+    if (state.filters.search) params.set('search', state.filters.search);
+
+    try {
+        const data = await fetchJson(`${API_BASE}?${params.toString()}`);
+        if (cardKey === 'sales_summary') {
+            renderSalesSummaryTable(data.sales_summary, data.kpi?.total_omzet || 0);
+        } else if (cardKey === 'h2_rate') {
+            renderH2RateTable(data.h2_rate_laptop || []);
+        } else if (cardKey === 'cs_kla') {
+            renderSingleCrossSellingTable('csKlaBody', 'csKlaFoot', data.cross_selling || [], 'kla_care_target', 'kla_care_real', 'kla_care_pct');
+        } else if (cardKey === 'cs_norton') {
+            renderSingleCrossSellingTable('csNortonBody', 'csNortonFoot', data.cross_selling || [], 'norton_target', 'norton_real', 'norton_pct');
+        } else if (cardKey === 'cs_sg') {
+            renderSingleCrossSellingTable('csScreenGuardBody', 'csScreenGuardFoot', data.cross_selling || [], 'screen_guard_target', 'screen_guard_real', 'screen_guard_pct');
+        }
+    } catch (err) {
+        showToast(err.message, 'error');
+    } finally {
+        if (wrap) wrap.classList.remove('is-loading');
+    }
+}
+
+function wireRecapCardDateFilters() {
+    document.querySelectorAll('.card-date-filter[data-recap-card]').forEach((wrap) => {
+        const key = wrap.getAttribute('data-recap-card');
+        const fromEl = wrap.querySelector('.cdf-from');
+        const toEl = wrap.querySelector('.cdf-to');
+        const todayBtn = wrap.querySelector('.cdf-today');
+        const resetBtn = wrap.querySelector('.cdf-reset');
+        if (!key || !fromEl || !toEl) return;
+
+        const applyCardDate = (changedField) => {
+            let fromVal = fromEl.value;
+            let toVal = toEl.value;
+            if (changedField === 'from' && fromVal && toVal && fromVal > toVal) {
+                toVal = fromVal;
+                toEl.value = toVal;
+            } else if (changedField === 'to' && fromVal && toVal && toVal < fromVal) {
+                fromVal = toVal;
+                fromEl.value = fromVal;
+            }
+            state.cardDates[key] = { from: fromVal, to: toVal };
+            wrap.classList.add('is-custom');
+            if (resetBtn) resetBtn.classList.remove('hidden');
+            loadSingleRecapCard(key);
+        };
+
+        fromEl.addEventListener('change', () => applyCardDate('from'));
+        toEl.addEventListener('change', () => applyCardDate('to'));
+
+        if (todayBtn) {
+            todayBtn.addEventListener('click', () => {
+                const today = getLocalTodayIso();
+                fromEl.value = today;
+                toEl.value = today;
+                state.cardDates[key] = { from: today, to: today };
+                wrap.classList.add('is-custom');
+                if (resetBtn) resetBtn.classList.remove('hidden');
+                loadSingleRecapCard(key);
+            });
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                state.cardDates[key] = null;
+                syncRecapCardDateUI(state.filters.date_from, state.filters.date_to);
+                loadSingleRecapCard(key);
+            });
+        }
+    });
 }
 
 async function loadTableData() {
@@ -1691,6 +1838,11 @@ function resetFilters(triggerReload = true) {
     document.getElementById('filterSales').value = 'ALL';
     document.getElementById('filterSearch').value = '';
 
+    Object.keys(state.cardDates).forEach((k) => {
+        state.cardDates[k] = null;
+    });
+    syncRecapCardDateUI('', '');
+
     if (triggerReload) loadAllData();
 }
 
@@ -2117,6 +2269,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const userForm = document.getElementById('userForm');
     if (userForm) userForm.addEventListener('submit', handleUserFormSubmit);
+
+    // Filter tanggal kalender mandiri di setiap kartu rekapitulasi
+    wireRecapCardDateFilters();
 
     // Initial Load
     loadAllData();

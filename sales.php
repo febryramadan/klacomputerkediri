@@ -164,6 +164,16 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                     <h3 class="card-title">Rekapitulasi Performa per Nama Sales</h3>
                                     <p class="card-desc">Realisasi omzet dan perbandingan terhadap Target All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
                                 </div>
+                                <div class="card-header-actions">
+                                    <div class="card-date-filter" data-recap-card="sales_summary">
+                                        <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Performa Sales" title="Dari Tanggal">
+                                        <span class="cdf-sep">&ndash;</span>
+                                        <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal Performa Sales" title="Sampai Tanggal">
+                                        <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                        <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                                    </div>
+                                </div>
                             </div>
                             <div class="table-responsive">
                                 <table class="data-table" id="salesSummaryTable">
@@ -193,6 +203,16 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                 <div>
                                     <h3 class="card-title">Rekapitulasi H2 Rate Laptop</h3>
                                     <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet &amp; Prosesor per Nama Sales</p>
+                                </div>
+                                <div class="card-header-actions">
+                                    <div class="card-date-filter" data-recap-card="h2_rate">
+                                        <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal H2 Rate Laptop" title="Dari Tanggal">
+                                        <span class="cdf-sep">&ndash;</span>
+                                        <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal H2 Rate Laptop" title="Sampai Tanggal">
+                                        <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                        <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="table-responsive">
@@ -240,6 +260,14 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                     </span>
                                 </div>
+                                <div class="card-date-filter card-date-filter-compact" data-recap-card="cs_kla">
+                                    <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal KLA Care" title="Dari Tanggal">
+                                    <span class="cdf-sep">&ndash;</span>
+                                    <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal KLA Care" title="Sampai Tanggal">
+                                    <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                    <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                                </div>
                                 <div class="table-responsive">
                                     <table class="data-table data-table-compact">
                                         <thead>
@@ -269,6 +297,14 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                                     </span>
                                 </div>
+                                <div class="card-date-filter card-date-filter-compact" data-recap-card="cs_norton">
+                                    <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Norton" title="Dari Tanggal">
+                                    <span class="cdf-sep">&ndash;</span>
+                                    <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal Norton" title="Sampai Tanggal">
+                                    <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                    <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                                </div>
                                 <div class="table-responsive">
                                     <table class="data-table data-table-compact">
                                         <thead>
@@ -297,6 +333,14 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                     <span class="kpi-icon icon-emerald">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                                     </span>
+                                </div>
+                                <div class="card-date-filter card-date-filter-compact" data-recap-card="cs_sg">
+                                    <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Screen Guard" title="Dari Tanggal">
+                                    <span class="cdf-sep">&ndash;</span>
+                                    <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal Screen Guard" title="Sampai Tanggal">
+                                    <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                    <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
                                 </div>
                                 <div class="table-responsive">
                                     <table class="data-table data-table-compact">

@@ -358,12 +358,22 @@ $roleLabel = 'Super Admin';
                                 <h3 class="card-title">Rekapitulasi Performa per Nama Sales</h3>
                                 <p class="card-desc">Realisasi omzet dan perbandingan terhadap Target All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
                             </div>
-                            <?php if ($isSuperAdmin): ?>
-                            <a href="#section-target-sales" class="btn btn-outline btn-sm" id="btnJumpToTarget">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-                                <span>Atur Target Sales</span>
-                            </a>
-                            <?php endif; ?>
+                            <div class="card-header-actions">
+                                <div class="card-date-filter" data-recap-card="sales_summary">
+                                    <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Performa Sales" title="Dari Tanggal">
+                                    <span class="cdf-sep">&ndash;</span>
+                                    <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal Performa Sales" title="Sampai Tanggal">
+                                    <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                    <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                                </div>
+                                <?php if ($isSuperAdmin): ?>
+                                <a href="#section-target-sales" class="btn btn-outline btn-sm" id="btnJumpToTarget">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                                    <span>Atur Target Sales</span>
+                                </a>
+                                <?php endif; ?>
+                            </div>
                         </div>
                         <div class="table-responsive">
                             <table class="data-table" id="salesSummaryTable">
@@ -393,6 +403,16 @@ $roleLabel = 'Super Admin';
                             <div>
                                 <h3 class="card-title">Rekapitulasi H2 Rate Laptop</h3>
                                 <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet &amp; Prosesor per Nama Sales</p>
+                            </div>
+                            <div class="card-header-actions">
+                                <div class="card-date-filter" data-recap-card="h2_rate">
+                                    <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal H2 Rate Laptop" title="Dari Tanggal">
+                                    <span class="cdf-sep">&ndash;</span>
+                                    <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal H2 Rate Laptop" title="Sampai Tanggal">
+                                    <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                    <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                                </div>
                             </div>
                         </div>
                         <div class="table-responsive">
@@ -446,6 +466,14 @@ $roleLabel = 'Super Admin';
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                 </span>
                             </div>
+                            <div class="card-date-filter card-date-filter-compact" data-recap-card="cs_kla">
+                                <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal KLA Care" title="Dari Tanggal">
+                                <span class="cdf-sep">&ndash;</span>
+                                <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal KLA Care" title="Sampai Tanggal">
+                                <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                            </div>
                             <div class="table-responsive">
                                 <table class="data-table data-table-compact">
                                     <thead>
@@ -475,6 +503,14 @@ $roleLabel = 'Super Admin';
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                                 </span>
                             </div>
+                            <div class="card-date-filter card-date-filter-compact" data-recap-card="cs_norton">
+                                <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Norton" title="Dari Tanggal">
+                                <span class="cdf-sep">&ndash;</span>
+                                <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal Norton" title="Sampai Tanggal">
+                                <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
+                            </div>
                             <div class="table-responsive">
                                 <table class="data-table data-table-compact">
                                     <thead>
@@ -503,6 +539,14 @@ $roleLabel = 'Super Admin';
                                 <span class="kpi-icon icon-emerald">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                                 </span>
+                            </div>
+                            <div class="card-date-filter card-date-filter-compact" data-recap-card="cs_sg">
+                                <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Screen Guard" title="Dari Tanggal">
+                                <span class="cdf-sep">&ndash;</span>
+                                <input type="date" class="cdf-input cdf-to" aria-label="Sampai tanggal Screen Guard" title="Sampai Tanggal">
+                                <button type="button" class="cdf-btn cdf-today" title="Filter Hari Ini">Hari Ini</button>
+                                <button type="button" class="cdf-btn cdf-reset hidden" title="Kembalikan ke Filter Global">&times;</button>
                             </div>
                             <div class="table-responsive">
                                 <table class="data-table data-table-compact">
@@ -912,6 +956,38 @@ $roleLabel = 'Super Admin';
 
                 <!-- VIEW KHUSUS SUPER ADMIN: PREVIEW REPORT SALES (SEMUA SALES AKTIF + MARK JUARA REVENUE HARI INI) -->
                 <div id="viewPreviewReports" class="dashboard-view hidden">
+                    <!-- Kontrol Tanggal Kalender & Filter Preview Report Sales (Paling Atas) -->
+                    <section class="filter-card">
+                        <div class="pr-controls-grid">
+                            <div class="filter-group">
+                                <label for="prDateInput">Filter Tanggal Kalender</label>
+                                <div class="pr-date-stepper">
+                                    <button type="button" class="btn btn-outline btn-sm pr-step-btn" id="btnPrPrevDay" title="Hari Sebelumnya" aria-label="Hari Sebelumnya">&#8249;</button>
+                                    <input type="date" id="prDateInput" class="form-control">
+                                    <button type="button" class="btn btn-outline btn-sm pr-step-btn" id="btnPrNextDay" title="Hari Berikutnya" aria-label="Hari Berikutnya">&#8250;</button>
+                                    <button type="button" class="btn btn-outline btn-sm pr-today-btn" id="btnPrToday" title="Kembali ke Hari Ini">Hari Ini</button>
+                                </div>
+                            </div>
+                            <div class="filter-group filter-search">
+                                <label for="prSearchSales">Cari Nama Sales</label>
+                                <div class="search-input-wrap">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="prSearchSales" class="form-control" placeholder="Ketik nama sales...">
+                                </div>
+                            </div>
+                            <div class="pr-controls-right">
+                                <label class="checkbox-inline-label">
+                                    <input type="checkbox" id="prIncludeBonus">
+                                    <span>Sertakan item bonus (Rp 0)</span>
+                                </label>
+                                <button type="button" class="btn btn-outline btn-sm" id="btnPrRefresh">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <span>Muat Ulang</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
                     <!-- Ringkasan Hari Ini & Juara Revenue -->
                     <section class="dashboard-section">
                         <div class="kpi-grid">
@@ -937,7 +1013,7 @@ $roleLabel = 'Super Admin';
 
                             <article class="kpi-card">
                                 <div class="kpi-head">
-                                    <span class="kpi-label">Total Laptop Terjual Hari Ini</span>
+                                    <span class="kpi-label">Total Unit Terjual Hari Ini</span>
                                     <span class="kpi-icon icon-emerald">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
                                     </span>
@@ -956,33 +1032,6 @@ $roleLabel = 'Super Admin';
                                 <div class="kpi-value" id="prKpiSalesCount">0 Sales</div>
                                 <div class="kpi-sub">Diurutkan dari Revenue Hari Ini tertinggi</div>
                             </article>
-                        </div>
-                    </section>
-
-                    <!-- Kontrol Tanggal & Filter Preview Report Sales -->
-                    <section class="filter-card">
-                        <div class="pr-controls-grid">
-                            <div class="filter-group">
-                                <label for="prDateInput">Tanggal Report Harian</label>
-                                <input type="date" id="prDateInput" class="form-control">
-                            </div>
-                            <div class="filter-group filter-search">
-                                <label for="prSearchSales">Cari Nama Sales</label>
-                                <div class="search-input-wrap">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                    <input type="text" id="prSearchSales" class="form-control" placeholder="Ketik nama sales...">
-                                </div>
-                            </div>
-                            <div class="pr-controls-right">
-                                <label class="checkbox-inline-label">
-                                    <input type="checkbox" id="prIncludeBonus">
-                                    <span>Sertakan item bonus (Rp 0)</span>
-                                </label>
-                                <button type="button" class="btn btn-outline btn-sm" id="btnPrRefresh">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                                    <span>Muat Ulang</span>
-                                </button>
-                            </div>
                         </div>
                     </section>
 

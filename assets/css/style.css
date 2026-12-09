@@ -652,9 +652,88 @@ body {
 /* Preview Report Sales (Super Admin) */
 .pr-controls-grid {
     display: grid;
-    grid-template-columns: minmax(0, 210px) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 320px) minmax(0, 1fr) auto;
     gap: 14px;
     align-items: end;
+}
+
+.pr-date-stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pr-date-stepper .form-control {
+    flex: 1;
+    min-width: 142px;
+}
+
+.pr-step-btn {
+    padding: 0 10px;
+    min-width: 34px;
+    height: 38px;
+    font-size: 18px;
+    line-height: 1;
+    font-weight: 700;
+}
+
+.pr-today-btn {
+    height: 38px;
+    padding: 0 11px;
+    font-size: 12px;
+}
+
+.pr-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pr-card-date-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 9px;
+    background: rgba(246, 241, 255, 0.85);
+    border: 1px solid rgba(139, 92, 246, 0.24);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.pr-card-date-wrap:focus-within {
+    border-color: rgba(107, 33, 168, 0.55);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
+}
+
+.pr-card-date-wrap.is-custom {
+    background: rgba(107, 33, 168, 0.10);
+    border-color: rgba(107, 33, 168, 0.45);
+}
+
+.pr-card-date-wrap svg {
+    width: 14px;
+    height: 14px;
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.pr-card-date-input {
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    outline: none;
+    cursor: pointer;
+    padding: 1px 0;
+    max-width: 126px;
+}
+
+.pr-card.is-loading {
+    opacity: 0.65;
+    pointer-events: none;
 }
 
 .pr-controls-right {
@@ -836,6 +915,16 @@ body {
 @media (max-width: 768px) {
     .pr-controls-grid {
         grid-template-columns: 1fr;
+    }
+
+    .card-date-filter {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .card-date-filter .cdf-input {
+        flex: 1;
+        min-width: 105px;
     }
 }
 
@@ -1493,6 +1582,129 @@ body {
     gap: 12px;
     margin-bottom: 14px;
     flex-wrap: wrap;
+}
+
+.card-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Per-Card Calendar Date Filter */
+.card-date-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 10px;
+    background: rgba(246, 241, 255, 0.78);
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    flex-wrap: wrap;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+}
+
+.card-date-filter:focus-within {
+    border-color: rgba(107, 33, 168, 0.52);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
+}
+
+.card-date-filter.is-custom {
+    background: linear-gradient(135deg, rgba(107, 33, 168, 0.11) 0%, rgba(184, 59, 154, 0.09) 100%);
+    border-color: rgba(107, 33, 168, 0.48);
+    box-shadow: 0 2px 10px rgba(107, 33, 168, 0.10);
+}
+
+.card-date-filter.is-loading {
+    opacity: 0.62;
+    pointer-events: none;
+}
+
+.card-date-filter-compact {
+    display: flex;
+    width: 100%;
+    margin: -4px 0 12px;
+    padding: 5px 8px;
+    gap: 5px;
+    justify-content: space-between;
+}
+
+.card-date-filter-compact .cdf-input {
+    flex: 1;
+    min-width: 102px;
+    max-width: none;
+    font-size: 11.5px;
+}
+
+.cdf-icon {
+    width: 15px;
+    height: 15px;
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.cdf-input {
+    border: none;
+    background: rgba(255, 255, 255, 0.78);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    outline: none;
+    cursor: pointer;
+    max-width: 128px;
+    transition: background 0.15s ease;
+}
+
+.cdf-input:hover,
+.cdf-input:focus {
+    background: #ffffff;
+}
+
+.cdf-sep {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    user-select: none;
+}
+
+.cdf-btn {
+    border: 1px solid rgba(107, 33, 168, 0.24);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--primary);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.3;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+}
+
+.cdf-btn:hover {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+}
+
+.cdf-reset {
+    padding: 2px 7px;
+    font-size: 14px;
+    line-height: 1.1;
+    color: #be123c;
+    border-color: rgba(225, 29, 72, 0.26);
+}
+
+.cdf-reset:hover {
+    background: #e11d48;
+    border-color: #e11d48;
+    color: #ffffff;
 }
 
 .card-title {
