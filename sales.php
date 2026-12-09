@@ -156,6 +156,107 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                         </article>
                     </section>
 
+                    <!-- Kartu On Track Achievement Pribadi Sales (Bar Api & Sparks menuju Target Masing-Masing Sales) -->
+                    <section class="dashboard-section">
+                        <article class="ontrack-card" id="salesOnTrackCard">
+                            <div class="ontrack-header">
+                                <div class="ontrack-title-wrap">
+                                    <span class="ontrack-badge-fire" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none">
+                                            <path class="flame-outer" d="M12.5 2C12.5 2 18 6.4 18 12.2C18 16.5 15.1 20 11.5 20C7.9 20 5 16.9 5 13C5 10.3 6.5 7.9 8.2 6.5C8.2 6.5 7.9 9.1 9.6 9.9C9.6 9.9 9.2 5.4 12.5 2Z" fill="url(#salesOntrackBadgeGrad)"/>
+                                            <path class="flame-inner" d="M11.8 10.2C11.8 10.2 14.6 12.4 14.6 15.1C14.6 17.2 13.2 18.8 11.5 18.8C9.8 18.8 8.5 17.3 8.5 15.4C8.5 13.7 9.7 12.2 11.8 10.2Z" fill="#FEF08A"/>
+                                            <defs>
+                                                <linearGradient id="salesOntrackBadgeGrad" x1="11.5" y1="2" x2="11.5" y2="20" gradientUnits="userSpaceOnUse">
+                                                    <stop offset="0%" stop-color="#FDE047"/>
+                                                    <stop offset="48%" stop-color="#FB923C"/>
+                                                    <stop offset="100%" stop-color="#DC2626"/>
+                                                </linearGradient>
+                                            </defs>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <?php
+                                        $salesBulanNames = [
+                                            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                                            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                                            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+                                        ];
+                                        $salesOnTrackTitle = 'On Track Achievement ' . ($salesBulanNames[(int)date('n')] ?? date('F')) . ' ' . date('Y');
+                                        $salesDisplayName = trim((string)($currentUser['nama_sales'] ?? '')) ?: (string)($currentUser['nama_lengkap'] ?? 'Sales');
+                                        ?>
+                                        <h3 class="ontrack-title" id="salesOnTrackTitle"><?= htmlspecialchars($salesOnTrackTitle, ENT_QUOTES, 'UTF-8') ?></h3>
+                                        <p class="ontrack-subtitle" id="salesOnTrackSubtitle">Pencapaian omzet <?= htmlspecialchars($salesDisplayName, ENT_QUOTES, 'UTF-8') ?> menuju target pribadi</p>
+                                    </div>
+                                </div>
+
+                                <div class="ontrack-pct-box">
+                                    <span class="ontrack-pct-value" id="salesOnTrackPct">0,0%</span>
+                                    <span class="ontrack-status-pill" id="salesOnTrackStatusPill">Gaspol Target!</span>
+                                </div>
+                            </div>
+
+                            <div class="ontrack-numbers-row">
+                                <div class="ontrack-metric">
+                                    <span class="ontrack-metric-label">Omzet Anda Tercapai</span>
+                                    <strong class="ontrack-metric-val ontrack-val-current" id="salesOnTrackCurrentOmzet">Rp 0</strong>
+                                </div>
+                                <div class="ontrack-metric ontrack-metric-center">
+                                    <span class="ontrack-metric-label" id="salesOnTrackGapLabel">Sisa Menuju Target</span>
+                                    <strong class="ontrack-metric-val ontrack-val-gap" id="salesOnTrackGapValue">Rp 0</strong>
+                                </div>
+                                <div class="ontrack-metric ontrack-metric-right">
+                                    <span class="ontrack-metric-label">Target Anda</span>
+                                    <strong class="ontrack-metric-val ontrack-val-target" id="salesOnTrackTargetOmzet">Rp 0</strong>
+                                </div>
+                            </div>
+
+                            <div class="ontrack-bar-stage" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="salesOnTrackProgressRole" aria-label="On Track Achievement Target Sales">
+                                <div class="ontrack-bar-track">
+                                    <div class="ontrack-bar-ticks" aria-hidden="true">
+                                        <span style="left:25%"></span>
+                                        <span style="left:50%"></span>
+                                        <span style="left:75%"></span>
+                                    </div>
+                                    <div class="ontrack-bar-fill" id="salesOnTrackBarFill" style="width: 0%;">
+                                        <span class="ontrack-bar-shimmer" aria-hidden="true"></span>
+                                        <span class="ontrack-fire-head" aria-hidden="true">
+                                            <span class="ontrack-spark s1"></span>
+                                            <span class="ontrack-spark s2"></span>
+                                            <span class="ontrack-spark s3"></span>
+                                            <span class="ontrack-spark s4"></span>
+                                            <span class="ontrack-spark s5"></span>
+                                            <span class="ontrack-flame-glow"></span>
+                                            <svg class="ontrack-flame-svg" viewBox="0 0 28 34" fill="none">
+                                                <path class="flame-layer-outer" d="M15.2 1.2C15.2 1.2 24.5 8.6 24.5 18.2C24.5 25.3 19.6 31.2 13.7 31.2C7.8 31.2 3 25.9 3 19.4C3 14.9 5.5 10.9 8.4 8.6C8.4 8.6 7.9 12.8 10.7 14.1C10.7 14.1 9.9 6.8 15.2 1.2Z" fill="url(#salesOntrackTipOuter)"/>
+                                                <path class="flame-layer-mid" d="M14.4 9.2C14.4 9.2 20.5 14 20.5 20.1C20.5 24.8 17.5 28.8 13.8 28.8C10.1 28.8 7.2 25.2 7.2 20.8C7.2 17.8 8.9 15.1 10.9 13.5C10.9 13.5 10.7 16.3 12.5 17.1C12.5 17.1 11.9 12.4 14.4 9.2Z" fill="url(#salesOntrackTipMid)"/>
+                                                <path class="flame-layer-core" d="M13.9 16.8C13.9 16.8 17.1 19.4 17.1 22.8C17.1 25.4 15.5 27.4 13.7 27.4C11.9 27.4 10.4 25.5 10.4 23.1C10.4 21 11.8 19.1 13.9 16.8Z" fill="#FEF9C3"/>
+                                                <defs>
+                                                    <linearGradient id="salesOntrackTipOuter" x1="13.7" y1="1.2" x2="13.7" y2="31.2" gradientUnits="userSpaceOnUse">
+                                                        <stop offset="0%" stop-color="#FDE047"/>
+                                                        <stop offset="45%" stop-color="#F97316"/>
+                                                        <stop offset="100%" stop-color="#DC2626"/>
+                                                    </linearGradient>
+                                                    <linearGradient id="salesOntrackTipMid" x1="13.8" y1="9.2" x2="13.8" y2="28.8" gradientUnits="userSpaceOnUse">
+                                                        <stop offset="0%" stop-color="#FEF08A"/>
+                                                        <stop offset="55%" stop-color="#FB923C"/>
+                                                        <stop offset="100%" stop-color="#EA580C"/>
+                                                    </linearGradient>
+                                                </defs>
+                                            </svg>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="ontrack-scale-labels" aria-hidden="true">
+                                    <span>0%</span>
+                                    <span>25%</span>
+                                    <span>50%</span>
+                                    <span>75%</span>
+                                    <span>100%</span>
+                                </div>
+                            </div>
+                        </article>
+                    </section>
+
                     <!-- 1. Rekapitulasi Performa per Nama Sales -->
                     <section class="dashboard-section">
                         <div class="card">

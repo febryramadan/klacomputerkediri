@@ -174,6 +174,8 @@ async function loadSalesPencapaian() {
         document.getElementById('salesEstimasiHari').textContent =
             `Berdasarkan ${fmtNum(kpi.hari_berjalan || 0)} / ${fmtNum(kpi.total_hari_bulan || 0)} hari berjalan`;
 
+        renderSalesOnTrackCard(data.my_achievement || null, data.sales_summary || []);
+
         if (!salesState.cardDates.sales_summary) {
             renderSalesSummaryTable(data.sales_summary || []);
         }
@@ -194,6 +196,116 @@ async function loadSalesPencapaian() {
     } catch (err) {
         setStatusBadge(false);
         showToast(err.message, 'error');
+    }
+}
+
+function renderSalesOnTrackCard(myAchievement, salesSummary) {
+    const MONTHS_FULL = [
+        '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+
+    const fillEl = document.getElementById('salesOnTrackBarFill');
+    if (!fillEl) return;
+
+    const now = new Date();
+    const bulanNum = Number(myAchievement?.periode_bulan) || (now.getMonth() + 1);
+    const yearNum = Number(myAchievement?.periode_tahun) || now.getFullYear();
+    const monthName = MONTHS_FULL[bulanNum] || '';
+
+    const myName = (myAchievement?.nama_sales || CURRENT_USER.nama_sales || CURRENT_USER.nama_lengkap || 'Sales').trim();
+    const myKey = myName.toLowerCase();
+    const matchedRow = (salesSummary || []).find(
+        (r) => String(r.nama_sales || '').trim().toLowerCase() === myKey
+    );
+
+    const omzet = myAchievement && myAchievement.total_omzet !== undefined
+        ? Math.max(0, Number(myAchievement.total_omzet) || 0)
+        : Math.max(0, Number(matchedRow?.total_omzet || 0));
+
+    const target = myAchievement && Number(myAchievement.target_all_revenue || 0) > 0
+        ? Number(myAchievement.target_all_revenue)
+        : Math.max(0, Number(matchedRow?.target_all_revenue || 0));
+
+    const pct = target > 0 ? (omzet / target) * 100 : 0;
+    const clampedWidth = target > 0 && omzet > 0 ? Math.min(100, Math.max(2.5, pct)) : 0;
+    const diff = target - omzet;
+
+    const titleEl = document.getElementById('salesOnTrackTitle');
+    const subEl = document.getElementById('salesOnTrackSubtitle');
+    const currentEl = document.getElementById('salesOnTrackCurrentOmzet');
+    const targetEl = document.getElementById('salesOnTrackTargetOmzet');
+    const gapLabelEl = document.getElementById('salesOnTrackGapLabel');
+    const gapValEl = document.getElementById('salesOnTrackGapValue');
+    const pctEl = document.getElementById('salesOnTrackPct');
+    const pillEl = document.getElementById('salesOnTrackStatusPill');
+    const roleEl = document.getElementById('salesOnTrackProgressRole');
+    const cardEl = document.getElementById('salesOnTrackCard');
+
+    if (titleEl) {
+        titleEl.textContent = `On Track Achievement ${monthName} ${yearNum}`;
+    }
+    if (subEl) {
+        subEl.textContent = target > 0
+            ? `Pencapaian omzet ${myName} menuju target pribadi ${fmtIDR(target)}`
+            : `Target pribadi ${myName} belum diatur untuk periode ini`;
+    }
+    if (currentEl) currentEl.textContent = fmtIDR(omzet);
+    if (targetEl) targetEl.textContent = target > 0 ? fmtIDR(target) : 'Belum diatur';
+
+    if (target <= 0) {
+        if (gapLabelEl) gapLabelEl.textContent = 'Sisa Menuju Target';
+        if (gapValEl) {
+            gapValEl.textContent = '-';
+            gapValEl.classList.remove('is-surplus');
+        }
+    } else if (diff > 0) {
+        if (gapLabelEl) gapLabelEl.textContent = 'Sisa Menuju Target';
+        if (gapValEl) {
+            gapValEl.textContent = fmtIDR(diff);
+            gapValEl.classList.remove('is-surplus');
+        }
+    } else {
+        if (gapLabelEl) gapLabelEl.textContent = 'Target Tercapai · Surplus';
+        if (gapValEl) {
+            gapValEl.textContent = '+' + fmtIDR(Math.abs(diff));
+            gapValEl.classList.add('is-surplus');
+        }
+    }
+
+    if (pctEl) {
+        pctEl.textContent = pct.toLocaleString('id-ID', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+        }) + '%';
+    }
+
+    if (pillEl) {
+        pillEl.classList.remove('is-achieved', 'is-hot', 'is-warming');
+        if (target <= 0) {
+            pillEl.textContent = 'Menunggu Target';
+        } else if (pct >= 100) {
+            pillEl.textContent = 'Target Achieved!';
+            pillEl.classList.add('is-achieved');
+        } else if (pct >= 75) {
+            pillEl.textContent = 'Blazing On Track';
+            pillEl.classList.add('is-hot');
+        } else if (pct >= 40) {
+            pillEl.textContent = 'Keep Pushing';
+            pillEl.classList.add('is-warming');
+        } else {
+            pillEl.textContent = 'Gaspol Target!';
+        }
+    }
+
+    if (cardEl) {
+        cardEl.classList.toggle('is-achieved', target > 0 && pct >= 100);
+        cardEl.classList.toggle('is-empty', target <= 0 || omzet <= 0);
+    }
+
+    fillEl.style.width = `${clampedWidth.toFixed(2)}%`;
+    if (roleEl) {
+        roleEl.setAttribute('aria-valuenow', Math.min(100, Math.round(pct)).toString());
     }
 }
 

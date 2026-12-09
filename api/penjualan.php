@@ -868,6 +868,29 @@ try {
             $dateRange = $pdo->query("SELECT MIN(tanggal_transaksi) AS min_date, MAX(tanggal_transaksi) AS max_date FROM penjualan")->fetch();
 
             if (($authUser['role'] ?? '') !== 'super_admin') {
+                $mySalesName = trim((string)($authUser['nama_sales'] ?? ''));
+                if ($mySalesName === '') {
+                    $mySalesName = trim((string)($authUser['nama_lengkap'] ?? ''));
+                }
+                $mySalesKey = strtolower($mySalesName);
+                $myTargetAll = 0.0;
+                foreach ($targetMap as $tName => $tRow) {
+                    if (strtolower(trim((string)$tName)) === $mySalesKey) {
+                        $myTargetAll = (float)$tRow['target_all_revenue'];
+                        break;
+                    }
+                }
+                $myOmzet = 0.0;
+                foreach ($salesSummary as $sr) {
+                    if (strtolower(trim((string)$sr['nama_sales'])) === $mySalesKey) {
+                        $myOmzet = (float)$sr['total_omzet'];
+                        if ($myTargetAll <= 0 && (float)$sr['target_all_revenue'] > 0) {
+                            $myTargetAll = (float)$sr['target_all_revenue'];
+                        }
+                        break;
+                    }
+                }
+
                 // Akun sales hanya menerima ringkasan omzet/estimasi & data pencapaian (Performa Sales, H2 Rate Laptop, Cross-Selling)
                 jsonResponse([
                     'success'        => true,
@@ -876,6 +899,13 @@ try {
                         'estimasi_akhir_bulan' => $kpi['estimasi_akhir_bulan'],
                         'hari_berjalan'        => $kpi['hari_berjalan'],
                         'total_hari_bulan'     => $kpi['total_hari_bulan'],
+                    ],
+                    'my_achievement' => [
+                        'nama_sales'         => $mySalesName,
+                        'total_omzet'        => $myOmzet,
+                        'target_all_revenue' => $myTargetAll,
+                        'periode_bulan'      => $targetBulan,
+                        'periode_tahun'      => $targetTahun,
                     ],
                     'sales_summary'  => $salesSummary,
                     'h2_rate_laptop' => $h2RateLaptop,
