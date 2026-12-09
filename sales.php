@@ -120,23 +120,6 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
             <main class="content">
                 <!-- VIEW 1: PENCAPAIAN -->
                 <div id="viewPencapaian" class="sales-view">
-                    <!-- Filter Tanggal -->
-                    <section class="filter-card">
-                        <div class="sales-filter-grid">
-                            <div class="filter-group">
-                                <label for="filterDateFrom">Dari Tanggal</label>
-                                <input type="date" id="filterDateFrom" class="form-control">
-                            </div>
-                            <div class="filter-group">
-                                <label for="filterDateTo">Sampai Tanggal</label>
-                                <input type="date" id="filterDateTo" class="form-control">
-                            </div>
-                            <div class="sales-filter-actions">
-                                <button type="button" class="btn btn-outline btn-sm" id="btnResetFilters">Reset Tanggal</button>
-                            </div>
-                        </div>
-                    </section>
-
                     <!-- Kartu Persegi Panjang: Total Jumlah Omzet & Estimasi Akhir Bulan -->
                     <section class="dashboard-section">
                         <article class="omzet-banner-card">

@@ -1283,24 +1283,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btnCopyReport').addEventListener('click', handleCopyReportText);
 
-    // Date filters
-    const onDateChange = () => {
-        salesState.date_from = document.getElementById('filterDateFrom').value;
-        salesState.date_to = document.getElementById('filterDateTo').value;
-        loadSalesPencapaian();
-    };
-    document.getElementById('filterDateFrom').addEventListener('change', onDateChange);
-    document.getElementById('filterDateTo').addEventListener('change', onDateChange);
-
-    document.getElementById('btnResetFilters').addEventListener('click', () => {
-        applyDefaultCurrentMonthSalesDates();
-        Object.keys(salesState.cardDates).forEach((k) => {
-            salesState.cardDates[k] = null;
-        });
-        syncSalesRecapCardDateUI(salesState.date_from, salesState.date_to);
-        loadSalesPencapaian();
-    });
-
     // Filter tanggal kalender mandiri di setiap kartu rekapitulasi
     wireSalesRecapCardDateFilters();
 
