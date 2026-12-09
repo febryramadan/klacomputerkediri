@@ -29,6 +29,29 @@ function getLocalTodayIso() {
     return `${y}-${m}-${day}`;
 }
 
+function getCurrentMonthRange() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const lastDay = new Date(y, m, 0).getDate();
+    const mm = String(m).padStart(2, '0');
+    return {
+        from: `${y}-${mm}-01`,
+        to: `${y}-${mm}-${String(lastDay).padStart(2, '0')}`,
+    };
+}
+
+function applyDefaultCurrentMonthSalesDates() {
+    const { from, to } = getCurrentMonthRange();
+    salesState.date_from = from;
+    salesState.date_to = to;
+    salesState.initializedDates = true;
+    const df = document.getElementById('filterDateFrom');
+    const dt = document.getElementById('filterDateTo');
+    if (df) df.value = from;
+    if (dt) dt.value = to;
+}
+
 const salesAgingState = {
     loadedOnce: false,
     activePeriode: 'ALL',
@@ -134,12 +157,8 @@ async function loadSalesPencapaian() {
         const data = await fetchJson(`${API_DASHBOARD}?${params.toString()}`);
         setStatusBadge(true);
 
-        if (!salesState.initializedDates && data.filters?.min_date && data.filters?.max_date) {
-            document.getElementById('filterDateFrom').value = data.filters.min_date;
-            document.getElementById('filterDateTo').value = data.filters.max_date;
-            salesState.date_from = data.filters.min_date;
-            salesState.date_to = data.filters.max_date;
-            salesState.initializedDates = true;
+        if (!salesState.initializedDates) {
+            applyDefaultCurrentMonthSalesDates();
         }
 
         const fromTxt = salesState.date_from || data.filters?.min_date;
@@ -1162,15 +1181,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('filterDateTo').addEventListener('change', onDateChange);
 
     document.getElementById('btnResetFilters').addEventListener('click', () => {
-        salesState.date_from = '';
-        salesState.date_to = '';
-        salesState.initializedDates = false;
-        document.getElementById('filterDateFrom').value = '';
-        document.getElementById('filterDateTo').value = '';
+        applyDefaultCurrentMonthSalesDates();
         Object.keys(salesState.cardDates).forEach((k) => {
             salesState.cardDates[k] = null;
         });
-        syncSalesRecapCardDateUI('', '');
+        syncSalesRecapCardDateUI(salesState.date_from, salesState.date_to);
         loadSalesPencapaian();
     });
 
@@ -1179,6 +1194,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Profile form
     document.getElementById('profileForm').addEventListener('submit', handleProfileSubmit);
+
+    // Default tampilan awal: hanya bulan berjalan (tanggal 1 s/d akhir bulan ini)
+    applyDefaultCurrentMonthSalesDates();
+    syncSalesRecapCardDateUI(salesState.date_from, salesState.date_to);
 
     // Initial load
     loadSalesPencapaian();

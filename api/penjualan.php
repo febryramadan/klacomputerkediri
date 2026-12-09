@@ -478,11 +478,18 @@ try {
             $kpi['avg_berbayar'] = $transaksiBerbayar > 0 ? round($totalOmzet / $transaksiBerbayar, 2) : 0;
 
             // Estimasi Revenue Sampai Akhir Bulan = (Total Revenue / Hari Berjalan) * Total Hari Bulan Berjalan
+            $todayDateStr = date('Y-m-d');
             $filterDateFrom = trim((string)($_GET['date_from'] ?? ''));
             $filterDateTo = trim((string)($_GET['date_to'] ?? ''));
             $refEndDate = ($filterDateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filterDateTo))
                 ? $filterDateTo
-                : ($kpi['max_filtered_date'] ?: date('Y-m-d'));
+                : ($kpi['max_filtered_date'] ?: $todayDateStr);
+
+            // Jika filter berakhir di akhir bulan berjalan (tanggal di masa depan), gunakan hari ini sebagai batas hari berjalan
+            if ($refEndDate > $todayDateStr && substr($refEndDate, 0, 7) === substr($todayDateStr, 0, 7)) {
+                $refEndDate = $todayDateStr;
+            }
+
             $refEndTs = strtotime($refEndDate);
             $daysInMonth = (int)date('t', $refEndTs);
             $dayOfMonth = (int)date('j', $refEndTs);

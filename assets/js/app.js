@@ -52,6 +52,29 @@ function getLocalTodayIso() {
     return `${y}-${m}-${day}`;
 }
 
+function getCurrentMonthRange() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const lastDay = new Date(y, m, 0).getDate();
+    const mm = String(m).padStart(2, '0');
+    return {
+        from: `${y}-${mm}-01`,
+        to: `${y}-${mm}-${String(lastDay).padStart(2, '0')}`,
+    };
+}
+
+function applyDefaultCurrentMonthFilters() {
+    const { from, to } = getCurrentMonthRange();
+    state.filters.date_from = from;
+    state.filters.date_to = to;
+    state.initializedFilters = true;
+    const df = document.getElementById('filterDateFrom');
+    const dt = document.getElementById('filterDateTo');
+    if (df) df.value = from;
+    if (dt) dt.value = to;
+}
+
 // =========================================================================
 // Formatters & Helpers
 // =========================================================================
@@ -237,14 +260,8 @@ async function handleSyncErpNow() {
             body: JSON.stringify({}),
         });
         showToast(res.message || 'Sync ERP berhasil.', 'success');
-        // Reset filter tanggal agar otomatis mencakup tanggal terbaru dari ERP
-        state.initializedFilters = false;
-        state.filters.date_from = '';
-        state.filters.date_to = '';
-        const df = document.getElementById('filterDateFrom');
-        const dt = document.getElementById('filterDateTo');
-        if (df) df.value = '';
-        if (dt) dt.value = '';
+        // Tetap tampilkan bulan berjalan terbaru setelah sinkronisasi ERP
+        applyDefaultCurrentMonthFilters();
         await loadAllData();
         await loadErpSyncStatus();
     } catch (err) {
@@ -468,14 +485,8 @@ function populateFilterOptions(filters) {
         datalist.appendChild(opt);
     });
 
-    if (!state.initializedFilters && filters.min_date && filters.max_date) {
-        const fromEl = document.getElementById('filterDateFrom');
-        const toEl = document.getElementById('filterDateTo');
-        if (!fromEl.value) fromEl.value = filters.min_date;
-        if (!toEl.value) toEl.value = filters.max_date;
-        state.filters.date_from = fromEl.value;
-        state.filters.date_to = toEl.value;
-        state.initializedFilters = true;
+    if (!state.initializedFilters) {
+        applyDefaultCurrentMonthFilters();
     }
 }
 
@@ -1824,24 +1835,25 @@ async function handleResetSeed() {
 }
 
 function resetFilters(triggerReload = true) {
-    state.filters.date_from = '';
-    state.filters.date_to = '';
+    const { from, to } = getCurrentMonthRange();
+    state.filters.date_from = from;
+    state.filters.date_to = to;
     state.filters.sales = 'ALL';
     state.filters.harga_h = 'ALL';
     state.filters.tipe = 'all';
     state.filters.search = '';
     state.table.page = 1;
-    state.initializedFilters = false;
+    state.initializedFilters = true;
 
-    document.getElementById('filterDateFrom').value = '';
-    document.getElementById('filterDateTo').value = '';
+    document.getElementById('filterDateFrom').value = from;
+    document.getElementById('filterDateTo').value = to;
     document.getElementById('filterSales').value = 'ALL';
     document.getElementById('filterSearch').value = '';
 
     Object.keys(state.cardDates).forEach((k) => {
         state.cardDates[k] = null;
     });
-    syncRecapCardDateUI('', '');
+    syncRecapCardDateUI(from, to);
 
     if (triggerReload) loadAllData();
 }
@@ -2272,6 +2284,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Filter tanggal kalender mandiri di setiap kartu rekapitulasi
     wireRecapCardDateFilters();
+
+    // Default tampilan awal: hanya bulan berjalan (tanggal 1 s/d akhir bulan ini)
+    applyDefaultCurrentMonthFilters();
+    syncRecapCardDateUI(state.filters.date_from, state.filters.date_to);
 
     // Initial Load
     loadAllData();
