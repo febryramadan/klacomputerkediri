@@ -8,6 +8,11 @@ const API_PROFILE = 'api/profile.php';
 const API_AGING = 'api/laptop_aging.php';
 const API_PRICELIST = 'api/price_list.php';
 const CURRENT_USER = window.CURRENT_USER || {};
+const APP_CONFIG = window.APP_CONFIG || {
+    branch_name: 'Kediri',
+    branch_label: 'Cabang Kediri',
+    full_name: 'KLA Computer Kediri',
+};
 
 const salesState = {
     date_from: '',
@@ -166,8 +171,8 @@ async function loadSalesPencapaian() {
         const toTxt = salesState.date_to || data.filters?.max_date;
         document.getElementById('activePeriodLabel').textContent =
             fromTxt && toTxt
-                ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · Cabang Kediri`
-                : 'Portal Pencapaian Sales · KLA Computer Kediri';
+                ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · ${APP_CONFIG.branch_label}`
+                : `Portal Pencapaian Sales · ${APP_CONFIG.full_name}`;
 
         const kpi = data.kpi || {};
         document.getElementById('salesTotalOmzet').textContent = fmtIDR(kpi.total_omzet || 0);

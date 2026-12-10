@@ -9,12 +9,21 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/config/branch.php';
 
 $currentUser = requireAuthPage();
 if (($currentUser['role'] ?? '') === 'super_admin') {
     header('Location: index.php');
     exit;
 }
+$branch = getBranchConfig();
+$branchNameEsc = htmlspecialchars($branch['branch_name'], ENT_QUOTES, 'UTF-8');
+$branchLabelEsc = htmlspecialchars($branch['branch_label'], ENT_QUOTES, 'UTF-8');
+$brandNameEsc = htmlspecialchars($branch['brand_name'], ENT_QUOTES, 'UTF-8');
+$fullNameEsc = htmlspecialchars($branch['full_name'], ENT_QUOTES, 'UTF-8');
+$systemTitleEsc = htmlspecialchars($branch['system_title'], ENT_QUOTES, 'UTF-8');
+$logoPathEsc = htmlspecialchars($branch['logo_path'], ENT_QUOTES, 'UTF-8');
+$footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -22,7 +31,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#36095d">
-    <title>Portal Sales — Sistem Informasi Store KLA Computer Kediri</title>
+    <title>Portal Sales — <?= $systemTitleEsc ?></title>
     <link rel="icon" type="image/png" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
     <link rel="shortcut icon" href="favicon.ico?v=<?= filemtime(__DIR__ . '/favicon.ico') ?>">
     <link rel="apple-touch-icon" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
@@ -37,11 +46,11 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
                 <div class="brand-logo brand-logo-img">
-                    <img src="assets/img/logo-kla-kediri-crop.png" alt="Logo KLA Computer Kediri">
+                    <img src="<?= $logoPathEsc ?>" alt="Logo <?= $fullNameEsc ?>">
                 </div>
                 <div class="brand-text">
-                    <span class="brand-name">KLA Computer</span>
-                    <span class="brand-sub">Portal Sales · Cabang Kediri</span>
+                    <span class="brand-name"><?= $brandNameEsc ?></span>
+                    <span class="brand-sub">Portal Sales · <?= $branchLabelEsc ?></span>
                 </div>
                 <button class="sidebar-close" id="btnCloseSidebar" aria-label="Tutup Menu">&times;</button>
             </div>
@@ -705,7 +714,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                         <div class="kpi-grid kpi-grid-3">
                             <article class="kpi-card kpi-primary">
                                 <div class="kpi-head">
-                                    <span class="kpi-label">Total Produk Kediri</span>
+                                    <span class="kpi-label">Total Produk <?= $branchNameEsc ?></span>
                                     <span class="kpi-icon">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                                     </span>
@@ -733,7 +742,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                     </span>
                                 </div>
                                 <div class="kpi-value kpi-value-name" id="splKpiLastSync">-</div>
-                                <div class="kpi-sub">Price List Cabang Kediri</div>
+                                <div class="kpi-sub">Price List <?= $branchLabelEsc ?></div>
                             </article>
                         </div>
                     </section>
@@ -777,8 +786,8 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                         <div class="card">
                             <div class="card-header">
                                 <div>
-                                    <h3 class="card-title">Daftar Price List — Cabang Kediri</h3>
-                                    <p class="card-desc">Referensi harga H1 &amp; H2 beserta spesifikasi dan stok Cabang Kediri</p>
+                                    <h3 class="card-title">Daftar Price List — <?= $branchLabelEsc ?></h3>
+                                    <p class="card-desc">Referensi harga H1 &amp; H2 beserta spesifikasi dan stok <?= $branchLabelEsc ?></p>
                                 </div>
                                 <div class="card-header-actions">
                                     <div class="table-controls">
@@ -808,7 +817,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                                         </tr>
                                     </thead>
                                     <tbody id="splTableBody">
-                                        <tr><td colspan="7" class="empty-cell">Memuat data Price List Cabang Kediri...</td></tr>
+                                        <tr><td colspan="7" class="empty-cell">Memuat data Price List <?= $branchLabelEsc ?>...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -923,9 +932,9 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                 </div>
 
                 <footer class="app-footer">
-                    <span>Sistem Informasi Store KLA Computer Kediri</span>
+                    <span><?= $systemTitleEsc ?></span>
                     <span class="app-footer-sep">&middot;</span>
-                    <span>Created by Febry Ramadan</span>
+                    <span><?= $footerCreditEsc ?></span>
                 </footer>
             </main>
         </div>
@@ -934,6 +943,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
     <div class="toast-container" id="toastContainer"></div>
 
     <script>
+        window.APP_CONFIG = <?= json_encode(getBranchPublicConfig(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
         window.CURRENT_USER = <?= json_encode($currentUser, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     </script>
     <script src="assets/js/sales.js?v=<?= filemtime(__DIR__ . '/assets/js/sales.js') ?>"></script>

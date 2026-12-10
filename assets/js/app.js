@@ -7,6 +7,14 @@ const API_BASE = 'api/penjualan.php';
 const API_USERS = 'api/users.php';
 const API_ERP_SYNC = 'api/erp_sync.php';
 const CURRENT_USER = window.CURRENT_USER || { role: 'sales' };
+const APP_CONFIG = window.APP_CONFIG || {
+    branch_name: 'Kediri',
+    branch_label: 'Cabang Kediri',
+    brand_name: 'KLA Computer',
+    full_name: 'KLA Computer Kediri',
+    kode_cabang: 'C14',
+    store_monthly_target: 2050000000,
+};
 const IS_SUPER_ADMIN = CURRENT_USER.role === 'super_admin';
 
 const state = {
@@ -541,8 +549,8 @@ function renderKPI(kpi, filters) {
     const toTxt = state.filters.date_to || filters?.max_date;
     state.mainPeriodSubtitle =
         fromTxt && toTxt
-            ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · Cabang Kediri`
-            : 'Laporan Penjualan KLA Computer Kediri';
+            ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · ${APP_CONFIG.branch_label}`
+            : `Laporan Penjualan ${APP_CONFIG.full_name}`;
     const mainViewEl = document.getElementById('viewMainDashboard');
     if (!mainViewEl || !mainViewEl.classList.contains('hidden')) {
         document.getElementById('activePeriodLabel').textContent = state.mainPeriodSubtitle;
@@ -550,12 +558,13 @@ function renderKPI(kpi, filters) {
 }
 
 function renderOnTrackAchievementCard(totalOmzet) {
-    const STORE_TARGET = 2050000000;
+    const STORE_TARGET = Number(APP_CONFIG.store_monthly_target) || 2050000000;
     const now = new Date();
     const monthName = MONTH_NAMES_ID[now.getMonth() + 1] || '';
     const yearNum = now.getFullYear();
 
     const titleEl = document.getElementById('onTrackTitle');
+    const subtitleEl = document.getElementById('onTrackSubtitle');
     const currentEl = document.getElementById('onTrackCurrentOmzet');
     const targetEl = document.getElementById('onTrackTargetOmzet');
     const gapLabelEl = document.getElementById('onTrackGapLabel');
@@ -575,6 +584,9 @@ function renderOnTrackAchievementCard(totalOmzet) {
 
     if (titleEl) {
         titleEl.textContent = `On Track Achievement ${monthName} ${yearNum}`;
+    }
+    if (subtitleEl) {
+        subtitleEl.textContent = `Pencapaian total omzet menuju target toko ${fmtIDR(STORE_TARGET)}`;
     }
     if (currentEl) currentEl.textContent = fmtIDR(omzet);
     if (targetEl) targetEl.textContent = fmtIDR(STORE_TARGET);
@@ -658,7 +670,7 @@ function setPenjualanLsiView(show) {
         if (plAct) plAct.classList.add('hidden');
         lsiView.classList.remove('hidden');
         if (titleEl) titleEl.textContent = 'Penjualan LSI (Laptop Second Indonesia)';
-        if (subEl) subEl.textContent = 'Input & Rekap Transaksi Penjualan LSI (Laptop Second Indonesia) · Cabang Kediri';
+        if (subEl) subEl.textContent = `Input & Rekap Transaksi Penjualan LSI (Laptop Second Indonesia) · ${APP_CONFIG.branch_label}`;
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (typeof window.loadPenjualanLsiData === 'function') {
             window.loadPenjualanLsiData();

@@ -12,6 +12,7 @@
     }
 
     const API_PENJUALAN = 'api/penjualan.php';
+    const BRANCH_LABEL = (window.APP_CONFIG && window.APP_CONFIG.branch_label) ? window.APP_CONFIG.branch_label : 'Cabang Kediri';
 
     const prState = {
         activeView: false,
@@ -218,7 +219,7 @@
             if (agingAct) agingAct.classList.add('hidden');
             prView.classList.remove('hidden');
             if (titleEl) titleEl.textContent = 'Preview Report Sales';
-            if (subEl) subEl.textContent = 'Pantau preview report harian seluruh sales aktif · Cabang Kediri';
+            if (subEl) subEl.textContent = `Pantau preview report harian seluruh sales aktif · ${BRANCH_LABEL}`;
             window.scrollTo({ top: 0, behavior: 'smooth' });
             loadAllPreviewReports();
         } else {
@@ -262,7 +263,7 @@
 
             const subEl = $('activePeriodLabel');
             if (prState.activeView && subEl && prState.meta.report_date) {
-                subEl.textContent = `Report Harian ${fmtDateFull(prState.meta.report_date)} · ${fmtInt(prState.meta.active_sales_count || 0)} Sales Aktif · Cabang Kediri`;
+                subEl.textContent = `Report Harian ${fmtDateFull(prState.meta.report_date)} · ${fmtInt(prState.meta.active_sales_count || 0)} Sales Aktif · ${BRANCH_LABEL}`;
             }
         } catch (err) {
             if (grid) {

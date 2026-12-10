@@ -63,6 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $csrfToken = getCsrfToken();
 $loggedOutNotice = isset($_GET['logged_out']);
 $midnightExpiredNotice = isset($_GET['expired']);
+$branch = getBranchConfig();
+$fullNameEsc = htmlspecialchars($branch['full_name'], ENT_QUOTES, 'UTF-8');
+$systemTitleEsc = htmlspecialchars($branch['system_title'], ENT_QUOTES, 'UTF-8');
+$logoPathEsc = htmlspecialchars($branch['logo_path'], ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -70,7 +74,7 @@ $midnightExpiredNotice = isset($_GET['expired']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#36095d">
-    <title>Login — Sistem Informasi Store KLA Computer Kediri</title>
+    <title>Login — <?= $systemTitleEsc ?></title>
     <link rel="icon" type="image/png" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
     <link rel="shortcut icon" href="favicon.ico?v=<?= filemtime(__DIR__ . '/favicon.ico') ?>">
     <link rel="apple-touch-icon" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
@@ -280,10 +284,10 @@ $midnightExpiredNotice = isset($_GET['expired']);
 
                 <div class="cosmic-hero-content">
                     <div class="kla-logo-badge">
-                        <img src="assets/img/logo-kla-kediri-crop.png" alt="Logo KLA Computer Kediri">
+                        <img src="<?= $logoPathEsc ?>" alt="Logo <?= $fullNameEsc ?>">
                     </div>
                     <span class="cosmic-welcome-kicker">WELCOME TO</span>
-                    <h1 class="cosmic-welcome-title">Sistem Informasi Store<br>KLA Computer Kediri</h1>
+                    <h1 class="cosmic-welcome-title">Sistem Informasi Store<br><?= $fullNameEsc ?></h1>
                 </div>
             </div>
 

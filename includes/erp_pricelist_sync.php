@@ -453,13 +453,16 @@ function erpSyncPriceList(PDO $pdo, array $opts = []): array
         throw $e;
     }
 
+    $branchLabel = function_exists('getBranchConfig') ? getBranchConfig()['branch_label'] : 'Cabang ' . $cabang;
+
     return [
         'kode_cabang'    => $cabang,
         'total_items'    => count($items),
         'total_kategori' => count($kategoriSet),
         'synced_at'      => $syncedAt,
         'message'        => sprintf(
-            'Price List Cabang Kediri (%s) berhasil disinkronkan dari ERP: %d item dari %d kategori.',
+            'Price List %s (%s) berhasil disinkronkan dari ERP: %d item dari %d kategori.',
+            $branchLabel,
             $cabang,
             count($items),
             count($kategoriSet)

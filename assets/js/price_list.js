@@ -11,6 +11,12 @@
     }
 
     const API_PL = 'api/price_list.php';
+    const APP_CFG = window.APP_CONFIG || {
+        branch_name: 'Kediri',
+        branch_label: 'Cabang Kediri',
+        brand_name: 'KLA Computer',
+        kode_cabang: 'C14',
+    };
 
     const plState = {
         activeView: false,
@@ -133,7 +139,7 @@
     async function loadPriceListData() {
         const tbody = $('plTableBody');
         if (tbody && tbody.children.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">Memuat data Price List Cabang Kediri...</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="8" class="empty-cell">Memuat data Price List ${esc(APP_CFG.branch_label)}...</td></tr>`;
         }
 
         const params = new URLSearchParams({
@@ -163,7 +169,7 @@
             if ($('plKpiLastSync')) $('plKpiLastSync').textContent = fmtDateTime(kpi.synced_at);
             if ($('plKpiLastSyncMeta')) {
                 const by = res.last_sync?.synced_by ? ` · oleh ${res.last_sync.synced_by}` : '';
-                $('plKpiLastSyncMeta').textContent = `Cabang Kediri (${res.kode_cabang || 'C14'})${by}`;
+                $('plKpiLastSyncMeta').textContent = `${APP_CFG.branch_label} (${res.kode_cabang || APP_CFG.kode_cabang})${by}`;
             }
 
             populateFilterSelect($('plFilterKategori'), res.filters?.kategori || [], 'Semua Kategori', plState.filters.kategori);
@@ -175,7 +181,7 @@
 
             if (tbody) {
                 if (rows.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">Belum ada data Price List yang sesuai filter. Klik <strong>Sync dari ERP</strong> untuk menarik data Cabang Kediri.</td></tr>';
+                    tbody.innerHTML = `<tr><td colspan="8" class="empty-cell">Belum ada data Price List yang sesuai filter. Klik <strong>Sync dari ERP</strong> untuk menarik data ${esc(APP_CFG.branch_label)}.</td></tr>`;
                 } else {
                     const perNum = pag.per_page === 'ALL' ? rows.length : Number(pag.per_page || 50);
                     const startNo = ((Number(pag.page || 1) - 1) * perNum) + 1;
@@ -284,7 +290,7 @@
     async function handleSyncPriceListFromErp() {
         if (plState.isSyncing) return;
         setSyncButtonsLoading(true);
-        notify('Sedang menarik Export Price List Cabang Kediri dari ERP KLA...', 'info');
+        notify(`Sedang menarik Export Price List ${APP_CFG.branch_label} dari ERP KLA...`, 'info');
         try {
             const res = await apiFetch(`${API_PL}?action=sync`, { method: 'POST' });
             notify(res.message || 'Price List berhasil disinkronkan dari ERP.', 'success');
@@ -327,7 +333,7 @@
             if (plAct) plAct.classList.remove('hidden');
             plView.classList.remove('hidden');
             if (titleEl) titleEl.textContent = 'Price List';
-            if (subEl) subEl.textContent = 'Price List Cabang Kediri (C14) · Sinkronisasi ERP KLA Computer';
+            if (subEl) subEl.textContent = `Price List ${APP_CFG.branch_label} (${APP_CFG.kode_cabang}) · Sinkronisasi ERP ${APP_CFG.brand_name}`;
             window.scrollTo({ top: 0, behavior: 'smooth' });
             loadPriceListData();
         } else if (plState.activeView) {

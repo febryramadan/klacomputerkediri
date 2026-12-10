@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/config/branch.php';
 
 $currentUser = requireAuthPage();
 $isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
@@ -15,6 +16,17 @@ if (!$isSuperAdmin) {
     exit;
 }
 $roleLabel = 'Super Admin';
+$branch = getBranchConfig();
+$branchNameEsc = htmlspecialchars($branch['branch_name'], ENT_QUOTES, 'UTF-8');
+$branchLabelEsc = htmlspecialchars($branch['branch_label'], ENT_QUOTES, 'UTF-8');
+$brandNameEsc = htmlspecialchars($branch['brand_name'], ENT_QUOTES, 'UTF-8');
+$fullNameEsc = htmlspecialchars($branch['full_name'], ENT_QUOTES, 'UTF-8');
+$systemTitleEsc = htmlspecialchars($branch['system_title'], ENT_QUOTES, 'UTF-8');
+$kodeCabangEsc = htmlspecialchars($branch['kode_cabang'], ENT_QUOTES, 'UTF-8');
+$kodeMpEsc = htmlspecialchars($branch['kode_marketplace'], ENT_QUOTES, 'UTF-8');
+$storeTargetFmtEsc = htmlspecialchars(formatBranchIDR($branch['store_monthly_target']), ENT_QUOTES, 'UTF-8');
+$logoPathEsc = htmlspecialchars($branch['logo_path'], ENT_QUOTES, 'UTF-8');
+$footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -22,7 +34,7 @@ $roleLabel = 'Super Admin';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#36095d">
-    <title>Super Admin — Sistem Informasi Store KLA Computer Kediri</title>
+    <title>Super Admin — <?= $systemTitleEsc ?></title>
     <link rel="icon" type="image/png" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
     <link rel="shortcut icon" href="favicon.ico?v=<?= filemtime(__DIR__ . '/favicon.ico') ?>">
     <link rel="apple-touch-icon" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
@@ -39,11 +51,11 @@ $roleLabel = 'Super Admin';
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
                 <div class="brand-logo brand-logo-img">
-                    <img src="assets/img/logo-kla-kediri-crop.png" alt="Logo KLA Computer Kediri">
+                    <img src="<?= $logoPathEsc ?>" alt="Logo <?= $fullNameEsc ?>">
                 </div>
                 <div class="brand-text">
-                    <span class="brand-name">KLA Computer</span>
-                    <span class="brand-sub">Cabang Kediri</span>
+                    <span class="brand-name"><?= $brandNameEsc ?></span>
+                    <span class="brand-sub"><?= $branchLabelEsc ?></span>
                 </div>
                 <button class="sidebar-close" id="btnCloseSidebar" aria-label="Tutup Menu">&times;</button>
             </div>
@@ -164,8 +176,8 @@ $roleLabel = 'Super Admin';
                     <span class="status-dot"></span>
                     <span id="dbStatusText">Menghubungkan MySQL...</span>
                 </div>
-                <div class="db-meta">Sistem Informasi · <code>KLA Kediri</code></div>
-                <div class="db-meta" id="erpSyncStatusMeta" style="margin-top:3px;">Auto-Sync ERP: <code>C14 · OFF</code></div>
+                <div class="db-meta">Sistem Informasi · <code>KLA <?= $branchNameEsc ?></code></div>
+                <div class="db-meta" id="erpSyncStatusMeta" style="margin-top:3px;">Auto-Sync ERP: <code><?= $kodeCabangEsc ?> · <?= $kodeMpEsc ?></code></div>
             </div>
         </aside>
 
@@ -187,7 +199,7 @@ $roleLabel = 'Super Admin';
                 <div class="topbar-actions">
                     <?php if ($isSuperAdmin): ?>
                     <div class="topbar-action-group" id="topbarMainActions">
-                        <button type="button" class="btn btn-outline btn-erp-sync" id="btnSyncErp" title="Tarik data Offline cabang Kediri (C14) dari ERP KLA sekarang">
+                        <button type="button" class="btn btn-outline btn-erp-sync" id="btnSyncErp" title="Tarik data Offline <?= $branchLabelEsc ?> (<?= $kodeCabangEsc ?>) dari ERP KLA sekarang">
                             <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                             <span id="btnSyncErpText">Sync ERP</span>
                         </button>
@@ -207,7 +219,7 @@ $roleLabel = 'Super Admin';
                         </button>
                     </div>
                     <div class="topbar-action-group hidden" id="topbarPriceListActions">
-                        <button type="button" class="btn btn-primary btn-erp-sync" id="btnTopSyncPriceList" title="Tarik Export Price List Cabang Kediri dari ERP KLA">
+                        <button type="button" class="btn btn-primary btn-erp-sync" id="btnTopSyncPriceList" title="Tarik Export Price List <?= $branchLabelEsc ?> dari ERP KLA">
                             <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                             <span id="btnTopSyncPriceListText">Sync Price List ERP</span>
                         </button>
@@ -320,7 +332,7 @@ $roleLabel = 'Super Admin';
                                     $onTrackDefaultTitle = 'On Track Achievement ' . ($bulanIdNames[(int)date('n')] ?? date('F')) . ' ' . date('Y');
                                     ?>
                                     <h3 class="ontrack-title" id="onTrackTitle"><?= htmlspecialchars($onTrackDefaultTitle, ENT_QUOTES, 'UTF-8') ?></h3>
-                                    <p class="ontrack-subtitle" id="onTrackSubtitle">Pencapaian total omzet menuju target toko Rp 2.050.000.000</p>
+                                    <p class="ontrack-subtitle" id="onTrackSubtitle">Pencapaian total omzet menuju target toko <?= $storeTargetFmtEsc ?></p>
                                 </div>
                             </div>
 
@@ -337,11 +349,11 @@ $roleLabel = 'Super Admin';
                             </div>
                             <div class="ontrack-metric ontrack-metric-center">
                                 <span class="ontrack-metric-label" id="onTrackGapLabel">Sisa Menuju Target</span>
-                                <strong class="ontrack-metric-val ontrack-val-gap" id="onTrackGapValue">Rp 2.050.000.000</strong>
+                                <strong class="ontrack-metric-val ontrack-val-gap" id="onTrackGapValue"><?= $storeTargetFmtEsc ?></strong>
                             </div>
                             <div class="ontrack-metric ontrack-metric-right">
                                 <span class="ontrack-metric-label">Target Toko</span>
-                                <strong class="ontrack-metric-val ontrack-val-target" id="onTrackTargetOmzet">Rp 2.050.000.000</strong>
+                                <strong class="ontrack-metric-val ontrack-val-target" id="onTrackTargetOmzet"><?= $storeTargetFmtEsc ?></strong>
                             </div>
                         </div>
 
@@ -1413,7 +1425,7 @@ $roleLabel = 'Super Admin';
                         <div class="kpi-grid">
                             <article class="kpi-card kpi-primary">
                                 <div class="kpi-head">
-                                    <span class="kpi-label">Total Produk Kediri</span>
+                                    <span class="kpi-label">Total Produk <?= $branchNameEsc ?></span>
                                     <span class="kpi-icon">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                                     </span>
@@ -1452,7 +1464,7 @@ $roleLabel = 'Super Admin';
                                     </span>
                                 </div>
                                 <div class="kpi-value kpi-value-name" id="plKpiLastSync">Belum Sync</div>
-                                <div class="kpi-sub" id="plKpiLastSyncMeta">Cabang Kediri (C14) · Export Price List</div>
+                                <div class="kpi-sub" id="plKpiLastSyncMeta"><?= $branchLabelEsc ?> (<?= $kodeCabangEsc ?>) · Export Price List</div>
                             </article>
                         </div>
                     </section>
@@ -1502,8 +1514,8 @@ $roleLabel = 'Super Admin';
                         <div class="card">
                             <div class="card-header">
                                 <div>
-                                    <h3 class="card-title">Daftar Price List — Cabang Kediri</h3>
-                                    <p class="card-desc">Sumber resmi ERP KLA (Dashboard &rarr; Pricelist Barang &rarr; Cabang Kediri &rarr; Export Price List)</p>
+                                    <h3 class="card-title">Daftar Price List — <?= $branchLabelEsc ?></h3>
+                                    <p class="card-desc">Sumber resmi ERP KLA (Dashboard &rarr; Pricelist Barang &rarr; <?= $branchLabelEsc ?> &rarr; Export Price List)</p>
                                 </div>
                                 <div class="card-header-actions">
                                     <div class="table-controls">
@@ -1538,7 +1550,7 @@ $roleLabel = 'Super Admin';
                                         </tr>
                                     </thead>
                                     <tbody id="plTableBody">
-                                        <tr><td colspan="8" class="empty-cell">Memuat data Price List Cabang Kediri...</td></tr>
+                                        <tr><td colspan="8" class="empty-cell">Memuat data Price List <?= $branchLabelEsc ?>...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -1553,9 +1565,9 @@ $roleLabel = 'Super Admin';
                 <?php endif; ?>
 
                 <footer class="app-footer">
-                    <span>Sistem Informasi Store KLA Computer Kediri</span>
+                    <span><?= $systemTitleEsc ?></span>
                     <span class="app-footer-sep">&middot;</span>
-                    <span>Created by Febry Ramadan</span>
+                    <span><?= $footerCreditEsc ?></span>
                 </footer>
             </main>
         </div>
@@ -2084,6 +2096,7 @@ $roleLabel = 'Super Admin';
     <div class="toast-container" id="toastContainer"></div>
 
     <script>
+        window.APP_CONFIG = <?= json_encode(getBranchPublicConfig(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
         window.CURRENT_USER = <?= json_encode($currentUser, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     </script>
     <script src="assets/js/app.js?v=<?= filemtime(__DIR__ . '/assets/js/app.js') ?>"></script>

@@ -7,9 +7,7 @@
  *  3. Default XAMPP Lokal (127.0.0.1 / root / db_penjualan_kla)
  */
 
-if (is_readable(__DIR__ . '/config.local.php')) {
-    require_once __DIR__ . '/config.local.php';
-}
+require_once __DIR__ . '/branch.php';
 
 $__dbUrl = getenv('MYSQL_URL') ?: (getenv('DATABASE_URL') ?: '');
 $__parsedUrl = ($__dbUrl !== '' && str_starts_with($__dbUrl, 'mysql')) ? parse_url($__dbUrl) : null;
@@ -248,17 +246,21 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    $adminCheck = $pdo->prepare('SELECT id FROM `users` WHERE `username` = ? LIMIT 1');
-    $adminCheck->execute(['febryramadan']);
-    if ($adminCheck->fetchColumn() === false) {
+    $branchCfg = getBranchConfig();
+    $adminUsername = $branchCfg['default_admin_username'];
+    $adminPassword = $branchCfg['default_admin_password'];
+    $adminFullName = $branchCfg['default_admin_name'];
+
+    $adminCount = (int)$pdo->query("SELECT COUNT(*) FROM `users` WHERE `role` = 'super_admin'")->fetchColumn();
+    if ($adminCount === 0) {
         $seedAdmin = $pdo->prepare("
             INSERT INTO `users` (`username`, `password_hash`, `nama_lengkap`, `role`, `nama_sales`, `is_active`)
             VALUES (?, ?, ?, 'super_admin', NULL, 1)
         ");
         $seedAdmin->execute([
-            'febryramadan',
-            password_hash('owner1995*', PASSWORD_DEFAULT),
-            'Febry Ramadan',
+            $adminUsername,
+            password_hash($adminPassword, PASSWORD_DEFAULT),
+            $adminFullName,
         ]);
     }
 
@@ -380,7 +382,7 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    if ($autoSeedIfEmpty) {
+    if ($autoSeedIfEmpty && !empty($branchCfg['auto_seed_demo_csv'])) {
         $count = (int)$pdo->query('SELECT COUNT(*) FROM penjualan')->fetchColumn();
         if ($count === 0) {
             seedDefaultCsvData($pdo);
