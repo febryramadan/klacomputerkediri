@@ -2790,5 +2790,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Initial Load
+    initMidnightAutoLogout();
     loadAllData();
 });
+
+function initMidnightAutoLogout() {
+    let expiresAtMs = Number(CURRENT_USER.session_expires_at || 0) * 1000;
+    if (!expiresAtMs || Number.isNaN(expiresAtMs)) {
+        const nextMidnight = new Date();
+        nextMidnight.setHours(24, 0, 0, 0);
+        expiresAtMs = nextMidnight.getTime();
+    }
+
+    let triggered = false;
+    const checkExpired = () => {
+        if (triggered) return;
+        if (Date.now() >= expiresAtMs) {
+            triggered = true;
+            window.location.href = 'logout.php?expired=1';
+        }
+    };
+
+    const remaining = expiresAtMs - Date.now();
+    if (remaining <= 0) {
+        checkExpired();
+        return;
+    }
+
+    setTimeout(checkExpired, Math.min(remaining + 1000, 86400000));
+    setInterval(checkExpired, 60000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkExpired();
+    });
+    window.addEventListener('focus', checkExpired);
+}

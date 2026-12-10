@@ -129,9 +129,8 @@ try {
                 ]);
             }
 
-            // Perbarui nama di sesi aktif
-            startSecureSession();
-            $_SESSION['auth_user']['nama_lengkap'] = $namaLengkap;
+            // Perbarui nama di sesi aktif & cookie autentikasi persisten
+            refreshAuthUserSession(['nama_lengkap' => $namaLengkap]);
 
             profileJsonResponse([
                 'success' => true,

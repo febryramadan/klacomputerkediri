@@ -4,6 +4,9 @@
 config/config.local.php
 config/.schema_*.ok
 config/.erp_cookie_*.tmp
+config/.erp_pl_cookie_*.tmp
+config/.auth_secret.key
+config/.sessions/
 
 # OS & Editor files
 .DS_Store

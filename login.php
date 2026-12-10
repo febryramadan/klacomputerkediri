@@ -62,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $csrfToken = getCsrfToken();
 $loggedOutNotice = isset($_GET['logged_out']);
+$midnightExpiredNotice = isset($_GET['expired']);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -290,7 +291,11 @@ $loggedOutNotice = isset($_GET['logged_out']);
             <div class="cosmic-form-panel">
                 <h2 class="cosmic-form-heading">USER LOGIN</h2>
 
-                <?php if ($loggedOutNotice && $errorMsg === ''): ?>
+                <?php if ($midnightExpiredNotice && $errorMsg === ''): ?>
+                    <div class="cosmic-alert cosmic-alert-info">
+                        Sesi login telah berakhir otomatis karena sudah melewati jam 12 malam (00:00 WIB). Silakan login kembali.
+                    </div>
+                <?php elseif ($loggedOutNotice && $errorMsg === ''): ?>
                     <div class="cosmic-alert cosmic-alert-info">
                         Anda telah berhasil keluar dari sistem.
                     </div>
