@@ -59,6 +59,8 @@
 
 html {
     scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: clip;
 }
 
 body {
@@ -74,7 +76,15 @@ body {
     color: var(--text-primary);
     font-size: 14px;
     line-height: 1.5;
+    max-width: 100%;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: rgba(107, 33, 168, 0.14);
+}
+
+body.sidebar-open-lock {
+    overflow: hidden;
+    touch-action: none;
 }
 
 .hidden {
@@ -1842,6 +1852,8 @@ body {
 .table-responsive {
     width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
     background: rgba(255, 255, 255, 0.52);
     border: 1px solid rgba(220, 208, 240, 0.65);
     border-radius: var(--radius-md);
@@ -2007,7 +2019,8 @@ th.sort-desc .sort-icon::after {
 }
 
 /* Pagination */
-.pagination-bar {
+.pagination-bar,
+.table-pagination {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -4244,5 +4257,596 @@ th.sort-desc .sort-icon::after {
     .ontrack-spark,
     .ontrack-badge-fire svg {
         animation: none !important;
+    }
+}
+
+/* =========================================================================
+   Comprehensive Mobile & Touch-Friendly Responsive Overrides
+   ========================================================================= */
+@media (max-width: 1024px) {
+    body {
+        background-attachment: scroll;
+    }
+
+    .sidebar {
+        height: 100dvh;
+        max-width: 84vw;
+        overscroll-behavior: contain;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .sidebar-nav {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .nav-item {
+        min-height: 44px;
+        padding: 10px 12px;
+    }
+
+    .sidebar-close {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .kpi-grid-3,
+    .kpi-grid-5 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aging-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .target-period-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .target-period-actions {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Topbar kompak & rapi dalam 1 baris utama */
+    .topbar {
+        padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+        gap: 10px;
+        flex-wrap: nowrap;
+    }
+
+    .topbar-left {
+        min-width: 0;
+        flex: 1;
+        gap: 10px;
+    }
+
+    .topbar-left > div {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .menu-toggle {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+    }
+
+    .page-title {
+        font-size: 16px;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .page-subtitle {
+        font-size: 11px;
+        margin-top: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+        flex-shrink: 0;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .topbar-action-group {
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+
+    .user-greeting-pill {
+        display: none;
+    }
+
+    /* Konten & Kartu */
+    .content {
+        padding: 14px 12px calc(32px + env(safe-area-inset-bottom));
+        gap: 14px;
+    }
+
+    .dashboard-view,
+    .sales-view {
+        gap: 14px;
+    }
+
+    .card,
+    .filter-card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .card-title {
+        font-size: 15px;
+        line-height: 1.3;
+    }
+
+    .card-desc {
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .section-heading {
+        font-size: 16px;
+    }
+
+    .section-banner-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .section-banner-head .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Card Header & Filter Tanggal Kalender Mandiri */
+    .card-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .card-header-actions {
+        width: 100%;
+        justify-content: stretch;
+        gap: 8px;
+    }
+
+    .card-header-actions > .btn,
+    .card-header-actions > a.btn {
+        flex: 1;
+        justify-content: center;
+        min-height: 38px;
+    }
+
+    .card-date-filter {
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        gap: 6px;
+        padding: 8px;
+        align-items: center;
+    }
+
+    .card-date-filter .cdf-icon {
+        display: none;
+    }
+
+    .card-date-filter .cdf-input {
+        width: 100%;
+        min-width: 0;
+        min-height: 36px;
+        font-size: 12.5px;
+        padding: 4px 6px;
+    }
+
+    .card-date-filter .cdf-sep {
+        text-align: center;
+    }
+
+    .card-date-filter .cdf-today {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-height: 34px;
+        justify-content: center;
+    }
+
+    .card-date-filter.is-custom .cdf-today {
+        grid-column: 1 / 3;
+    }
+
+    .card-date-filter .cdf-reset {
+        grid-column: 3 / 4;
+        width: 100%;
+        min-height: 34px;
+        justify-content: center;
+    }
+
+    /* Hero Banner Cards (Today Luxury, Omzet Banner, On Track Achievement) */
+    .today-luxury-card {
+        padding: 16px;
+        border-radius: 15px;
+        gap: 14px;
+    }
+
+    .today-luxury-left,
+    .today-luxury-right {
+        min-width: 0;
+        width: 100%;
+        flex: none;
+    }
+
+    .today-luxury-revenue {
+        font-size: 24px;
+        word-break: break-word;
+    }
+
+    .today-luxury-unit {
+        font-size: 22px;
+    }
+
+    .today-luxury-meta {
+        font-size: 12px;
+    }
+
+    .omzet-banner-card {
+        padding: 16px;
+        border-radius: 15px;
+        gap: 14px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .omzet-banner-left,
+    .omzet-banner-right {
+        min-width: 0;
+        width: 100%;
+        text-align: left;
+    }
+
+    .omzet-banner-value {
+        font-size: 24px;
+        word-break: break-word;
+    }
+
+    .omzet-banner-est {
+        font-size: 20px;
+    }
+
+    .ontrack-card {
+        padding: 15px 14px 14px;
+        border-radius: 15px;
+        gap: 12px;
+    }
+
+    .ontrack-header {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .ontrack-badge-fire {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+    }
+
+    .ontrack-badge-fire svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .ontrack-title {
+        font-size: 14.5px;
+        line-height: 1.3;
+    }
+
+    .ontrack-subtitle {
+        font-size: 11.5px;
+    }
+
+    .ontrack-pct-box {
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 2px;
+    }
+
+    .ontrack-pct-value {
+        font-size: 23px;
+    }
+
+    .ontrack-numbers-row {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .ontrack-metric-val {
+        font-size: 14.5px;
+    }
+
+    .ontrack-bar-stage {
+        padding-top: 14px;
+        padding-right: 10px;
+    }
+
+    .ontrack-bar-track {
+        height: 18px;
+    }
+
+    .ontrack-flame-svg {
+        width: 24px;
+        height: 29px;
+    }
+
+    /* Tabel, Toolbar & Paginasi */
+    .table-responsive {
+        border-radius: 10px;
+    }
+
+    .data-table {
+        font-size: 12.2px;
+    }
+
+    .data-table th {
+        font-size: 11px;
+        padding: 9px 10px;
+    }
+
+    .data-table td {
+        padding: 9px 10px;
+    }
+
+    .table-controls {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .pagination-bar,
+    .table-pagination {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 10px;
+    }
+
+    .pagination-controls {
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .page-btn {
+        min-width: 36px;
+        height: 36px;
+        font-size: 13px;
+    }
+
+    /* Charts */
+    .chart-box {
+        height: 225px;
+    }
+
+    .chart-box-lg {
+        height: 240px;
+    }
+
+    .segmented-control {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .segmented-control button {
+        justify-content: center;
+    }
+
+    /* Modals: Mobile Bottom-Sheet Scrollable */
+    .modal-overlay {
+        padding: 10px;
+        align-items: flex-end;
+    }
+
+    .modal-card,
+    .modal-card-sm,
+    .modal-card-lg {
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        display: flex;
+        flex-direction: column;
+        border-radius: 18px;
+    }
+
+    .modal-card > form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: calc(100dvh - 80px);
+    }
+
+    .modal-header {
+        padding: 14px 16px;
+        flex-shrink: 0;
+    }
+
+    .modal-header h3 {
+        font-size: 15px;
+    }
+
+    .modal-body,
+    .modal-body-scroll {
+        padding: 14px 16px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        flex: 1;
+        min-height: 0;
+        max-height: none;
+    }
+
+    .modal-footer {
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        flex-shrink: 0;
+        gap: 8px;
+    }
+
+    .modal-footer .btn {
+        flex: 1;
+        justify-content: center;
+        min-height: 42px;
+    }
+
+    /* Preview Report Sales & Daily Report */
+    .pr-date-stepper {
+        flex-wrap: wrap;
+    }
+
+    .pr-date-stepper .form-control {
+        min-width: 0;
+    }
+
+    .pr-today-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .pr-controls-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .pr-card-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .report-preview-box {
+        font-size: 12px;
+        max-height: 340px;
+    }
+
+    /* Toast Mobile */
+    .toast-container {
+        left: 12px;
+        right: 12px;
+        bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    .toast {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Topbar tombol ikon sentuh 38x38 agar rapi dan tidak terpotong */
+    .topbar-actions .btn {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        justify-content: center;
+        gap: 0;
+    }
+
+    .topbar-actions .btn svg {
+        margin: 0;
+    }
+
+    /* KPI 1 kolom bersih agar nominal Rupiah panjang tidak pecah */
+    .kpi-grid,
+    .kpi-grid-2,
+    .kpi-grid-3,
+    .kpi-grid-5 {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .kpi-card {
+        padding: 14px 16px;
+        border-radius: 14px;
+    }
+
+    .kpi-value {
+        font-size: 21px;
+        margin-top: 6px;
+    }
+
+    .kpi-sub {
+        font-size: 11.5px;
+    }
+
+    /* Cegah auto-zoom iOS Safari saat input difokuskan */
+    .form-control {
+        font-size: 16px;
+        min-height: 42px;
+    }
+
+    .table-controls .form-control {
+        min-height: 36px;
+        font-size: 14px;
+    }
+
+    .filter-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .filter-footer .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .target-form-actions,
+    .lsi-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .target-form-actions .btn,
+    .lsi-form-actions .btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 42px;
+    }
+
+    .target-period-bar {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .aging-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .btn-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    /* Login Page Mobile */
+    .cosmic-login-body {
+        padding: 14px 12px;
+    }
+
+    .cosmic-login-card {
+        border-radius: 20px;
+    }
+
+    .cosmic-input {
+        font-size: 16px;
     }
 }

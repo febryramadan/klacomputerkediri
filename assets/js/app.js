@@ -2412,6 +2412,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggleSidebar = (open) => {
         sidebar.classList.toggle('open', open);
         backdrop.classList.toggle('show', open);
+        document.body.classList.toggle('sidebar-open-lock', open);
     };
     document.getElementById('btnOpenSidebar').addEventListener('click', () => toggleSidebar(true));
     document.getElementById('btnCloseSidebar').addEventListener('click', () => toggleSidebar(false));
