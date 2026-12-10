@@ -5,4 +5,4 @@ deployment:
     - /bin/cp -f .htaccess favicon.ico health.php index.php login.php logout.php sales.php $DEPLOYPATH
     - /bin/cp -Rf api assets cron data includes $DEPLOYPATH
     - /bin/mkdir -p ${DEPLOYPATH}config
-    - /bin/cp -f config/database.php ${DEPLOYPATH}config/database.php
+    - /bin/cp -f config/database.php config/branch.php config/config.local.example.php ${DEPLOYPATH}config/
