@@ -6,6 +6,7 @@
 const API_DASHBOARD = 'api/penjualan.php';
 const API_PROFILE = 'api/profile.php';
 const API_AGING = 'api/laptop_aging.php';
+const API_PRICELIST = 'api/price_list.php';
 const CURRENT_USER = window.CURRENT_USER || {};
 
 const salesState = {
@@ -1075,31 +1076,193 @@ async function loadSalesLaptopAging() {
     }
 }
 
+const salesPriceListState = {
+    filters: {
+        kategori: 'ALL',
+        brand: 'ALL',
+        search: '',
+    },
+    table: {
+        page: 1,
+        per_page: '50',
+        sort_by: 'urutan',
+        sort_dir: 'ASC',
+    },
+};
+
+function fmtPlDateTime(dtStr) {
+    if (!dtStr) return '-';
+    const d = new Date(String(dtStr).replace(' ', 'T'));
+    if (Number.isNaN(d.getTime())) return String(dtStr);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} · ${hh}:${mm}`;
+}
+
+function renderSalesPlPriceCell(price, strike, extraCls = '') {
+    const num = Math.round(Number(price) || 0);
+    const mainTxt = num > 0 ? fmtIDR(num) : '-';
+    if (strike && Number(strike) > num) {
+        return `
+            <div class="pl-price-cell">
+                <span class="pl-price-strike">${escHtml(fmtIDR(strike))}</span>
+                <span class="pl-price-main is-promo ${extraCls}">${escHtml(mainTxt)}</span>
+            </div>
+        `;
+    }
+    return `<div class="pl-price-cell"><span class="pl-price-main ${extraCls}">${escHtml(mainTxt)}</span></div>`;
+}
+
+async function loadSalesPriceList() {
+    const tbody = document.getElementById('splTableBody');
+    if (!tbody) return;
+
+    const params = new URLSearchParams({
+        action: 'list',
+        kategori: salesPriceListState.filters.kategori,
+        brand: salesPriceListState.filters.brand,
+        search: salesPriceListState.filters.search,
+        sort_by: salesPriceListState.table.sort_by,
+        sort_dir: salesPriceListState.table.sort_dir,
+        page: String(salesPriceListState.table.page),
+        per_page: String(salesPriceListState.table.per_page),
+    });
+
+    try {
+        const res = await fetchJson(`${API_PRICELIST}?${params.toString()}`);
+        const kpi = res.kpi || {};
+        const pag = res.pagination || {};
+        const rows = res.data || [];
+
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('splKpiTotal', `${fmtNum(kpi.total_items || 0)} Item`);
+        setTxt('splKpiStok', `Total stok tersedia: ${fmtNum(kpi.total_stok || 0)} unit`);
+        setTxt('splKpiKategori', `${fmtNum(kpi.total_kategori || 0)} Kategori`);
+        setTxt('splKpiBrand', `${fmtNum(kpi.total_brand || 0)} brand terdaftar`);
+        setTxt('splKpiLastSync', fmtPlDateTime(kpi.synced_at));
+
+        const fillSelect = (id, opts, defLabel, curVal) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.innerHTML = `<option value="ALL">${defLabel}</option>`;
+            (opts || []).forEach((v) => {
+                const o = document.createElement('option');
+                o.value = v;
+                o.textContent = v;
+                el.appendChild(o);
+            });
+            el.value = (opts || []).includes(curVal) ? curVal : 'ALL';
+        };
+        fillSelect('splFilterKategori', res.filters?.kategori || [], 'Semua Kategori', salesPriceListState.filters.kategori);
+        fillSelect('splFilterBrand', res.filters?.brand || [], 'Semua Brand', salesPriceListState.filters.brand);
+
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Belum ada data Price List yang sesuai filter.</td></tr>';
+        } else {
+            const perNum = pag.per_page === 'ALL' ? rows.length : Number(pag.per_page || 50);
+            const startNo = ((Number(pag.page || 1) - 1) * perNum) + 1;
+            tbody.innerHTML = rows.map((r, idx) => {
+                const stokNum = Number(r.stok || 0);
+                const specHtml = r.spesifikasi ? `<div class="pl-item-spec">${escHtml(r.spesifikasi)}</div>` : '';
+                return `
+                    <tr>
+                        <td class="col-no">${startNo + idx}</td>
+                        <td><span class="pl-cat-badge">${escHtml(r.kategori)}</span></td>
+                        <td>${r.brand ? `<span class="pl-brand-badge">${escHtml(r.brand)}</span>` : '-'}</td>
+                        <td>
+                            <div class="pl-item-name">${escHtml(r.nama_barang)}</div>
+                            ${specHtml}
+                        </td>
+                        <td class="text-center"><span class="pl-stok-badge ${stokNum > 0 ? '' : 'is-zero'}">${fmtNum(stokNum)}</span></td>
+                        <td class="text-right">${renderSalesPlPriceCell(r.harga_h1, r.harga_h1_coret)}</td>
+                        <td class="text-right">${renderSalesPlPriceCell(r.harga_h2, r.harga_h2_coret, 'pl-price-h2')}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        const pgInfo = document.getElementById('splPaginationInfo');
+        const pgCtrl = document.getElementById('splPaginationControls');
+        const total = Number(pag.total || 0);
+        const page = Number(pag.page || 1);
+        const totalPages = Math.max(1, Number(pag.total_pages || 1));
+
+        if (pgInfo && pgCtrl) {
+            if (total === 0) {
+                pgInfo.textContent = 'Menampilkan 0 item';
+                pgCtrl.innerHTML = '';
+            } else if (pag.per_page === 'ALL') {
+                pgInfo.textContent = `Menampilkan semua ${fmtNum(total)} item`;
+                pgCtrl.innerHTML = '';
+            } else {
+                const perPage = Number(pag.per_page || 50);
+                const from = ((page - 1) * perPage) + 1;
+                const to = Math.min(total, from + rows.length - 1);
+                pgInfo.textContent = `Menampilkan ${fmtNum(from)}–${fmtNum(to)} dari ${fmtNum(total)} item`;
+                const btns = [];
+                btns.push(`<button type="button" class="page-btn" data-splpage="${page - 1}" ${page <= 1 ? 'disabled' : ''}>&laquo;</button>`);
+                const start = Math.max(1, page - 2);
+                const end = Math.min(totalPages, page + 2);
+                for (let p = start; p <= end; p++) {
+                    btns.push(`<button type="button" class="page-btn ${p === page ? 'active' : ''}" data-splpage="${p}">${p}</button>`);
+                }
+                btns.push(`<button type="button" class="page-btn" data-splpage="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>&raquo;</button>`);
+                pgCtrl.innerHTML = btns.join('');
+                pgCtrl.querySelectorAll('[data-splpage]').forEach((b) => {
+                    b.addEventListener('click', () => {
+                        const target = Number(b.getAttribute('data-splpage'));
+                        if (target >= 1 && target <= totalPages && target !== page) {
+                            salesPriceListState.table.page = target;
+                            loadSalesPriceList();
+                        }
+                    });
+                });
+            }
+        }
+
+        document.querySelectorAll('#splTable th[data-spl-sort]').forEach((th) => {
+            th.classList.remove('sort-asc', 'sort-desc');
+            if (th.getAttribute('data-spl-sort') === salesPriceListState.table.sort_by) {
+                th.classList.add(salesPriceListState.table.sort_dir === 'ASC' ? 'sort-asc' : 'sort-desc');
+            }
+        });
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">Gagal memuat Price List: ${escHtml(err.message)}</td></tr>`;
+        showToast(err.message, 'error');
+    }
+}
+
 function switchSalesView(viewName) {
     const viewPencapaian = document.getElementById('viewPencapaian');
     const viewReport = document.getElementById('viewReport');
     const viewAging = document.getElementById('viewAging');
+    const viewPriceList = document.getElementById('viewSalesPriceList');
     const viewProfil = document.getElementById('viewProfil');
     const navPencapaian = document.getElementById('navPencapaian');
     const navReport = document.getElementById('navReport');
     const navAging = document.getElementById('navAging');
+    const navPriceList = document.getElementById('navSalesPriceList');
     const navProfil = document.getElementById('navProfil');
     const pageTitle = document.getElementById('salesPageTitle');
 
     viewPencapaian.classList.toggle('hidden', viewName !== 'pencapaian');
     viewReport.classList.toggle('hidden', viewName !== 'report');
     viewAging.classList.toggle('hidden', viewName !== 'aging');
+    if (viewPriceList) viewPriceList.classList.toggle('hidden', viewName !== 'pricelist');
     viewProfil.classList.toggle('hidden', viewName !== 'profil');
 
     navPencapaian.classList.toggle('active', viewName === 'pencapaian');
     navReport.classList.toggle('active', viewName === 'report');
     navAging.classList.toggle('active', viewName === 'aging');
+    if (navPriceList) navPriceList.classList.toggle('active', viewName === 'pricelist');
     navProfil.classList.toggle('active', viewName === 'profil');
 
     const titles = {
         pencapaian: 'Pencapaian Sales',
         report: 'Report Harian',
         aging: 'List Laptop Aging',
+        pricelist: 'Price List',
         profil: 'Edit Profil',
     };
     pageTitle.textContent = titles[viewName] || 'Pencapaian Sales';
@@ -1109,6 +1272,9 @@ function switchSalesView(viewName) {
     }
     if (viewName === 'aging') {
         loadSalesLaptopAging();
+    }
+    if (viewName === 'pricelist') {
+        loadSalesPriceList();
     }
 }
 
@@ -1190,9 +1356,72 @@ document.addEventListener('DOMContentLoaded', () => {
         switchSalesView('aging');
         toggleSidebar(false);
     });
+    const navSpl = document.getElementById('navSalesPriceList');
+    if (navSpl) {
+        navSpl.addEventListener('click', () => {
+            switchSalesView('pricelist');
+            toggleSidebar(false);
+        });
+    }
     document.getElementById('navProfil').addEventListener('click', () => {
         switchSalesView('profil');
         toggleSidebar(false);
+    });
+
+    // Price List (Sales Read-Only) Filter & Sort Events
+    const onSplFilter = () => {
+        salesPriceListState.filters.kategori = document.getElementById('splFilterKategori')?.value || 'ALL';
+        salesPriceListState.filters.brand = document.getElementById('splFilterBrand')?.value || 'ALL';
+        salesPriceListState.table.page = 1;
+        loadSalesPriceList();
+    };
+    ['splFilterKategori', 'splFilterBrand'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', onSplFilter);
+    });
+    let splSearchTimer = null;
+    const splSearchEl = document.getElementById('splFilterSearch');
+    if (splSearchEl) {
+        splSearchEl.addEventListener('input', (e) => {
+            clearTimeout(splSearchTimer);
+            splSearchTimer = setTimeout(() => {
+                salesPriceListState.filters.search = e.target.value.trim();
+                salesPriceListState.table.page = 1;
+                loadSalesPriceList();
+            }, 260);
+        });
+    }
+    const splResetBtn = document.getElementById('btnSplResetFilters');
+    if (splResetBtn) {
+        splResetBtn.addEventListener('click', () => {
+            salesPriceListState.filters = { kategori: 'ALL', brand: 'ALL', search: '' };
+            if (document.getElementById('splFilterKategori')) document.getElementById('splFilterKategori').value = 'ALL';
+            if (document.getElementById('splFilterBrand')) document.getElementById('splFilterBrand').value = 'ALL';
+            if (document.getElementById('splFilterSearch')) document.getElementById('splFilterSearch').value = '';
+            salesPriceListState.table.page = 1;
+            loadSalesPriceList();
+        });
+    }
+    const splPerPage = document.getElementById('splPerPage');
+    if (splPerPage) {
+        splPerPage.addEventListener('change', (e) => {
+            salesPriceListState.table.per_page = e.target.value;
+            salesPriceListState.table.page = 1;
+            loadSalesPriceList();
+        });
+    }
+    document.querySelectorAll('#splTable th[data-spl-sort]').forEach((th) => {
+        th.addEventListener('click', () => {
+            const col = th.getAttribute('data-spl-sort');
+            if (salesPriceListState.table.sort_by === col) {
+                salesPriceListState.table.sort_dir = salesPriceListState.table.sort_dir === 'ASC' ? 'DESC' : 'ASC';
+            } else {
+                salesPriceListState.table.sort_by = col;
+                salesPriceListState.table.sort_dir = (col === 'stok' || col.startsWith('harga_')) ? 'DESC' : 'ASC';
+            }
+            salesPriceListState.table.page = 1;
+            loadSalesPriceList();
+        });
     });
 
     // List Laptop Aging (Read-Only) Filter & Sort Events

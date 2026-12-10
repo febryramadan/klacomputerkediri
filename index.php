@@ -95,6 +95,10 @@ $roleLabel = 'Super Admin';
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                             <span>Penjualan LSI</span>
                         </a>
+                        <a href="#price-list" class="nav-item" data-section="price-list" id="navPriceList">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                            <span>Price List</span>
+                        </a>
                         <?php endif; ?>
                         <a href="#section-transactions" class="nav-item" data-section="transactions">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
@@ -200,6 +204,12 @@ $roleLabel = 'Super Admin';
                         <button type="button" class="btn btn-primary" id="btnTopAgingImport">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                             <span>Upload Excel Laptop Aging</span>
+                        </button>
+                    </div>
+                    <div class="topbar-action-group hidden" id="topbarPriceListActions">
+                        <button type="button" class="btn btn-primary btn-erp-sync" id="btnTopSyncPriceList" title="Tarik Export Price List Cabang Kediri dari ERP KLA">
+                            <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            <span id="btnTopSyncPriceListText">Sync Price List ERP</span>
                         </button>
                     </div>
                     <?php endif; ?>
@@ -1395,6 +1405,143 @@ $roleLabel = 'Super Admin';
                         </div>
                     </section>
                 </div><!-- /#viewTargetSales -->
+
+                <!-- VIEW KHUSUS SUPER ADMIN: PRICE LIST CABANG KEDIRI (SYNC DARI ERP) -->
+                <div id="viewPriceList" class="dashboard-view hidden">
+                    <!-- KPI Ringkasan Price List -->
+                    <section class="dashboard-section">
+                        <div class="kpi-grid">
+                            <article class="kpi-card kpi-primary">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Produk Kediri</span>
+                                    <span class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="plKpiTotal">0 Item</div>
+                                <div class="kpi-sub" id="plKpiStok">Total stok tersedia: 0 unit</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Kategori &amp; Brand</span>
+                                    <span class="kpi-icon icon-indigo">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="plKpiKategori">0 Kategori</div>
+                                <div class="kpi-sub" id="plKpiBrand">0 brand terdaftar</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Produk Harga Promo</span>
+                                    <span class="kpi-icon icon-emerald">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="plKpiPromo">0 Item</div>
+                                <div class="kpi-sub">Item dengan harga coret promo ERP</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Sinkronisasi ERP</span>
+                                    <span class="kpi-icon icon-amber">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value kpi-value-name" id="plKpiLastSync">Belum Sync</div>
+                                <div class="kpi-sub" id="plKpiLastSyncMeta">Cabang Kediri (C14) · Export Price List</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Filter Price List -->
+                    <section class="filter-card">
+                        <div class="pl-filter-grid">
+                            <div class="filter-group">
+                                <label for="plFilterKategori">Kategori Barang</label>
+                                <select id="plFilterKategori" class="form-control">
+                                    <option value="ALL">Semua Kategori</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="plFilterBrand">Brand / Merk</label>
+                                <select id="plFilterBrand" class="form-control">
+                                    <option value="ALL">Semua Brand</option>
+                                </select>
+                            </div>
+                            <div class="filter-group filter-search">
+                                <label for="plFilterSearch">Cari Nama Barang / Spesifikasi</label>
+                                <div class="search-input-wrap">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="plFilterSearch" class="form-control" placeholder="Contoh: Ideapad, RTX, SSD, Monitor, Asus...">
+                                </div>
+                            </div>
+                            <div class="pl-filter-actions">
+                                <label class="checkbox-inline-label">
+                                    <input type="checkbox" id="plFilterPromoOnly">
+                                    <span>Hanya Promo</span>
+                                </label>
+                                <button type="button" class="btn btn-ghost btn-sm" id="btnPlResetFilters">Reset Filter</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Tabel Price List Cabang Kediri -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Daftar Price List — Cabang Kediri</h3>
+                                    <p class="card-desc">Sumber resmi ERP KLA (Dashboard &rarr; Pricelist Barang &rarr; Cabang Kediri &rarr; Export Price List)</p>
+                                </div>
+                                <div class="card-header-actions">
+                                    <div class="table-controls">
+                                        <label class="inline-label">
+                                            Tampilkan
+                                            <select id="plPerPage" class="form-control form-control-sm">
+                                                <option value="50" selected>50</option>
+                                                <option value="100">100</option>
+                                                <option value="ALL">Semua</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm btn-erp-sync" id="btnCardSyncPriceList">
+                                        <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        <span id="btnCardSyncPriceListText">Sync dari ERP</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="data-table" id="plTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-no">#</th>
+                                            <th class="sortable" data-pl-sort="kategori">Kategori <span class="sort-icon"></span></th>
+                                            <th class="sortable" data-pl-sort="brand">Brand <span class="sort-icon"></span></th>
+                                            <th class="sortable" data-pl-sort="nama_barang">Nama Barang &amp; Spesifikasi <span class="sort-icon"></span></th>
+                                            <th class="sortable text-center" data-pl-sort="stok">Stok <span class="sort-icon"></span></th>
+                                            <th class="sortable text-right" data-pl-sort="harga_hd">HD <span class="sort-icon"></span></th>
+                                            <th class="sortable text-right" data-pl-sort="harga_h1">H1 <span class="sort-icon"></span></th>
+                                            <th class="sortable text-right" data-pl-sort="harga_h2">H2 <span class="sort-icon"></span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="plTableBody">
+                                        <tr><td colspan="8" class="empty-cell">Memuat data Price List Cabang Kediri...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="pagination-bar">
+                                <div class="pagination-info" id="plPaginationInfo">Menampilkan 0 item</div>
+                                <div class="pagination-controls" id="plPaginationControls"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div><!-- /#viewPriceList -->
                 <?php endif; ?>
 
                 <footer class="app-footer">
@@ -1936,6 +2083,7 @@ $roleLabel = 'Super Admin';
     <script src="assets/js/aging.js?v=<?= filemtime(__DIR__ . '/assets/js/aging.js') ?>"></script>
     <script src="assets/js/preview_reports.js?v=<?= filemtime(__DIR__ . '/assets/js/preview_reports.js') ?>"></script>
     <script src="assets/js/penjualan_lsi.js?v=<?= filemtime(__DIR__ . '/assets/js/penjualan_lsi.js') ?>"></script>
+    <script src="assets/js/price_list.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list.js') ?>"></script>
     <?php endif; ?>
 </body>
 </html>

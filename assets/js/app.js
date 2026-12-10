@@ -632,11 +632,13 @@ function setPenjualanLsiView(show) {
     const agingView = document.getElementById('viewLaptopAging');
     const prView = document.getElementById('viewPreviewReports');
     const targetView = document.getElementById('viewTargetSales');
+    const plView = document.getElementById('viewPriceList');
     const lsiView = document.getElementById('viewPenjualanLsi');
     const titleEl = document.getElementById('mainPageTitle');
     const subEl = document.getElementById('activePeriodLabel');
     const mainAct = document.getElementById('topbarMainActions');
     const agingAct = document.getElementById('topbarAgingActions');
+    const plAct = document.getElementById('topbarPriceListActions');
 
     if (!lsiView) return;
 
@@ -650,8 +652,10 @@ function setPenjualanLsiView(show) {
         if (agingView) agingView.classList.add('hidden');
         if (prView) prView.classList.add('hidden');
         if (targetView) targetView.classList.add('hidden');
+        if (plView) plView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
+        if (plAct) plAct.classList.add('hidden');
         lsiView.classList.remove('hidden');
         if (titleEl) titleEl.textContent = 'Penjualan LSI (Laptop Second Indonesia)';
         if (subEl) subEl.textContent = 'Input & Rekap Transaksi Penjualan LSI (Laptop Second Indonesia) · Cabang Kediri';
@@ -670,11 +674,13 @@ function setTargetSalesView(show) {
     const agingView = document.getElementById('viewLaptopAging');
     const prView = document.getElementById('viewPreviewReports');
     const lsiView = document.getElementById('viewPenjualanLsi');
+    const plView = document.getElementById('viewPriceList');
     const targetView = document.getElementById('viewTargetSales');
     const titleEl = document.getElementById('mainPageTitle');
     const subEl = document.getElementById('activePeriodLabel');
     const mainAct = document.getElementById('topbarMainActions');
     const agingAct = document.getElementById('topbarAgingActions');
+    const plAct = document.getElementById('topbarPriceListActions');
 
     if (!targetView) return;
 
@@ -688,8 +694,10 @@ function setTargetSalesView(show) {
         if (agingView) agingView.classList.add('hidden');
         if (prView) prView.classList.add('hidden');
         if (lsiView) lsiView.classList.add('hidden');
+        if (plView) plView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
+        if (plAct) plAct.classList.add('hidden');
         targetView.classList.remove('hidden');
         if (titleEl) titleEl.textContent = 'Isi Target Sales';
         if (subEl) subEl.textContent = 'Kelola Target Revenue & Komitmen Cross-Selling per Periode Bulan & Tahun';
@@ -2485,7 +2493,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#target-sales');
                 }
-            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales') {
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list') {
                 const wasStandalone = state.lsiActiveView || state.targetActiveView;
                 setPenjualanLsiView(false);
                 setTargetSalesView(false);

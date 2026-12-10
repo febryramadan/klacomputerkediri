@@ -62,6 +62,10 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
                         </button>
+                        <button type="button" class="nav-item nav-btn" data-view="pricelist" id="navSalesPriceList">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                            <span>Price List</span>
+                        </button>
                     </div>
                 </div>
 
@@ -690,6 +694,120 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
                             <div class="pagination-bar">
                                 <div class="pagination-info" id="salesAgingPaginationInfo">Menampilkan 0 unit</div>
                                 <div class="pagination-controls" id="salesAgingPaginationControls"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- VIEW 3B: PRICE LIST CABANG KEDIRI (READ-ONLY SALES) -->
+                <div id="viewSalesPriceList" class="sales-view hidden">
+                    <section class="dashboard-section">
+                        <div class="kpi-grid kpi-grid-3">
+                            <article class="kpi-card kpi-primary">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Produk Kediri</span>
+                                    <span class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="splKpiTotal">0 Item</div>
+                                <div class="kpi-sub" id="splKpiStok">Total stok tersedia: 0 unit</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Kategori &amp; Brand</span>
+                                    <span class="kpi-icon icon-indigo">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="splKpiKategori">0 Kategori</div>
+                                <div class="kpi-sub" id="splKpiBrand">0 brand terdaftar</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Update Terakhir ERP</span>
+                                    <span class="kpi-icon icon-emerald">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value kpi-value-name" id="splKpiLastSync">-</div>
+                                <div class="kpi-sub">Price List Cabang Kediri</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <section class="filter-card">
+                        <div class="pl-filter-grid">
+                            <div class="filter-group">
+                                <label for="splFilterKategori">Kategori Barang</label>
+                                <select id="splFilterKategori" class="form-control">
+                                    <option value="ALL">Semua Kategori</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="splFilterBrand">Brand / Merk</label>
+                                <select id="splFilterBrand" class="form-control">
+                                    <option value="ALL">Semua Brand</option>
+                                </select>
+                            </div>
+                            <div class="filter-group filter-search">
+                                <label for="splFilterSearch">Cari Nama Barang / Spesifikasi</label>
+                                <div class="search-input-wrap">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="splFilterSearch" class="form-control" placeholder="Cari laptop, monitor, aksesoris...">
+                                </div>
+                            </div>
+                            <div class="pl-filter-actions">
+                                <button type="button" class="btn btn-ghost btn-sm" id="btnSplResetFilters">Reset Filter</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Daftar Price List — Cabang Kediri</h3>
+                                    <p class="card-desc">Referensi harga H1 &amp; H2 beserta spesifikasi dan stok Cabang Kediri</p>
+                                </div>
+                                <div class="card-header-actions">
+                                    <div class="table-controls">
+                                        <label class="inline-label">
+                                            Tampilkan
+                                            <select id="splPerPage" class="form-control form-control-sm">
+                                                <option value="50" selected>50</option>
+                                                <option value="100">100</option>
+                                                <option value="ALL">Semua</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="data-table" id="splTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-no">#</th>
+                                            <th class="sortable" data-spl-sort="kategori">Kategori <span class="sort-icon"></span></th>
+                                            <th class="sortable" data-spl-sort="brand">Brand <span class="sort-icon"></span></th>
+                                            <th class="sortable" data-spl-sort="nama_barang">Nama Barang &amp; Spesifikasi <span class="sort-icon"></span></th>
+                                            <th class="sortable text-center" data-spl-sort="stok">Stok <span class="sort-icon"></span></th>
+                                            <th class="sortable text-right" data-spl-sort="harga_h1">H1 <span class="sort-icon"></span></th>
+                                            <th class="sortable text-right" data-spl-sort="harga_h2">H2 <span class="sort-icon"></span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="splTableBody">
+                                        <tr><td colspan="7" class="empty-cell">Memuat data Price List Cabang Kediri...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="pagination-bar">
+                                <div class="pagination-info" id="splPaginationInfo">Menampilkan 0 item</div>
+                                <div class="pagination-controls" id="splPaginationControls"></div>
                             </div>
                         </div>
                     </section>

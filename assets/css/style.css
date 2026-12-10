@@ -4850,3 +4850,129 @@ th.sort-desc .sort-icon::after {
         font-size: 16px;
     }
 }
+
+/* =========================================================================
+   Price List Cabang Kediri Styles
+   ========================================================================= */
+.pl-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(170px, 1fr) minmax(150px, 0.9fr) minmax(220px, 1.8fr) auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.pl-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pl-cat-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(107, 33, 168, 0.10);
+    color: var(--primary);
+    border: 1px solid rgba(107, 33, 168, 0.22);
+    white-space: nowrap;
+}
+
+.pl-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(79, 70, 229, 0.09);
+    color: #3730a3;
+    border: 1px solid rgba(79, 70, 229, 0.18);
+    white-space: nowrap;
+}
+
+.pl-item-name {
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.35;
+}
+
+.pl-item-spec {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.4;
+    max-width: 540px;
+}
+
+.pl-stok-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: rgba(16, 185, 129, 0.14);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.pl-stok-badge.is-zero {
+    background: rgba(100, 116, 139, 0.12);
+    color: #64748b;
+    border-color: rgba(100, 116, 139, 0.22);
+}
+
+.pl-price-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    white-space: nowrap;
+}
+
+.pl-price-strike {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    text-decoration: line-through;
+    font-weight: 500;
+}
+
+.pl-price-main {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.pl-price-main.is-promo {
+    color: #dc2626;
+}
+
+.pl-price-h2 {
+    color: var(--primary);
+}
+
+@media (max-width: 1024px) {
+    .pl-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pl-filter-actions {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 640px) {
+    .pl-filter-grid {
+        grid-template-columns: 1fr;
+    }
+    .pl-item-spec {
+        max-width: 260px;
+    }
+}

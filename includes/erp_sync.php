@@ -48,17 +48,21 @@ function erpCurlRequest(string $url, string $cookieFile, ?array $postFields = nu
     }
 
     $ch = curl_init($url);
-    curl_setopt_array($ch, [
+    $curlOpts = [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS      => 5,
         CURLOPT_COOKIEJAR      => $cookieFile,
         CURLOPT_COOKIEFILE     => $cookieFile,
         CURLOPT_CONNECTTIMEOUT => 15,
-        CURLOPT_TIMEOUT        => 45,
+        CURLOPT_TIMEOUT        => 75,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; KLA-Kediri-AutoSync/1.0)',
-    ]);
+    ];
+    if (!ini_get('curl.cainfo') && is_readable('C:\\xampp\\apache\\bin\\curl-ca-bundle.crt')) {
+        $curlOpts[CURLOPT_CAINFO] = 'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt';
+    }
+    curl_setopt_array($ch, $curlOpts);
 
     if ($postFields !== null) {
         curl_setopt($ch, CURLOPT_POST, true);

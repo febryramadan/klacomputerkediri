@@ -92,7 +92,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v5_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v6_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -337,6 +337,46 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           KEY `idx_lsi_tanggal` (`tanggal_transaksi`),
           KEY `idx_lsi_sales` (`nama_sales`),
           KEY `idx_lsi_tier` (`tier_harga`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Tabel Price List Cabang Kediri (disinkronkan dari ERP Export Price List)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `price_list` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `kode_cabang` VARCHAR(20) NOT NULL DEFAULT 'C14',
+          `urutan` INT UNSIGNED NOT NULL DEFAULT 0,
+          `kategori` VARCHAR(120) NOT NULL,
+          `brand` VARCHAR(100) DEFAULT NULL,
+          `nama_barang` VARCHAR(255) NOT NULL,
+          `jenis` VARCHAR(60) DEFAULT NULL,
+          `spesifikasi` TEXT DEFAULT NULL,
+          `stok` INT NOT NULL DEFAULT 0,
+          `harga_hd` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `harga_h1` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `harga_h2` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `harga_hd_coret` DECIMAL(15,2) DEFAULT NULL,
+          `harga_h1_coret` DECIMAL(15,2) DEFAULT NULL,
+          `harga_h2_coret` DECIMAL(15,2) DEFAULT NULL,
+          `synced_at` DATETIME NOT NULL,
+          PRIMARY KEY (`id`),
+          KEY `idx_pl_cabang` (`kode_cabang`),
+          KEY `idx_pl_kategori` (`kategori`),
+          KEY `idx_pl_brand` (`brand`),
+          KEY `idx_pl_urutan` (`urutan`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Riwayat sinkronisasi Price List dari ERP
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `price_list_sync_logs` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `kode_cabang` VARCHAR(20) NOT NULL DEFAULT 'C14',
+          `total_items` INT UNSIGNED NOT NULL DEFAULT 0,
+          `total_kategori` INT UNSIGNED NOT NULL DEFAULT 0,
+          `synced_by` VARCHAR(100) DEFAULT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 

@@ -194,10 +194,12 @@
         const prView = $('viewPreviewReports');
         const lsiView = $('viewPenjualanLsi');
         const targetView = $('viewTargetSales');
+        const plView = $('viewPriceList');
         const titleEl = $('mainPageTitle');
         const subEl = $('activePeriodLabel');
         const mainAct = $('topbarMainActions');
         const agingAct = $('topbarAgingActions');
+        const plAct = $('topbarPriceListActions');
 
         if (!prView) return;
 
@@ -210,6 +212,8 @@
             if (agingView) agingView.classList.add('hidden');
             if (lsiView) lsiView.classList.add('hidden');
             if (targetView) targetView.classList.add('hidden');
+            if (plView) plView.classList.add('hidden');
+            if (plAct) plAct.classList.add('hidden');
             if (mainAct) mainAct.classList.add('hidden');
             if (agingAct) agingAct.classList.add('hidden');
             prView.classList.remove('hidden');
@@ -453,7 +457,7 @@
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#preview-report-sales');
                     }
-                } else if (sec !== 'laptop-aging' && sec !== 'penjualan-lsi' && sec !== 'target-sales') {
+                } else if (sec !== 'laptop-aging' && sec !== 'penjualan-lsi' && sec !== 'target-sales' && sec !== 'price-list') {
                     const wasPr = prState.activeView;
                     setPreviewReportsView(false);
                     if (wasPr) {
