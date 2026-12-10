@@ -20,3 +20,5 @@ desktop.ini
 *.bak
 *.tmp
 *.swp
+*.zip
+dashboard_sales_*.sql

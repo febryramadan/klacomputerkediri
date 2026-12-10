@@ -1,0 +1,11 @@
+---
+# TEMPLATE DEPLOYMENT CPANEL UNTUK CABANG BARU
+# Salin file ini ke root proyek cabang baru sebagai `.cpanel.yml`
+# lalu ganti `/home/USER_CPANEL_CABANG/public_html/` dengan path public_html hosting cabang baru.
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/USER_CPANEL_CABANG/public_html/
+    - /bin/cp -f .htaccess favicon.ico health.php index.php login.php logout.php sales.php $DEPLOYPATH
+    - /bin/cp -Rf api assets cron data includes $DEPLOYPATH
+    - /bin/mkdir -p ${DEPLOYPATH}config
+    - /bin/cp -f config/database.php config/branch.php ${DEPLOYPATH}config/

@@ -2,10 +2,11 @@
 /**
  * TEMPLATE KONFIGURASI CABANG BARU — KLA Computer
  *
- * Cara pakai untuk cabang lain:
- *   1. Salin file ini menjadi: config/config.local.php
- *      (config/config.local.php otomatis diabaikan oleh .gitignore sehingga kredensial tetap aman)
- *   2. Isi pengaturan Database, Identitas Cabang, Target Toko, Kredensial ERP, dan Admin Awal di bawah.
+ * Cara pakai untuk cabang baru:
+ *   1. Salin file ini ke folder `config/` dan ubah namanya menjadi:
+ *        config/config.local.php
+ *      (File `config/config.local.php` diabaikan .gitignore agar password tidak ikut ter-upload ke Git)
+ *   2. Isi pengaturan Identitas Cabang, Target Toko, Database, ERP, dan Admin Awal di bawah.
  *
  * Daftar Kode Cabang ERP KLA (https://erp.kla.co.id/):
  *   C2  = Semarang          | C15 = Ngaliyan
@@ -27,12 +28,12 @@ define('BRANCH_SHORT_LABEL', 'Cabang Solo');            // Label singkat di side
 define('APP_BRAND_NAME', 'KLA Computer');               // Nama brand utama
 define('APP_FULL_NAME', 'KLA Computer Solo');           // Nama lengkap cabang
 define('APP_SYSTEM_TITLE', 'Sistem Informasi Store KLA Computer Solo');
-define('STORE_MONTHLY_TARGET', 1500000000);             // Target omzet bulanan toko (contoh: 1.500.000.000)
+define('STORE_MONTHLY_TARGET', 1500000000);             // Target omzet bulanan toko (kartu On Track Achievement)
 
 // Opsional: ganti logo jika cabang punya file logo sendiri di folder assets/img/
 // define('BRANCH_LOGO_PATH', 'assets/img/logo-kla-solo.png');
 
-// Nonaktifkan seed data CSV demo Kediri pada cabang baru (disarankan false)
+// Nonaktifkan seed data CSV demo Kediri pada cabang baru (wajib false untuk cabang lain)
 define('AUTO_SEED_DEMO_CSV', false);
 
 // =========================================================================
@@ -60,5 +61,5 @@ define('DEFAULT_ADMIN_USERNAME', 'adminsolo');
 define('DEFAULT_ADMIN_PASSWORD', 'GantiPasswordKuat123!');
 define('DEFAULT_ADMIN_NAME', 'Kepala Toko Solo');
 
-// Buat string acak unik minimal 32 karakter (jangan sama antar cabang!)
+// Buat string acak unik minimal 32 karakter (JANGAN samakan antar cabang!)
 define('AUTH_SECRET', 'GANTI_DENGAN_STRING_ACAK_UNIK_MINIMAL_32_KARAKTER_PER_CABANG');

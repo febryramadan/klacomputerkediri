@@ -3,7 +3,7 @@
  * Konfigurasi Terpusat Identitas Cabang — Sistem Informasi Store KLA Computer
  *
  * Untuk menyiapkan website bagi cabang baru, cukup salin:
- *   config/config.local.example.php  -->  config/config.local.php
+ *   cabang-baru/config.local.example.php  -->  config/config.local.php
  * lalu ubah konstanta cabang (atau set melalui Environment Variables di hosting/Render/Railway).
  *
  * Jika tidak diatur di config.local.php / Environment Variables, nilai bawaan

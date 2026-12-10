@@ -3,7 +3,7 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # Blokir akses langsung ke folder sensitif & file konfigurasi
-    RewriteRule ^(\.git|config|includes|database|data|cron)(/|$) - [F,L]
-    RewriteRule ^(Dockerfile|render\.yaml|\.gitignore|\.env) - [F,L]
+    # Blokir akses langsung ke folder sensitif, file konfigurasi, & template cabang baru
+    RewriteRule ^(\.git|config|includes|database|data|cron|cabang-baru)(/|$) - [F,L]
+    RewriteRule ^(Dockerfile|render\.yaml|\.gitignore|\.env|\.cpanel\.yml|README\.md) - [F,L]
 </IfModule>
