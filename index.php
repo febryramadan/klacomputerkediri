@@ -1472,6 +1472,14 @@ $roleLabel = 'Super Admin';
                                     <option value="ALL">Semua Brand</option>
                                 </select>
                             </div>
+                            <div class="filter-group">
+                                <label for="plFilterLaptopAging">Laptop</label>
+                                <select id="plFilterLaptopAging" class="form-control">
+                                    <option value="all">Semua Produk</option>
+                                    <option value="aging">Aging</option>
+                                    <option value="non_aging">Non-Aging</option>
+                                </select>
+                            </div>
                             <div class="filter-group filter-search">
                                 <label for="plFilterSearch">Cari Nama Barang / Spesifikasi</label>
                                 <div class="search-input-wrap">

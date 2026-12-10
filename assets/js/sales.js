@@ -1080,6 +1080,7 @@ const salesPriceListState = {
     filters: {
         kategori: 'ALL',
         brand: 'ALL',
+        laptop_aging: 'all',
         search: '',
     },
     table: {
@@ -1122,6 +1123,7 @@ async function loadSalesPriceList() {
         action: 'list',
         kategori: salesPriceListState.filters.kategori,
         brand: salesPriceListState.filters.brand,
+        laptop_aging: salesPriceListState.filters.laptop_aging,
         search: salesPriceListState.filters.search,
         sort_by: salesPriceListState.table.sort_by,
         sort_dir: salesPriceListState.table.sort_dir,
@@ -1165,13 +1167,21 @@ async function loadSalesPriceList() {
             tbody.innerHTML = rows.map((r, idx) => {
                 const stokNum = Number(r.stok || 0);
                 const specHtml = r.spesifikasi ? `<div class="pl-item-spec">${escHtml(r.spesifikasi)}</div>` : '';
+                const agingDaysTxt = Number(r.aging_max_days || 0) > 0 ? ` · ${fmtNum(r.aging_max_days)} hr` : '';
+                const agingTitle = r.is_aging
+                    ? `Status Aging · ${fmtNum(r.aging_qty || 1)} unit${r.aging_periode ? ` (${r.aging_periode})` : ''}`
+                    : '';
+                const agingMark = r.is_aging
+                    ? ` <span class="pl-aging-badge" title="${escHtml(agingTitle)}"><span class="pl-aging-badge-dot"></span>AGING${escHtml(agingDaysTxt)}</span>`
+                    : '';
+                const rowCls = r.is_aging ? ' class="pl-row-aging"' : '';
                 return `
-                    <tr>
+                    <tr${rowCls}>
                         <td class="col-no">${startNo + idx}</td>
                         <td><span class="pl-cat-badge">${escHtml(r.kategori)}</span></td>
                         <td>${r.brand ? `<span class="pl-brand-badge">${escHtml(r.brand)}</span>` : '-'}</td>
                         <td>
-                            <div class="pl-item-name">${escHtml(r.nama_barang)}</div>
+                            <div class="pl-item-name">${escHtml(r.nama_barang)}${agingMark}</div>
                             ${specHtml}
                         </td>
                         <td class="text-center"><span class="pl-stok-badge ${stokNum > 0 ? '' : 'is-zero'}">${fmtNum(stokNum)}</span></td>
@@ -1372,10 +1382,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const onSplFilter = () => {
         salesPriceListState.filters.kategori = document.getElementById('splFilterKategori')?.value || 'ALL';
         salesPriceListState.filters.brand = document.getElementById('splFilterBrand')?.value || 'ALL';
+        salesPriceListState.filters.laptop_aging = document.getElementById('splFilterLaptopAging')?.value || 'all';
         salesPriceListState.table.page = 1;
         loadSalesPriceList();
     };
-    ['splFilterKategori', 'splFilterBrand'].forEach((id) => {
+    ['splFilterKategori', 'splFilterBrand', 'splFilterLaptopAging'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', onSplFilter);
     });
@@ -1394,9 +1405,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const splResetBtn = document.getElementById('btnSplResetFilters');
     if (splResetBtn) {
         splResetBtn.addEventListener('click', () => {
-            salesPriceListState.filters = { kategori: 'ALL', brand: 'ALL', search: '' };
+            salesPriceListState.filters = { kategori: 'ALL', brand: 'ALL', laptop_aging: 'all', search: '' };
             if (document.getElementById('splFilterKategori')) document.getElementById('splFilterKategori').value = 'ALL';
             if (document.getElementById('splFilterBrand')) document.getElementById('splFilterBrand').value = 'ALL';
+            if (document.getElementById('splFilterLaptopAging')) document.getElementById('splFilterLaptopAging').value = 'all';
             if (document.getElementById('splFilterSearch')) document.getElementById('splFilterSearch').value = '';
             salesPriceListState.table.page = 1;
             loadSalesPriceList();

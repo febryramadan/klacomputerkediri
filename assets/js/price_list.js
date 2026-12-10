@@ -19,6 +19,7 @@
         filters: {
             kategori: 'ALL',
             brand: 'ALL',
+            laptop_aging: 'all',
             search: '',
             promo_only: false,
         },
@@ -139,6 +140,7 @@
             action: 'list',
             kategori: plState.filters.kategori,
             brand: plState.filters.brand,
+            laptop_aging: plState.filters.laptop_aging,
             search: plState.filters.search,
             promo_only: plState.filters.promo_only ? '1' : '0',
             sort_by: plState.table.sort_by,
@@ -187,13 +189,21 @@
                         const jenisTag = r.jenis
                             ? ` <span class="badge-mini">${esc(r.jenis)}</span>`
                             : '';
+                        const agingDaysTxt = Number(r.aging_max_days || 0) > 0 ? ` · ${fmtNum(r.aging_max_days)} hr` : '';
+                        const agingTitle = r.is_aging
+                            ? `Status Aging · ${fmtNum(r.aging_qty || 1)} unit${r.aging_periode ? ` (${r.aging_periode})` : ''}`
+                            : '';
+                        const agingMark = r.is_aging
+                            ? ` <span class="pl-aging-badge" title="${esc(agingTitle)}"><span class="pl-aging-badge-dot"></span>AGING${esc(agingDaysTxt)}</span>`
+                            : '';
+                        const rowCls = r.is_aging ? ' class="pl-row-aging"' : '';
                         return `
-                            <tr>
+                            <tr${rowCls}>
                                 <td class="col-no">${startNo + idx}</td>
                                 <td><span class="pl-cat-badge">${esc(r.kategori)}</span></td>
                                 <td>${r.brand ? `<span class="pl-brand-badge">${esc(r.brand)}</span>` : '-'}</td>
                                 <td>
-                                    <div class="pl-item-name">${esc(r.nama_barang)}${jenisTag}</div>
+                                    <div class="pl-item-name">${esc(r.nama_barang)}${jenisTag}${agingMark}</div>
                                     ${specHtml}
                                 </td>
                                 <td class="text-center"><span class="pl-stok-badge ${stokCls}">${fmtNum(stokNum)}</span></td>
@@ -370,12 +380,13 @@
         const onFilter = () => {
             plState.filters.kategori = $('plFilterKategori')?.value || 'ALL';
             plState.filters.brand = $('plFilterBrand')?.value || 'ALL';
+            plState.filters.laptop_aging = $('plFilterLaptopAging')?.value || 'all';
             plState.filters.promo_only = Boolean($('plFilterPromoOnly')?.checked);
             plState.table.page = 1;
             loadPriceListData();
         };
 
-        ['plFilterKategori', 'plFilterBrand', 'plFilterPromoOnly'].forEach((id) => {
+        ['plFilterKategori', 'plFilterBrand', 'plFilterLaptopAging', 'plFilterPromoOnly'].forEach((id) => {
             const el = $(id);
             if (el) el.addEventListener('change', onFilter);
         });
@@ -396,9 +407,10 @@
         const btnReset = $('btnPlResetFilters');
         if (btnReset) {
             btnReset.addEventListener('click', () => {
-                plState.filters = { kategori: 'ALL', brand: 'ALL', search: '', promo_only: false };
+                plState.filters = { kategori: 'ALL', brand: 'ALL', laptop_aging: 'all', search: '', promo_only: false };
                 if ($('plFilterKategori')) $('plFilterKategori').value = 'ALL';
                 if ($('plFilterBrand')) $('plFilterBrand').value = 'ALL';
+                if ($('plFilterLaptopAging')) $('plFilterLaptopAging').value = 'all';
                 if ($('plFilterSearch')) $('plFilterSearch').value = '';
                 if ($('plFilterPromoOnly')) $('plFilterPromoOnly').checked = false;
                 plState.table.page = 1;

@@ -24,6 +24,293 @@ function plApiJson(array $payload, int $status = 200): void
     exit;
 }
 
+function plAgingPeriodScore(string $periode): int
+{
+    $months = [
+        'januari' => 1, 'jan' => 1, 'january' => 1,
+        'februari' => 2, 'feb' => 2, 'february' => 2,
+        'maret' => 3, 'mar' => 3, 'march' => 3,
+        'april' => 4, 'apr' => 4,
+        'mei' => 5, 'may' => 5,
+        'juni' => 6, 'jun' => 6, 'june' => 6,
+        'juli' => 7, 'jul' => 7, 'july' => 7,
+        'agustus' => 8, 'agt' => 8, 'aug' => 8, 'august' => 8,
+        'september' => 9, 'sep' => 9,
+        'oktober' => 10, 'okt' => 10, 'oct' => 10, 'october' => 10,
+        'november' => 11, 'nov' => 11,
+        'desember' => 12, 'des' => 12, 'dec' => 12, 'december' => 12,
+    ];
+    $lower = mb_strtolower(trim($periode));
+    $year = 0;
+    $month = 0;
+    if (preg_match('/(20\d{2})/', $lower, $ym)) {
+        $year = (int)$ym[1];
+    }
+    foreach ($months as $name => $num) {
+        if (str_contains($lower, $name)) {
+            $month = $num;
+            break;
+        }
+    }
+    return $year > 0 ? (($year * 100) + $month) : 0;
+}
+
+function plStripColorSuffix(string $name): string
+{
+    $clean = trim($name);
+    if (str_contains($clean, ' - ')) {
+        $stripped = preg_replace('/\s+-\s+[^-]+$/u', '', $clean);
+        if (is_string($stripped) && trim($stripped) !== '') {
+            return trim($stripped);
+        }
+    }
+    return $clean;
+}
+
+function plCompactAlnum(string $str): string
+{
+    $lower = mb_strtolower(trim($str));
+    $out = preg_replace('/[^a-z0-9]+/u', '', $lower);
+    return is_string($out) ? $out : '';
+}
+
+function plStripBrandPrefix(string $name, string $brand): string
+{
+    $clean = trim($name);
+    $b = trim($brand);
+    if ($b !== '' && stripos($clean, $b) === 0) {
+        $rest = trim(substr($clean, strlen($b)));
+        if ($rest !== '') {
+            return $rest;
+        }
+    }
+    return $clean;
+}
+
+/**
+ * Ekstrak kode SKU / model khas (minimal 7 karakter kombinasi huruf & angka) untuk fallback pencocokan laptop aging.
+ */
+function plExtractModelCodes(string $name): array
+{
+    $ignore = [
+        'WINDOWS11', 'WINDOWS10', 'W11HOME', 'W11PRO', 'OHS2021', 'OHS2024',
+        'LPDDR4X', 'LPDDR5X', 'DDR43200', 'DDR54800', 'DDR55600',
+        'SSD256GB', 'SSD512GB', 'SSD128GB', 'SSD1TB', 'NVME512', 'NVME256',
+    ];
+    $tokens = preg_split('/[^A-Za-z0-9]+/', strtoupper($name)) ?: [];
+    $codes = [];
+    foreach ($tokens as $tok) {
+        $len = strlen($tok);
+        if ($len < 7 || $len > 22) {
+            continue;
+        }
+        if (!preg_match('/[A-Z]/', $tok) || !preg_match('/\d/', $tok)) {
+            continue;
+        }
+        if (in_array($tok, $ignore, true)) {
+            continue;
+        }
+        // Abaikan pola kapasitas memori/storage seperti 16GB512GB atau 8GB256GB
+        if (preg_match('/^\d+(GB|TB|MB|HZ|WH|W)$/i', $tok)) {
+            continue;
+        }
+        $codes[$tok] = true;
+    }
+    return array_keys($codes);
+}
+
+/**
+ * Memuat indeks Laptop Aging aktif (belum terjual pada periode terbaru) dari tabel `laptop_aging`.
+ */
+function plLoadActiveAgingIndex(PDO $pdo): array
+{
+    $empty = [
+        'periode'    => null,
+        'exact_map'  => [],
+        'code_map'   => [],
+        'entries'    => [],
+    ];
+
+    try {
+        $rawPeriods = $pdo->query("
+            SELECT periode, MAX(updated_at) AS last_updated
+            FROM laptop_aging
+            GROUP BY periode
+        ")->fetchAll();
+    } catch (Throwable $e) {
+        return $empty;
+    }
+
+    if (empty($rawPeriods)) {
+        return $empty;
+    }
+
+    usort($rawPeriods, static function (array $a, array $b): int {
+        $sa = plAgingPeriodScore((string)$a['periode']);
+        $sb = plAgingPeriodScore((string)$b['periode']);
+        if ($sa !== $sb) {
+            return $sb <=> $sa;
+        }
+        return strcmp((string)$b['last_updated'], (string)$a['last_updated']);
+    });
+
+    $latestPeriode = (string)$rawPeriods[0]['periode'];
+
+    $stmt = $pdo->prepare("
+        SELECT nama_barang, brand, umur_hari, umur_label
+        FROM laptop_aging
+        WHERE periode = :periode
+          AND (sales IS NULL OR TRIM(sales) = '')
+          AND tanggal_terjual IS NULL
+    ");
+    $stmt->execute([':periode' => $latestPeriode]);
+    $rows = $stmt->fetchAll();
+
+    // Kelompokkan per produk unik agar jumlah unit & umur maksimum terakumulasi rapi
+    $grouped = [];
+    foreach ($rows as $r) {
+        $nm = trim((string)($r['nama_barang'] ?? ''));
+        if ($nm === '') {
+            continue;
+        }
+        $br = strtoupper(trim((string)($r['brand'] ?? '')));
+        $days = (int)($r['umur_hari'] ?? 0);
+        $base = plStripColorSuffix($nm);
+        $noBrand = plStripBrandPrefix($base, $br);
+        $key = $br . '|' . plCompactAlnum($noBrand);
+
+        if (!isset($grouped[$key])) {
+            $grouped[$key] = [
+                'nama_barang' => $nm,
+                'brand'       => $br,
+                'qty'         => 0,
+                'max_days'    => 0,
+                'umur_label'  => (string)($r['umur_label'] ?? ''),
+                'keys'        => [],
+                'codes'       => [],
+            ];
+        }
+        $grouped[$key]['qty']++;
+        if ($days >= $grouped[$key]['max_days']) {
+            $grouped[$key]['max_days'] = $days;
+            if (!empty($r['umur_label'])) {
+                $grouped[$key]['umur_label'] = (string)$r['umur_label'];
+            }
+        }
+
+        $variants = array_unique(array_filter([
+            plCompactAlnum($nm),
+            plCompactAlnum($base),
+            plCompactAlnum($noBrand),
+            $br !== '' ? plCompactAlnum($br . ' ' . $noBrand) : '',
+        ]));
+        foreach ($variants as $v) {
+            $grouped[$key]['keys'][$v] = true;
+        }
+        foreach (plExtractModelCodes($base) as $c) {
+            $grouped[$key]['codes'][$c] = true;
+        }
+    }
+
+    $exactMap = [];
+    $codeMap = [];
+    $entries = [];
+    foreach ($grouped as $g) {
+        $info = [
+            'qty'        => $g['qty'],
+            'max_days'   => $g['max_days'],
+            'umur_label' => $g['umur_label'],
+            'periode'    => $latestPeriode,
+            'brand'      => $g['brand'],
+            'base_key'   => plCompactAlnum(plStripBrandPrefix(plStripColorSuffix($g['nama_barang']), $g['brand'])),
+        ];
+        $entries[] = $info;
+        foreach (array_keys($g['keys']) as $k) {
+            if (!isset($exactMap[$k]) || $info['max_days'] > $exactMap[$k]['max_days']) {
+                $exactMap[$k] = $info;
+            }
+        }
+        foreach (array_keys($g['codes']) as $code) {
+            $ck = ($g['brand'] !== '' ? $g['brand'] . '|' : '') . $code;
+            if (!isset($codeMap[$ck]) || $info['max_days'] > $codeMap[$ck]['max_days']) {
+                $codeMap[$ck] = $info;
+            }
+            if (!isset($codeMap[$code]) || $info['max_days'] > $codeMap[$code]['max_days']) {
+                $codeMap[$code] = $info;
+            }
+        }
+    }
+
+    return [
+        'periode'   => $latestPeriode,
+        'exact_map' => $exactMap,
+        'code_map'  => $codeMap,
+        'entries'   => $entries,
+    ];
+}
+
+function plMatchAgingInfo(array $row, array $agingIndex): ?array
+{
+    $katUpper = strtoupper(trim((string)($row['kategori'] ?? '')));
+    if ($katUpper !== 'LAPTOP' && !str_contains($katUpper, 'LAPTOP')) {
+        return null;
+    }
+    if (empty($agingIndex['entries'])) {
+        return null;
+    }
+
+    $nm = trim((string)($row['nama_barang'] ?? ''));
+    $br = strtoupper(trim((string)($row['brand'] ?? '')));
+    $base = plStripColorSuffix($nm);
+    $noBrand = plStripBrandPrefix($base, $br);
+
+    $candidates = array_unique(array_filter([
+        plCompactAlnum($nm),
+        plCompactAlnum($base),
+        plCompactAlnum($noBrand),
+        $br !== '' ? plCompactAlnum($br . ' ' . $noBrand) : '',
+    ]));
+
+    // 1. Cocokkan exact normalized key
+    foreach ($candidates as $cand) {
+        if (isset($agingIndex['exact_map'][$cand])) {
+            return $agingIndex['exact_map'][$cand];
+        }
+    }
+
+    // 2. Cocokkan kode SKU / model khas (dengan brand sama terlebih dahulu)
+    $codes = plExtractModelCodes($base);
+    foreach ($codes as $code) {
+        if ($br !== '' && isset($agingIndex['code_map'][$br . '|' . $code])) {
+            return $agingIndex['code_map'][$br . '|' . $code];
+        }
+    }
+    foreach ($codes as $code) {
+        if (isset($agingIndex['code_map'][$code])) {
+            $m = $agingIndex['code_map'][$code];
+            if ($br === '' || $m['brand'] === '' || $m['brand'] === $br) {
+                return $m;
+            }
+        }
+    }
+
+    // 3. Cocokkan substring nama dasar pada brand yang sama (minimal 12 karakter agar tidak false positive)
+    $plBaseKey = plCompactAlnum($noBrand);
+    if (strlen($plBaseKey) >= 12) {
+        foreach ($agingIndex['entries'] as $entry) {
+            if ($br !== '' && $entry['brand'] !== '' && $entry['brand'] !== $br) {
+                continue;
+            }
+            $agKey = $entry['base_key'];
+            if (strlen($agKey) >= 12 && (str_contains($plBaseKey, $agKey) || str_contains($agKey, $plBaseKey))) {
+                return $entry;
+            }
+        }
+    }
+
+    return null;
+}
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? ($method === 'POST' ? 'sync' : 'list');
 
@@ -78,10 +365,18 @@ try {
         $brand = trim((string)($_GET['brand'] ?? 'ALL'));
         $search = trim((string)($_GET['search'] ?? ''));
         $promoOnly = ($_GET['promo_only'] ?? '0') === '1';
+        $laptopAgingFilter = strtolower(trim((string)($_GET['laptop_aging'] ?? 'all')));
+        if (!in_array($laptopAgingFilter, ['all', 'aging', 'non_aging'], true)) {
+            $laptopAgingFilter = 'all';
+        }
 
         if ($kategori !== '' && $kategori !== 'ALL') {
             $whereParts[] = 'kategori = :kategori';
             $params[':kategori'] = $kategori;
+        }
+        if ($laptopAgingFilter !== 'all') {
+            // Filter Laptop: Aging / Non-Aging fokus pada produk kategori Laptop
+            $whereParts[] = "UPPER(kategori) LIKE '%LAPTOP%'";
         }
         if ($brand !== '' && $brand !== 'ALL') {
             $whereParts[] = 'brand = :brand';
@@ -102,33 +397,6 @@ try {
 
         $whereSql = implode(' AND ', $whereParts);
 
-        // KPI sesuai filter
-        $kpiStmt = $pdo->prepare("
-            SELECT
-                COUNT(*) AS total_items,
-                COALESCE(SUM(stok), 0) AS total_stok,
-                COUNT(DISTINCT kategori) AS total_kategori,
-                COUNT(DISTINCT NULLIF(brand, '')) AS total_brand,
-                SUM(CASE WHEN harga_h2_coret IS NOT NULL OR harga_h1_coret IS NOT NULL OR harga_hd_coret IS NOT NULL THEN 1 ELSE 0 END) AS promo_count,
-                MAX(synced_at) AS synced_at
-            FROM price_list
-            WHERE {$whereSql}
-        ");
-        $kpiStmt->execute($params);
-        $kpiRow = $kpiStmt->fetch() ?: [];
-
-        $totalRows = (int)($kpiRow['total_items'] ?? 0);
-
-        $perPageRaw = strtoupper(trim((string)($_GET['per_page'] ?? '50')));
-        $showAll = ($perPageRaw === 'ALL');
-        $perPage = $showAll ? max(1, $totalRows) : min(200, max(10, (int)$perPageRaw));
-        $page = $showAll ? 1 : max(1, (int)($_GET['page'] ?? 1));
-        $totalPages = $showAll ? 1 : max(1, (int)ceil($totalRows / $perPage));
-        if ($page > $totalPages) {
-            $page = $totalPages;
-        }
-        $offset = ($page - 1) * $perPage;
-
         $allowedSort = ['urutan', 'kategori', 'brand', 'nama_barang', 'stok', 'harga_hd', 'harga_h1', 'harga_h2'];
         $sortBy = in_array($_GET['sort_by'] ?? '', $allowedSort, true) ? $_GET['sort_by'] : 'urutan';
         if (!$isSuperAdmin && $sortBy === 'harga_hd') {
@@ -136,23 +404,41 @@ try {
         }
         $sortDir = strtoupper((string)($_GET['sort_dir'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
 
-        $dataStmt = $pdo->prepare("
+        // Muat indeks Laptop Aging aktif (periode terbaru, status belum terjual)
+        $agingIndex = plLoadActiveAgingIndex($pdo);
+
+        $allStmt = $pdo->prepare("
             SELECT id, urutan, kategori, brand, nama_barang, jenis, spesifikasi, stok,
                    harga_hd, harga_h1, harga_h2, harga_hd_coret, harga_h1_coret, harga_h2_coret, synced_at
             FROM price_list
             WHERE {$whereSql}
             ORDER BY {$sortBy} {$sortDir}, urutan ASC
-            LIMIT :limit OFFSET :offset
         ");
         foreach ($params as $k => $v) {
-            $dataStmt->bindValue($k, $v);
+            $allStmt->bindValue($k, $v);
         }
-        $dataStmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
-        $dataStmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-        $dataStmt->execute();
-        $rows = $dataStmt->fetchAll();
+        $allStmt->execute();
+        $allRows = $allStmt->fetchAll();
 
-        $formattedRows = array_map(static function (array $r) use ($isSuperAdmin): array {
+        $filteredItems = [];
+        $totalStok = 0;
+        $kategoriSet = [];
+        $brandSet = [];
+        $promoCount = 0;
+        $agingCount = 0;
+        $latestSyncedAt = null;
+
+        foreach ($allRows as $r) {
+            $agingInfo = plMatchAgingInfo($r, $agingIndex);
+            $isAging = $agingInfo !== null;
+
+            if ($laptopAgingFilter === 'aging' && !$isAging) {
+                continue;
+            }
+            if ($laptopAgingFilter === 'non_aging' && $isAging) {
+                continue;
+            }
+
             $item = [
                 'id'             => (int)$r['id'],
                 'urutan'         => (int)$r['urutan'],
@@ -166,14 +452,46 @@ try {
                 'harga_h2'       => (float)$r['harga_h2'],
                 'harga_h1_coret' => $r['harga_h1_coret'] !== null ? (float)$r['harga_h1_coret'] : null,
                 'harga_h2_coret' => $r['harga_h2_coret'] !== null ? (float)$r['harga_h2_coret'] : null,
+                'is_aging'       => $isAging,
+                'aging_qty'      => $isAging ? (int)$agingInfo['qty'] : 0,
+                'aging_max_days' => $isAging ? (int)$agingInfo['max_days'] : 0,
+                'aging_periode'  => $isAging ? (string)$agingInfo['periode'] : null,
                 'synced_at'      => $r['synced_at'],
             ];
             if ($isSuperAdmin) {
                 $item['harga_hd'] = (float)$r['harga_hd'];
                 $item['harga_hd_coret'] = $r['harga_hd_coret'] !== null ? (float)$r['harga_hd_coret'] : null;
             }
-            return $item;
-        }, $rows);
+
+            $filteredItems[] = $item;
+            $totalStok += $item['stok'];
+            $kategoriSet[$item['kategori']] = true;
+            if ($item['brand'] !== '') {
+                $brandSet[$item['brand']] = true;
+            }
+            if ($r['harga_h2_coret'] !== null || $r['harga_h1_coret'] !== null || $r['harga_hd_coret'] !== null) {
+                $promoCount++;
+            }
+            if ($isAging) {
+                $agingCount++;
+            }
+            if ($r['synced_at'] && ($latestSyncedAt === null || $r['synced_at'] > $latestSyncedAt)) {
+                $latestSyncedAt = $r['synced_at'];
+            }
+        }
+
+        $totalRows = count($filteredItems);
+
+        $perPageRaw = strtoupper(trim((string)($_GET['per_page'] ?? '50')));
+        $showAll = ($perPageRaw === 'ALL');
+        $perPage = $showAll ? max(1, $totalRows) : min(200, max(10, (int)$perPageRaw));
+        $page = $showAll ? 1 : max(1, (int)($_GET['page'] ?? 1));
+        $totalPages = $showAll ? 1 : max(1, (int)ceil($totalRows / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $offset = ($page - 1) * $perPage;
+        $formattedRows = $showAll ? $filteredItems : array_slice($filteredItems, $offset, $perPage);
 
         // Opsi dropdown kategori & brand dari keseluruhan price_list cabang
         $katStmt = $pdo->prepare("
@@ -209,13 +527,15 @@ try {
             'erp_configured'  => $cfg['configured'],
             'auto_sync_error' => $autoSyncError,
             'last_sync'       => $lastLog,
+            'aging_periode'   => $agingIndex['periode'],
             'kpi'             => [
                 'total_items'    => $totalRows,
-                'total_stok'     => (int)($kpiRow['total_stok'] ?? 0),
-                'total_kategori' => (int)($kpiRow['total_kategori'] ?? 0),
-                'total_brand'    => (int)($kpiRow['total_brand'] ?? 0),
-                'promo_count'    => (int)($kpiRow['promo_count'] ?? 0),
-                'synced_at'      => $kpiRow['synced_at'] ?? ($lastLog['created_at'] ?? null),
+                'total_stok'     => $totalStok,
+                'total_kategori' => count($kategoriSet),
+                'total_brand'    => count($brandSet),
+                'promo_count'    => $promoCount,
+                'aging_count'    => $agingCount,
+                'synced_at'      => $latestSyncedAt ?? ($lastLog['created_at'] ?? null),
             ],
             'filters'         => [
                 'kategori' => $kategoriOptions,
