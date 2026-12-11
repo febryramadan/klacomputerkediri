@@ -621,6 +621,9 @@ try {
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS today_qty_laptop,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBLT -%') THEN qty ELSE 0 END), 0) AS today_qty_tablet,
                     COALESCE(SUM(CASE WHEN {$processorCond} THEN qty ELSE 0 END), 0) AS today_qty_prosesor,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h IN ('HD', '< HD') THEN qty ELSE 0 END), 0) AS today_hd_qty,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h = 'H1' THEN qty ELSE 0 END), 0) AS today_h1_qty,
+                    COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h = 'H2' THEN qty ELSE 0 END), 0) AS today_h2_qty,
                     COALESCE(SUM(qty), 0) AS today_qty_all,
                     COUNT(DISTINCT NULLIF(TRIM(no_faktur), '')) AS today_faktur_count
                 FROM penjualan
@@ -628,12 +631,21 @@ try {
             ");
             $todayStmt->execute($todayParams);
             $todayRow = $todayStmt->fetch() ?: [];
+            $todayHdQty = (int)($todayRow['today_hd_qty'] ?? 0);
+            $todayH1Qty = (int)($todayRow['today_h1_qty'] ?? 0);
+            $todayH2Qty = (int)($todayRow['today_h2_qty'] ?? 0);
+            $todayH2TotalQty = $todayHdQty + $todayH1Qty + $todayH2Qty;
             $kpi['today_date'] = $todayDate;
             $kpi['today_revenue'] = (float)($todayRow['today_revenue'] ?? 0);
             $kpi['today_unit_laptop_tablet'] = (int)($todayRow['today_unit_laptop_tablet'] ?? 0);
             $kpi['today_qty_laptop'] = (int)($todayRow['today_qty_laptop'] ?? 0);
             $kpi['today_qty_tablet'] = (int)($todayRow['today_qty_tablet'] ?? 0);
             $kpi['today_qty_prosesor'] = (int)($todayRow['today_qty_prosesor'] ?? 0);
+            $kpi['today_hd_qty'] = $todayHdQty;
+            $kpi['today_h1_qty'] = $todayH1Qty;
+            $kpi['today_h2_qty'] = $todayH2Qty;
+            $kpi['today_h2_total_qty'] = $todayH2TotalQty;
+            $kpi['today_h2_rate_pct'] = $todayH2TotalQty > 0 ? round(($todayH2Qty / $todayH2TotalQty) * 100, 2) : 0.0;
             $kpi['today_qty_all'] = (int)($todayRow['today_qty_all'] ?? 0);
             $kpi['today_faktur_count'] = (int)($todayRow['today_faktur_count'] ?? 0);
 
@@ -900,10 +912,23 @@ try {
                 jsonResponse([
                     'success'        => true,
                     'kpi'            => [
-                        'total_omzet'          => $kpi['total_omzet'],
-                        'estimasi_akhir_bulan' => $kpi['estimasi_akhir_bulan'],
-                        'hari_berjalan'        => $kpi['hari_berjalan'],
-                        'total_hari_bulan'     => $kpi['total_hari_bulan'],
+                        'total_omzet'              => $kpi['total_omzet'],
+                        'estimasi_akhir_bulan'     => $kpi['estimasi_akhir_bulan'],
+                        'hari_berjalan'            => $kpi['hari_berjalan'],
+                        'total_hari_bulan'         => $kpi['total_hari_bulan'],
+                        'today_date'               => $kpi['today_date'],
+                        'today_revenue'            => $kpi['today_revenue'],
+                        'today_unit_laptop_tablet' => $kpi['today_unit_laptop_tablet'],
+                        'today_qty_laptop'         => $kpi['today_qty_laptop'],
+                        'today_qty_tablet'         => $kpi['today_qty_tablet'],
+                        'today_qty_prosesor'       => $kpi['today_qty_prosesor'],
+                        'today_hd_qty'             => $kpi['today_hd_qty'],
+                        'today_h1_qty'             => $kpi['today_h1_qty'],
+                        'today_h2_qty'             => $kpi['today_h2_qty'],
+                        'today_h2_total_qty'       => $kpi['today_h2_total_qty'],
+                        'today_h2_rate_pct'        => $kpi['today_h2_rate_pct'],
+                        'today_qty_all'            => $kpi['today_qty_all'],
+                        'today_faktur_count'       => $kpi['today_faktur_count'],
                     ],
                     'my_achievement' => [
                         'nama_sales'         => $mySalesName,

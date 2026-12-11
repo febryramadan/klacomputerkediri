@@ -508,10 +508,12 @@ function populateFilterOptions(filters) {
 }
 
 function renderKPI(kpi, filters) {
-    // Kartu Ungu Mewah: Revenue Hari Ini & Total Unit Hari Ini
+    // Kartu Ungu Mewah: Revenue Hari Ini, H2 Rate Hari Ini & Total Unit Hari Ini
     const todayDateEl = document.getElementById('kpiTodayDatePill');
     const todayRevEl = document.getElementById('kpiTodayRevenue');
     const todayRevMetaEl = document.getElementById('kpiTodayRevenueMeta');
+    const todayH2RateEl = document.getElementById('kpiTodayH2Rate');
+    const todayH2DetailEl = document.getElementById('kpiTodayH2Detail');
     const todayUnitEl = document.getElementById('kpiTodayUnit');
     const todayUnitDetailEl = document.getElementById('kpiTodayUnitDetail');
 
@@ -522,6 +524,10 @@ function renderKPI(kpi, filters) {
     if (todayRevEl) todayRevEl.textContent = fmtIDR(kpi.today_revenue || 0);
     if (todayRevMetaEl) {
         todayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi · ${fmtNum(kpi.today_qty_all || 0)} total item`;
+    }
+    if (todayH2RateEl) todayH2RateEl.textContent = fmtPct(kpi.today_h2_rate_pct || 0);
+    if (todayH2DetailEl) {
+        todayH2DetailEl.textContent = `H2: ${fmtNum(kpi.today_h2_qty || 0)} · H1: ${fmtNum(kpi.today_h1_qty || 0)} · HD: ${fmtNum(kpi.today_hd_qty || 0)}`;
     }
     if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
     if (todayUnitDetailEl) {

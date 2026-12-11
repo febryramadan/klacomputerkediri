@@ -175,6 +175,32 @@ async function loadSalesPencapaian() {
                 : `Portal Pencapaian Sales · ${APP_CONFIG.full_name}`;
 
         const kpi = data.kpi || {};
+
+        // Kartu Ungu Mewah: Revenue Hari Ini, H2 Rate Hari Ini & Total Unit Hari Ini
+        const sTodayDateEl = document.getElementById('salesTodayDatePill');
+        const sTodayRevEl = document.getElementById('salesTodayRevenue');
+        const sTodayRevMetaEl = document.getElementById('salesTodayRevenueMeta');
+        const sTodayH2RateEl = document.getElementById('salesTodayH2Rate');
+        const sTodayH2DetailEl = document.getElementById('salesTodayH2Detail');
+        const sTodayUnitEl = document.getElementById('salesTodayUnit');
+        const sTodayUnitDetailEl = document.getElementById('salesTodayUnitDetail');
+
+        if (sTodayDateEl) {
+            sTodayDateEl.textContent = kpi.today_date ? `Hari Ini · ${fmtDateID(kpi.today_date)}` : 'Hari Ini';
+        }
+        if (sTodayRevEl) sTodayRevEl.textContent = fmtIDR(kpi.today_revenue || 0);
+        if (sTodayRevMetaEl) {
+            sTodayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi · ${fmtNum(kpi.today_qty_all || 0)} total item`;
+        }
+        if (sTodayH2RateEl) sTodayH2RateEl.textContent = fmtPct(kpi.today_h2_rate_pct || 0);
+        if (sTodayH2DetailEl) {
+            sTodayH2DetailEl.textContent = `H2: ${fmtNum(kpi.today_h2_qty || 0)} · H1: ${fmtNum(kpi.today_h1_qty || 0)} · HD: ${fmtNum(kpi.today_hd_qty || 0)}`;
+        }
+        if (sTodayUnitEl) sTodayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
+        if (sTodayUnitDetailEl) {
+            sTodayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
+        }
+
         document.getElementById('salesTotalOmzet').textContent = fmtIDR(kpi.total_omzet || 0);
         document.getElementById('salesEstimasiAkhirBulan').textContent = fmtIDR(kpi.estimasi_akhir_bulan || 0);
         document.getElementById('salesEstimasiHari').textContent =

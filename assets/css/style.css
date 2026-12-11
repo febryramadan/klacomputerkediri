@@ -1236,8 +1236,8 @@ body.sidebar-open-lock {
 }
 
 .today-luxury-left {
-    flex: 1.35;
-    min-width: 250px;
+    flex: 1.3;
+    min-width: 220px;
 }
 
 .today-luxury-top {
@@ -1297,9 +1297,50 @@ body.sidebar-open-lock {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(253, 224, 71, 0.34), rgba(255, 255, 255, 0.06));
 }
 
+.today-luxury-mid {
+    flex: 0.9;
+    min-width: 180px;
+    text-align: center;
+}
+
+.today-luxury-h2-head {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.today-h2-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(52, 211, 153, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.36);
+    color: #6ee7b7;
+}
+
+.today-h2-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.today-luxury-h2 {
+    margin-top: 8px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: #6ee7b7;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 16px rgba(18, 4, 42, 0.35);
+}
+
 .today-luxury-right {
     flex: 0.9;
-    min-width: 210px;
+    min-width: 195px;
     text-align: right;
 }
 
@@ -1345,14 +1386,17 @@ body.sidebar-open-lock {
     font-weight: 500;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 980px) {
     .today-luxury-card {
         padding: 20px 20px;
         gap: 16px;
+        flex-direction: column;
+        align-items: stretch;
     }
     .today-luxury-revenue {
         font-size: 27px;
     }
+    .today-luxury-h2,
     .today-luxury-unit {
         font-size: 25px;
     }
@@ -1362,9 +1406,11 @@ body.sidebar-open-lock {
         min-height: 1px;
         background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(253, 224, 71, 0.32), rgba(255, 255, 255, 0.08));
     }
+    .today-luxury-mid,
     .today-luxury-right {
         text-align: left;
     }
+    .today-luxury-h2-head,
     .today-luxury-unit-head {
         justify-content: flex-start;
         flex-direction: row-reverse;
@@ -4483,6 +4529,7 @@ th.sort-desc .sort-icon::after {
     }
 
     .today-luxury-left,
+    .today-luxury-mid,
     .today-luxury-right {
         min-width: 0;
         width: 100%;
@@ -4494,6 +4541,7 @@ th.sort-desc .sort-icon::after {
         word-break: break-word;
     }
 
+    .today-luxury-h2,
     .today-luxury-unit {
         font-size: 22px;
     }
