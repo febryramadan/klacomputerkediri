@@ -11,7 +11,8 @@ Folder `cabang-baru/` berisi **seluruh file khusus yang dibutuhkan untuk mendupl
 | `.cpanel.example.yml` | Template auto-deploy cPanel (salin ke `.cpanel.yml` pada repo cabang baru) |
 | `database_kosong.sql` | Skema tabel MySQL kosong tanpa data Kediri (opsional — tabel juga dibuat otomatis) |
 | `CHECKLIST_SERAH_TERIMA.md` | Checklist apa yang dibagikan dan apa yang **jangan** dibagikan |
-| `PANDUAN_SETUP.md` | Panduan ini |
+| `PANDUAN_SETUP_CABANG_BARU.pdf` | Dokumen PDF panduan setup awal siap cetak / kirim ke cabang lain |
+| `PANDUAN_SETUP.md` | Panduan ini (versi Markdown) |
 
 ---
 

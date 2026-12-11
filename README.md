@@ -22,7 +22,8 @@ Aplikasi web manajemen penjualan, target tim sales, monitoring H2 rate, komitmen
 ## Setup untuk Cabang Baru
 
 Seluruh file khusus untuk menduplikasi website ini ke cabang KLA Computer lain telah dikelompokkan dalam folder **[`cabang-baru/`](cabang-baru/)**:
-- [`cabang-baru/PANDUAN_SETUP.md`](cabang-baru/PANDUAN_SETUP.md) — Panduan lengkap setup cabang baru dalam 5 menit.
+- **[`cabang-baru/PANDUAN_SETUP_CABANG_BARU.pdf`](cabang-baru/PANDUAN_SETUP_CABANG_BARU.pdf)** — Dokumen PDF panduan lengkap setup awal cabang baru (siap dibagikan / cetak).
+- [`cabang-baru/PANDUAN_SETUP.md`](cabang-baru/PANDUAN_SETUP.md) — Panduan versi Markdown (baca langsung di GitHub).
 - [`cabang-baru/config.local.example.php`](cabang-baru/config.local.example.php) — Template `config/config.local.php` (identitas cabang, target toko, database, ERP, admin awal).
 - [`cabang-baru/.cpanel.example.yml`](cabang-baru/.cpanel.example.yml) — Template deployment cPanel.
 - [`cabang-baru/database_kosong.sql`](cabang-baru/database_kosong.sql) — Skema database kosong tanpa data cabang sebelumnya.

@@ -8,6 +8,7 @@ Gunakan checklist ini setiap kali Anda membagikan website ini ke cabang KLA Comp
   - `config.local.example.php`
   - `.cpanel.example.yml`
   - `database_kosong.sql`
+  - `PANDUAN_SETUP_CABANG_BARU.pdf`
   - `PANDUAN_SETUP.md`
 
 ## 2. File yang **JANGAN** Pernah Diberikan
