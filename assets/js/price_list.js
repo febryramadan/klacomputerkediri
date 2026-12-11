@@ -303,6 +303,90 @@
         }
     }
 
+    function buildActivePlFilterSummary() {
+        const parts = [];
+        if (plState.filters.kategori && plState.filters.kategori !== 'ALL') {
+            parts.push(`Kategori: ${plState.filters.kategori}`);
+        }
+        if (plState.filters.brand && plState.filters.brand !== 'ALL') {
+            parts.push(`Brand: ${plState.filters.brand}`);
+        }
+        if (plState.filters.laptop_aging === 'aging') {
+            parts.push('Laptop: Aging');
+        } else if (plState.filters.laptop_aging === 'non_aging') {
+            parts.push('Laptop: Non-Aging');
+        }
+        if (plState.filters.promo_only) {
+            parts.push('Hanya Promo');
+        }
+        if (plState.filters.search) {
+            parts.push(`Cari: "${plState.filters.search}"`);
+        }
+        return parts.length > 0 ? parts.join(' · ') : 'Semua Produk';
+    }
+
+    function openPlPdfModal() {
+        const modal = $('plDownloadPdfModal');
+        if (!modal) return;
+        const sumEl = $('plPdfFilterSummary');
+        if (sumEl) {
+            sumEl.textContent = `Filter aktif yang akan diunduh: ${buildActivePlFilterSummary()}`;
+        }
+        modal.classList.remove('hidden');
+    }
+
+    function closePlPdfModal() {
+        const modal = $('plDownloadPdfModal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    async function handleConfirmDownloadPlPdf() {
+        const tiers = [];
+        if ($('plPdfOptHd')?.checked) tiers.push('hd');
+        if ($('plPdfOptH1')?.checked) tiers.push('h1');
+        if ($('plPdfOptH2')?.checked) tiers.push('h2');
+
+        if (tiers.length === 0) {
+            notify('Pilih minimal satu tier harga (HD, H1, atau H2).', 'error');
+            return;
+        }
+
+        const btn = $('btnConfirmDownloadPlPdf');
+        const btnTxt = $('btnConfirmDownloadPlPdfText');
+        if (btn) btn.disabled = true;
+        if (btnTxt) btnTxt.textContent = 'Menyiapkan PDF...';
+
+        try {
+            const params = new URLSearchParams({
+                action: 'list',
+                kategori: plState.filters.kategori,
+                brand: plState.filters.brand,
+                laptop_aging: plState.filters.laptop_aging,
+                search: plState.filters.search,
+                promo_only: plState.filters.promo_only ? '1' : '0',
+                sort_by: plState.table.sort_by,
+                sort_dir: plState.table.sort_dir,
+                per_page: 'ALL',
+                auto_sync: '0',
+            });
+            const res = await apiFetch(`${API_PL}?${params.toString()}`);
+            const filename = window.generatePriceListPdf({
+                items: res.data || [],
+                tiers,
+                branchConfig: APP_CFG,
+                filterLabel: buildActivePlFilterSummary(),
+                isSuperAdmin: true,
+            });
+            closePlPdfModal();
+            notify(`File PDF berhasil diunduh: ${filename}`, 'success');
+        } catch (err) {
+            notify(err.message, 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (btnTxt) btnTxt.textContent = 'Download .PDF';
+        }
+    }
+
     function setPriceListView(show) {
         const mainView = $('viewMainDashboard');
         const agingView = $('viewLaptopAging');
@@ -382,6 +466,16 @@
             const btn = $(id);
             if (btn) btn.addEventListener('click', handleSyncPriceListFromErp);
         });
+
+        ['btnTopDownloadPlPdf', 'btnCardDownloadPlPdf'].forEach((id) => {
+            const btn = $(id);
+            if (btn) btn.addEventListener('click', openPlPdfModal);
+        });
+
+        const btnConfirmPdf = $('btnConfirmDownloadPlPdf');
+        if (btnConfirmPdf) {
+            btnConfirmPdf.addEventListener('click', handleConfirmDownloadPlPdf);
+        }
 
         const onFilter = () => {
             plState.filters.kategori = $('plFilterKategori')?.value || 'ALL';

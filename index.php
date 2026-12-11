@@ -44,6 +44,8 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
     <div class="app-shell">
@@ -219,6 +221,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </button>
                     </div>
                     <div class="topbar-action-group hidden" id="topbarPriceListActions">
+                        <button type="button" class="btn btn-outline" id="btnTopDownloadPlPdf" title="Download Price List dalam format .PDF">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Download PDF</span>
+                        </button>
                         <button type="button" class="btn btn-primary btn-erp-sync" id="btnTopSyncPriceList" title="Tarik Export Price List <?= $branchLabelEsc ?> dari ERP KLA">
                             <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                             <span id="btnTopSyncPriceListText">Sync Price List ERP</span>
@@ -1528,6 +1534,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                             </select>
                                         </label>
                                     </div>
+                                    <button type="button" class="btn btn-outline btn-sm" id="btnCardDownloadPlPdf" title="Download Price List (.PDF)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        <span>Download PDF</span>
+                                    </button>
                                     <button type="button" class="btn btn-primary btn-sm btn-erp-sync" id="btnCardSyncPriceList">
                                         <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                         <span id="btnCardSyncPriceListText">Sync dari ERP</span>
@@ -2092,6 +2102,54 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     </div>
     <?php endif; ?>
 
+    <!-- Modal: Pilih Tier Harga & Download Price List PDF (Super Admin: HD, H1, H2) -->
+    <div class="modal-overlay hidden" id="plDownloadPdfModal" role="dialog" aria-modal="true" aria-labelledby="plPdfModalTitle">
+        <div class="modal-card modal-card-sm">
+            <div class="modal-header">
+                <div>
+                    <h3 id="plPdfModalTitle">Download Price List (.PDF)</h3>
+                    <p class="modal-subtitle">Pilih tier harga yang ingin ditampilkan di dokumen PDF</p>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="plDownloadPdfModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="pl-pdf-tier-grid">
+                    <label class="pl-pdf-tier-option">
+                        <input type="checkbox" id="plPdfOptHd" value="hd" checked>
+                        <div class="pl-pdf-tier-body">
+                            <strong>Price List HD</strong>
+                            <span>Harga Dasar / Dealer</span>
+                        </div>
+                    </label>
+                    <label class="pl-pdf-tier-option">
+                        <input type="checkbox" id="plPdfOptH1" value="h1" checked>
+                        <div class="pl-pdf-tier-body">
+                            <strong>Price List H1</strong>
+                            <span>Harga Tengah</span>
+                        </div>
+                    </label>
+                    <label class="pl-pdf-tier-option">
+                        <input type="checkbox" id="plPdfOptH2" value="h2" checked>
+                        <div class="pl-pdf-tier-body">
+                            <strong>Price List H2</strong>
+                            <span>Harga Pricetag / Tinggi</span>
+                        </div>
+                    </label>
+                </div>
+                <div class="modal-hint" id="plPdfFilterSummary">
+                    Mengunduh seluruh produk sesuai filter aktif pada menu Price List.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="plDownloadPdfModal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmDownloadPlPdf">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span id="btnConfirmDownloadPlPdfText">Download .PDF</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
@@ -2104,6 +2162,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/aging.js?v=<?= filemtime(__DIR__ . '/assets/js/aging.js') ?>"></script>
     <script src="assets/js/preview_reports.js?v=<?= filemtime(__DIR__ . '/assets/js/preview_reports.js') ?>"></script>
     <script src="assets/js/penjualan_lsi.js?v=<?= filemtime(__DIR__ . '/assets/js/penjualan_lsi.js') ?>"></script>
+    <script src="assets/js/price_list_pdf.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list_pdf.js') ?>"></script>
     <script src="assets/js/price_list.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list.js') ?>"></script>
     <?php endif; ?>
 </body>

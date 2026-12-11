@@ -39,6 +39,8 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
     <div class="app-shell">
@@ -800,6 +802,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                             </select>
                                         </label>
                                     </div>
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnSalesDownloadPlPdf" title="Download Price List (.PDF)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        <span>Download PDF</span>
+                                    </button>
                                 </div>
                             </div>
 
@@ -940,12 +946,54 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
         </div>
     </div>
 
+    <!-- Modal: Pilih Tier Harga & Download Price List PDF (Khusus Sales: H1 & H2 saja) -->
+    <div class="modal-overlay hidden" id="splDownloadPdfModal" role="dialog" aria-modal="true" aria-labelledby="splPdfModalTitle">
+        <div class="modal-card modal-card-sm">
+            <div class="modal-header">
+                <div>
+                    <h3 id="splPdfModalTitle">Download Price List (.PDF)</h3>
+                    <p class="modal-subtitle">Pilih tier harga yang ingin ditampilkan di dokumen PDF</p>
+                </div>
+                <button type="button" class="modal-close" id="btnCloseSplPdfModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="pl-pdf-tier-grid">
+                    <label class="pl-pdf-tier-option">
+                        <input type="checkbox" id="splPdfOptH1" value="h1" checked>
+                        <div class="pl-pdf-tier-body">
+                            <strong>Price List H1</strong>
+                            <span>Harga Tengah</span>
+                        </div>
+                    </label>
+                    <label class="pl-pdf-tier-option">
+                        <input type="checkbox" id="splPdfOptH2" value="h2" checked>
+                        <div class="pl-pdf-tier-body">
+                            <strong>Price List H2</strong>
+                            <span>Harga Pricetag / Tinggi</span>
+                        </div>
+                    </label>
+                </div>
+                <div class="modal-hint" id="splPdfFilterSummary">
+                    Mengunduh seluruh produk sesuai filter aktif pada menu Price List.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="btnCancelSplPdfModal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmSalesDownloadPlPdf">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span id="btnConfirmSalesDownloadPlPdfText">Download .PDF</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="toast-container" id="toastContainer"></div>
 
     <script>
         window.APP_CONFIG = <?= json_encode(getBranchPublicConfig(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
         window.CURRENT_USER = <?= json_encode($currentUser, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     </script>
+    <script src="assets/js/price_list_pdf.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list_pdf.js') ?>"></script>
     <script src="assets/js/sales.js?v=<?= filemtime(__DIR__ . '/assets/js/sales.js') ?>"></script>
 </body>
 </html>
