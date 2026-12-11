@@ -265,6 +265,8 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
         $where[] = "( (sales IS NULL OR TRIM(sales) = '') AND tanggal_terjual IS NULL )";
     } elseif ($status === 'sold') {
         $where[] = "( (sales IS NOT NULL AND TRIM(sales) <> '') OR tanggal_terjual IS NOT NULL )";
+    } elseif ($status === 'priority') {
+        $where[] = 'umur_hari > 150';
     }
     if ($search !== '') {
         $where[] = '(nama_barang LIKE :q1 OR sn LIKE :q2 OR brand LIKE :q3 OR spesifikasi LIKE :q4 OR sales LIKE :q5 OR kategori LIKE :q6)';
@@ -288,7 +290,8 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
             COALESCE(SUM(CASE WHEN (sales IS NULL OR TRIM(sales) = '') AND tanggal_terjual IS NULL THEN harga ELSE 0 END), 0) AS total_nilai_tersedia,
             COALESCE(SUM(harga), 0) AS total_nilai_semua,
             COALESCE(ROUND(AVG(umur_hari)), 0) AS avg_umur_hari,
-            COALESCE(MAX(umur_hari), 0) AS max_umur_hari
+            COALESCE(MAX(umur_hari), 0) AS max_umur_hari,
+            SUM(CASE WHEN umur_hari > 150 THEN 1 ELSE 0 END) AS prioritas_unit
         FROM laptop_aging
         {$whereSql}
     ");
@@ -399,6 +402,7 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
     $dataStmt->execute($params);
     $rows = array_map(static function (array $r): array {
         $isSold = (trim((string)($r['sales'] ?? '')) !== '') || !empty($r['tanggal_terjual']);
+        $umurHari = (int)$r['umur_hari'];
         return [
             'id'              => (int)$r['id'],
             'periode'         => (string)$r['periode'],
@@ -408,8 +412,9 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
             'brand'           => (string)($r['brand'] ?? ''),
             'sn'              => (string)($r['sn'] ?? ''),
             'tanggal_masuk'   => $r['tanggal_masuk'],
-            'umur_hari'       => (int)$r['umur_hari'],
-            'umur_label'      => (string)($r['umur_label'] ?: (((int)$r['umur_hari']) . ' Hari')),
+            'umur_hari'       => $umurHari,
+            'umur_label'      => (string)($r['umur_label'] ?: ($umurHari . ' Hari')),
+            'is_prioritas'    => $umurHari > 150,
             'spesifikasi'     => (string)($r['spesifikasi'] ?? ''),
             'sales'           => (string)($r['sales'] ?? ''),
             'tanggal_terjual' => $r['tanggal_terjual'],
@@ -458,6 +463,7 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
             'total_nilai_semua'    => (float)($sumRow['total_nilai_semua'] ?? 0),
             'avg_umur_hari'        => (int)($sumRow['avg_umur_hari'] ?? 0),
             'max_umur_hari'        => (int)($sumRow['max_umur_hari'] ?? 0),
+            'prioritas_unit'       => (int)($sumRow['prioritas_unit'] ?? 0),
             'brand_breakdown'      => $brandBreakdown,
             'best_sell_out'        => $bestSellOut,
         ],

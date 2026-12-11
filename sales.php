@@ -685,6 +685,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                 <select id="salesAgingFilterStatus" class="form-control">
                                     <option value="ALL">Semua Status</option>
                                     <option value="available">Stok Belum Terjual</option>
+                                    <option value="priority">Aging Prioritas (&gt;150 Hari)</option>
                                     <option value="sold">Stok Sudah Terjual</option>
                                 </select>
                             </div>

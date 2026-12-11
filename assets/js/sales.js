@@ -914,7 +914,7 @@ async function handleCopyReportText() {
 // =========================================================================
 
 function getAgingUmurBadgeClass(days) {
-    if (days >= 150) return 'badge-aging-red';
+    if (days > 150) return 'badge-aging-red';
     if (days >= 120) return 'badge-aging-orange';
     return 'badge-h1';
 }
@@ -1020,8 +1020,10 @@ async function loadSalesLaptopAging() {
             salesAgingState.activePeriode && salesAgingState.activePeriode !== 'ALL'
                 ? `Periode ${salesAgingState.activePeriode}`
                 : 'Semua Periode';
+        const prioritasUnit = sum.prioritas_unit || 0;
+        const prioritasNote = prioritasUnit > 0 ? ` · ${fmtNum(prioritasUnit)} Aging Prioritas (>150 Hari)` : '';
         document.getElementById('salesAgingCountInfo').textContent =
-            `${perLabel} · Total ${fmtNum(pg.total_rows || 0)} unit (hanya lihat & filter)`;
+            `${perLabel} · Total ${fmtNum(pg.total_rows || 0)} unit${prioritasNote} (hanya lihat & filter)`;
 
         const tbody = document.getElementById('salesAgingTableBody');
         if (rows.length === 0) {
@@ -1034,6 +1036,15 @@ async function loadSalesLaptopAging() {
                 .map((r, idx) => {
                     const noDisplay = r.no_urut !== null && r.no_urut !== undefined ? r.no_urut : offset + idx + 1;
                     const umurCls = getAgingUmurBadgeClass(r.umur_hari);
+                    const isPrioritas = Boolean(r.is_prioritas) || Number(r.umur_hari) > 150;
+                    const prioritasBadge = isPrioritas
+                        ? ' <span class="badge-aging-prioritas" title="Umur SN lebih dari 150 hari — Aging Prioritas"><span class="aging-prioritas-dot"></span>Aging Prioritas</span>'
+                        : '';
+                    const rowCls = r.is_sold
+                        ? 'aging-row-sold'
+                        : isPrioritas
+                        ? 'aging-row-prioritas'
+                        : '';
                     const hargaStr = Number(r.harga) > 0 ? fmtIDR(r.harga) : '-';
                     const statusHtml = r.is_sold
                         ? `<span class="badge-h badge-h2">Sudah Terjual</span>
@@ -1041,11 +1052,11 @@ async function loadSalesLaptopAging() {
                         : `<span class="badge-h badge-aging-stock">Belum Terjual</span>`;
 
                     return `
-                        <tr class="${r.is_sold ? 'aging-row-sold' : ''}">
+                        <tr class="${rowCls}">
                             <td><strong>${escHtml(noDisplay)}</strong></td>
                             <td>
                                 <div class="item-title">
-                                    ${escHtml(r.nama_barang)}
+                                    ${escHtml(r.nama_barang)}${prioritasBadge}
                                     ${showPeriodeBadge ? `<span class="badge-bonus">${escHtml(r.periode)}</span>` : ''}
                                 </div>
                                 ${r.spesifikasi ? `<div class="aging-spec-text" title="${escHtml(r.spesifikasi)}">${escHtml(r.spesifikasi)}</div>` : `<div class="item-meta">${escHtml(r.kategori || 'Laptop')}</div>`}

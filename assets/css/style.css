@@ -572,6 +572,42 @@ body.sidebar-open-lock {
     background: rgba(236, 253, 245, 0.56);
 }
 
+.aging-row-prioritas td {
+    background: rgba(254, 242, 242, 0.62);
+}
+
+.aging-row-prioritas td:first-child {
+    box-shadow: inset 3px 0 0 #dc2626;
+}
+
+.badge-aging-prioritas {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    vertical-align: middle;
+    color: #ffffff;
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    border: 1px solid rgba(254, 202, 202, 0.45);
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.28);
+    white-space: nowrap;
+}
+
+.aging-prioritas-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fef08a;
+    box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.35);
+    flex-shrink: 0;
+}
+
 .aging-brand-chip {
     border: 1px solid var(--primary-border);
     cursor: pointer;

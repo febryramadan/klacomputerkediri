@@ -275,8 +275,11 @@
         $('agingKpiTerjual').textContent = `${fmtInt(terjual)} Unit`;
         $('agingKpiTerjualPct').textContent = `${fmtPct2(pctTerjual)} terjual dari filter aktif`;
 
+        const prioritasUnit = sum.prioritas_unit || 0;
         $('agingKpiAvgUmur').textContent = `${fmtInt(sum.avg_umur_hari || 0)} Hari`;
-        $('agingKpiMaxUmur').textContent = `Umur Tertua: ${fmtInt(sum.max_umur_hari || 0)} Hari`;
+        $('agingKpiMaxUmur').textContent = prioritasUnit > 0
+            ? `Tertua: ${fmtInt(sum.max_umur_hari || 0)} Hari · ${fmtInt(prioritasUnit)} Aging Prioritas (>150 Hr)`
+            : `Umur Tertua: ${fmtInt(sum.max_umur_hari || 0)} Hari`;
 
         // Kartu Best Sell Out Aging (1 nama sales dengan penjualan aging terbanyak)
         const best = sum.best_sell_out;
@@ -323,7 +326,7 @@
     }
 
     function getUmurBadgeClass(days) {
-        if (days >= 150) return 'badge-aging-red';
+        if (days > 150) return 'badge-aging-red';
         if (days >= 120) return 'badge-aging-orange';
         return 'badge-h1';
     }
@@ -355,17 +358,26 @@
             .map((r, i) => {
                 const noDisplay = r.no_urut !== null && r.no_urut !== undefined ? r.no_urut : offset + i + 1;
                 const umurCls = getUmurBadgeClass(r.umur_hari);
+                const isPrioritas = Boolean(r.is_prioritas) || Number(r.umur_hari) > 150;
+                const prioritasBadge = isPrioritas
+                    ? ' <span class="badge-aging-prioritas" title="Umur SN lebih dari 150 hari — Aging Prioritas"><span class="aging-prioritas-dot"></span>Aging Prioritas</span>'
+                    : '';
+                const rowCls = r.is_sold
+                    ? 'aging-row-sold'
+                    : isPrioritas
+                    ? 'aging-row-prioritas'
+                    : '';
                 const statusHtml = r.is_sold
                     ? `<button type="button" class="badge-h badge-h2 aging-status-clickable" data-aging-status-edit="${r.id}" title="Klik untuk ubah status / Sales / Tanggal Terjual">Terjual &#9998;</button>
                        <div class="aging-sold-meta">${esc(r.sales || '-')}${r.tanggal_terjual ? ' · ' + esc(fmtDateShort(r.tanggal_terjual)) : ''}</div>`
                     : `<button type="button" class="badge-h badge-aging-stock aging-status-clickable" data-aging-status-edit="${r.id}" title="Klik untuk tandai Terjual dan isi Sales & Tanggal Terjual">Stok Aging &#9998;</button>`;
 
                 return `
-                    <tr class="${r.is_sold ? 'aging-row-sold' : ''}">
+                    <tr class="${rowCls}">
                         <td><strong>${esc(noDisplay)}</strong></td>
                         <td>
                             <div class="item-title">
-                                ${esc(r.nama_barang)}
+                                ${esc(r.nama_barang)}${prioritasBadge}
                                 ${showPeriodeBadge ? `<span class="badge-bonus">${esc(r.periode)}</span>` : ''}
                             </div>
                             ${r.spesifikasi ? `<div class="aging-spec-text" title="${esc(r.spesifikasi)}">${esc(r.spesifikasi)}</div>` : `<div class="item-meta">${esc(r.kategori || 'Laptop')}</div>`}
