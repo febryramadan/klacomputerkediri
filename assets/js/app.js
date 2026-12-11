@@ -2325,8 +2325,11 @@ function renderUsersTable(users) {
     tbody.innerHTML = users
         .map((u, idx) => {
             const isAdmin = u.role === 'super_admin';
+            const isCs = u.role === 'cs';
             const roleBadge = isAdmin
                 ? '<span class="badge-h badge-role-admin">Super Admin</span>'
+                : isCs
+                ? '<span class="badge-h badge-role-cs">User CS</span>'
                 : '<span class="badge-h badge-role-sales">User Sales</span>';
             const statusBadge = u.is_active
                 ? '<span class="badge-h badge-h2">Aktif</span>'
@@ -2344,10 +2347,10 @@ function renderUsersTable(users) {
                     <td class="text-center">
                         ${isAdmin ? '<span style="color:#94a3b8;font-size:11.5px">Terlindungi</span>' : `
                         <div class="action-group">
-                            <button type="button" class="btn-icon" title="Edit User Sales" data-edit-user="${u.id}">
+                            <button type="button" class="btn-icon" title="Edit Akun" data-edit-user="${u.id}">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                             </button>
-                            <button type="button" class="btn-icon btn-danger" title="Hapus User Sales" data-delete-user="${u.id}">
+                            <button type="button" class="btn-icon btn-danger" title="Hapus Akun" data-delete-user="${u.id}">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
                             </button>
                         </div>`}
@@ -2370,27 +2373,52 @@ function renderUsersTable(users) {
     });
 }
 
+function syncUserModalRoleFields(role) {
+    const isCs = role === 'cs';
+    const salesGroup = document.getElementById('usrNamaSalesGroup');
+    const salesSel = document.getElementById('usrNamaSales');
+    const helpEl = document.getElementById('usrRoleHelp');
+    if (salesGroup) {
+        salesGroup.classList.toggle('hidden', isCs);
+    }
+    if (isCs && salesSel) {
+        salesSel.value = '';
+    }
+    if (helpEl) {
+        helpEl.textContent = isCs
+            ? 'User CS hanya dapat melihat Kartu Pencapaian Hari Ini, On Track Achievement Store, List Laptop Aging, dan Price List.'
+            : 'User Sales dapat melihat Pencapaian Sales, Report Harian, List Laptop Aging, Price List, dan Edit Profil.';
+    }
+}
+
 function openCreateUserModal() {
-    document.getElementById('userModalTitle').textContent = 'Tambah User Sales';
+    document.getElementById('userModalTitle').textContent = 'Tambah Akun';
     document.getElementById('userForm').reset();
     document.getElementById('usrId').value = '';
     document.getElementById('usrIsActive').value = '1';
+    const roleEl = document.getElementById('usrRole');
+    if (roleEl) roleEl.value = 'sales';
     document.getElementById('usrPassword').required = true;
     document.getElementById('usrPwdReq').style.display = '';
     document.getElementById('usrPwdHelp').textContent = 'Minimal 6 karakter.';
     populateUserSalesDropdown(state.allSalesOptions);
+    syncUserModalRoleFields('sales');
     openModal('userModal');
 }
 
 function openEditUserModal(user) {
     if (!user) return;
-    document.getElementById('userModalTitle').textContent = 'Edit User Sales';
+    const roleVal = user.role === 'cs' ? 'cs' : 'sales';
+    document.getElementById('userModalTitle').textContent = roleVal === 'cs' ? 'Edit User CS' : 'Edit User Sales';
     document.getElementById('usrId').value = user.id;
     document.getElementById('usrUsername').value = user.username;
     document.getElementById('usrNamaLengkap').value = user.nama_lengkap;
     document.getElementById('usrIsActive').value = user.is_active ? '1' : '0';
+    const roleEl = document.getElementById('usrRole');
+    if (roleEl) roleEl.value = roleVal;
     populateUserSalesDropdown(state.allSalesOptions);
-    document.getElementById('usrNamaSales').value = user.nama_sales || '';
+    document.getElementById('usrNamaSales').value = roleVal === 'cs' ? '' : (user.nama_sales || '');
+    syncUserModalRoleFields(roleVal);
     document.getElementById('usrPassword').value = '';
     document.getElementById('usrPassword').required = false;
     document.getElementById('usrPwdReq').style.display = 'none';
@@ -2401,11 +2429,13 @@ function openEditUserModal(user) {
 async function handleUserFormSubmit(e) {
     e.preventDefault();
     const id = document.getElementById('usrId').value;
+    const roleVal = document.getElementById('usrRole')?.value || 'sales';
     const payload = {
         id: id ? Number(id) : undefined,
         username: document.getElementById('usrUsername').value.trim(),
         nama_lengkap: document.getElementById('usrNamaLengkap').value.trim(),
-        nama_sales: document.getElementById('usrNamaSales').value,
+        role: roleVal,
+        nama_sales: roleVal === 'cs' ? '' : document.getElementById('usrNamaSales').value,
         is_active: Number(document.getElementById('usrIsActive').value) === 1,
         password: document.getElementById('usrPassword').value,
     };
@@ -2431,7 +2461,8 @@ async function handleUserFormSubmit(e) {
 
 async function handleDeleteUser(user) {
     if (!user) return;
-    const ok = confirm(`Hapus user sales "${user.nama_lengkap}" (@${user.username})? User ini tidak akan bisa login lagi.`);
+    const roleTxt = user.role === 'cs' ? 'User CS' : 'User Sales';
+    const ok = confirm(`Hapus ${roleTxt} "${user.nama_lengkap}" (@${user.username})? Akun ini tidak akan bisa login lagi.`);
     if (!ok) return;
 
     try {
@@ -2795,9 +2826,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Menu Kelola User Sales events (Super Admin)
+    // Menu Kelola Akun events (Super Admin)
     const btnAddUser = document.getElementById('btnAddUser');
     if (btnAddUser) btnAddUser.addEventListener('click', openCreateUserModal);
+
+    const usrRoleSelect = document.getElementById('usrRole');
+    if (usrRoleSelect) {
+        usrRoleSelect.addEventListener('change', (e) => {
+            syncUserModalRoleFields(e.target.value);
+        });
+    }
 
     const userForm = document.getElementById('userForm');
     if (userForm) userForm.addEventListener('submit', handleUserFormSubmit);

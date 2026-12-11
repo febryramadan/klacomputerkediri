@@ -8,10 +8,12 @@ const API_PROFILE = 'api/profile.php';
 const API_AGING = 'api/laptop_aging.php';
 const API_PRICELIST = 'api/price_list.php';
 const CURRENT_USER = window.CURRENT_USER || {};
+const IS_CS_USER = CURRENT_USER.role === 'cs';
 const APP_CONFIG = window.APP_CONFIG || {
     branch_name: 'Kediri',
     branch_label: 'Cabang Kediri',
     full_name: 'KLA Computer Kediri',
+    store_monthly_target: 2050000000,
 };
 
 const salesState = {
@@ -169,10 +171,13 @@ async function loadSalesPencapaian() {
 
         const fromTxt = salesState.date_from || data.filters?.min_date;
         const toTxt = salesState.date_to || data.filters?.max_date;
-        document.getElementById('activePeriodLabel').textContent =
-            fromTxt && toTxt
-                ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · ${APP_CONFIG.branch_label}`
-                : `Portal Pencapaian Sales · ${APP_CONFIG.full_name}`;
+        const periodLabelEl = document.getElementById('activePeriodLabel');
+        if (periodLabelEl) {
+            periodLabelEl.textContent =
+                fromTxt && toTxt
+                    ? `Periode ${fmtDateID(fromTxt)} — ${fmtDateID(toTxt)} · ${APP_CONFIG.branch_label}`
+                    : `${IS_CS_USER ? 'Portal User CS' : 'Portal Pencapaian Sales'} · ${APP_CONFIG.full_name}`;
+        }
 
         const kpi = data.kpi || {};
 
@@ -201,10 +206,20 @@ async function loadSalesPencapaian() {
             sTodayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
         }
 
-        document.getElementById('salesTotalOmzet').textContent = fmtIDR(kpi.total_omzet || 0);
-        document.getElementById('salesEstimasiAkhirBulan').textContent = fmtIDR(kpi.estimasi_akhir_bulan || 0);
-        document.getElementById('salesEstimasiHari').textContent =
-            `Berdasarkan ${fmtNum(kpi.hari_berjalan || 0)} / ${fmtNum(kpi.total_hari_bulan || 0)} hari berjalan`;
+        if (IS_CS_USER) {
+            renderStoreOnTrackCard(kpi.total_omzet || 0);
+            return;
+        }
+
+        const totalOmzetEl = document.getElementById('salesTotalOmzet');
+        const estEl = document.getElementById('salesEstimasiAkhirBulan');
+        const estHariEl = document.getElementById('salesEstimasiHari');
+        if (totalOmzetEl) totalOmzetEl.textContent = fmtIDR(kpi.total_omzet || 0);
+        if (estEl) estEl.textContent = fmtIDR(kpi.estimasi_akhir_bulan || 0);
+        if (estHariEl) {
+            estHariEl.textContent =
+                `Berdasarkan ${fmtNum(kpi.hari_berjalan || 0)} / ${fmtNum(kpi.total_hari_bulan || 0)} hari berjalan`;
+        }
 
         renderSalesOnTrackCard(data.my_achievement || null, data.sales_summary || []);
 
@@ -228,6 +243,89 @@ async function loadSalesPencapaian() {
     } catch (err) {
         setStatusBadge(false);
         showToast(err.message, 'error');
+    }
+}
+
+function renderStoreOnTrackCard(totalOmzet) {
+    const STORE_TARGET = Number(APP_CONFIG.store_monthly_target) || 2050000000;
+    const MONTHS_FULL = [
+        '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+
+    const fillEl = document.getElementById('salesOnTrackBarFill');
+    if (!fillEl) return;
+
+    const now = new Date();
+    const monthName = MONTHS_FULL[now.getMonth() + 1] || '';
+    const yearNum = now.getFullYear();
+
+    const omzet = Math.max(0, Number(totalOmzet) || 0);
+    const pct = STORE_TARGET > 0 ? (omzet / STORE_TARGET) * 100 : 0;
+    const clampedWidth = omzet > 0 ? Math.min(100, Math.max(2.5, pct)) : 0;
+    const diff = STORE_TARGET - omzet;
+
+    const titleEl = document.getElementById('salesOnTrackTitle');
+    const subEl = document.getElementById('salesOnTrackSubtitle');
+    const currentEl = document.getElementById('salesOnTrackCurrentOmzet');
+    const targetEl = document.getElementById('salesOnTrackTargetOmzet');
+    const gapLabelEl = document.getElementById('salesOnTrackGapLabel');
+    const gapValEl = document.getElementById('salesOnTrackGapValue');
+    const pctEl = document.getElementById('salesOnTrackPct');
+    const pillEl = document.getElementById('salesOnTrackStatusPill');
+    const roleEl = document.getElementById('salesOnTrackProgressRole');
+    const cardEl = document.getElementById('salesOnTrackCard');
+
+    if (titleEl) titleEl.textContent = `On Track Achievement ${monthName} ${yearNum}`;
+    if (subEl) subEl.textContent = `Pencapaian total omzet menuju target toko ${fmtIDR(STORE_TARGET)}`;
+    if (currentEl) currentEl.textContent = fmtIDR(omzet);
+    if (targetEl) targetEl.textContent = fmtIDR(STORE_TARGET);
+
+    if (diff > 0) {
+        if (gapLabelEl) gapLabelEl.textContent = 'Sisa Menuju Target';
+        if (gapValEl) {
+            gapValEl.textContent = fmtIDR(diff);
+            gapValEl.classList.remove('is-surplus');
+        }
+    } else {
+        if (gapLabelEl) gapLabelEl.textContent = 'Target Tercapai · Surplus';
+        if (gapValEl) {
+            gapValEl.textContent = '+' + fmtIDR(Math.abs(diff));
+            gapValEl.classList.add('is-surplus');
+        }
+    }
+
+    if (pctEl) {
+        pctEl.textContent = pct.toLocaleString('id-ID', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+        }) + '%';
+    }
+
+    if (pillEl) {
+        pillEl.classList.remove('is-achieved', 'is-hot', 'is-warming');
+        if (pct >= 100) {
+            pillEl.textContent = 'Target Achieved!';
+            pillEl.classList.add('is-achieved');
+        } else if (pct >= 75) {
+            pillEl.textContent = 'Blazing On Track';
+            pillEl.classList.add('is-hot');
+        } else if (pct >= 40) {
+            pillEl.textContent = 'Keep Pushing';
+            pillEl.classList.add('is-warming');
+        } else {
+            pillEl.textContent = 'Gaspol Target!';
+        }
+    }
+
+    if (cardEl) {
+        cardEl.classList.toggle('is-achieved', pct >= 100);
+        cardEl.classList.toggle('is-empty', omzet <= 0);
+    }
+
+    fillEl.style.width = `${clampedWidth.toFixed(2)}%`;
+    if (roleEl) {
+        roleEl.setAttribute('aria-valuenow', Math.min(100, Math.round(pct)).toString());
     }
 }
 
@@ -1378,6 +1476,10 @@ async function handleConfirmSalesDownloadPlPdf() {
 }
 
 function switchSalesView(viewName) {
+    if (IS_CS_USER && !['pencapaian', 'aging', 'pricelist'].includes(viewName)) {
+        viewName = 'pencapaian';
+    }
+
     const viewPencapaian = document.getElementById('viewPencapaian');
     const viewReport = document.getElementById('viewReport');
     const viewAging = document.getElementById('viewAging');
@@ -1390,28 +1492,28 @@ function switchSalesView(viewName) {
     const navProfil = document.getElementById('navProfil');
     const pageTitle = document.getElementById('salesPageTitle');
 
-    viewPencapaian.classList.toggle('hidden', viewName !== 'pencapaian');
-    viewReport.classList.toggle('hidden', viewName !== 'report');
-    viewAging.classList.toggle('hidden', viewName !== 'aging');
+    if (viewPencapaian) viewPencapaian.classList.toggle('hidden', viewName !== 'pencapaian');
+    if (viewReport) viewReport.classList.toggle('hidden', viewName !== 'report');
+    if (viewAging) viewAging.classList.toggle('hidden', viewName !== 'aging');
     if (viewPriceList) viewPriceList.classList.toggle('hidden', viewName !== 'pricelist');
-    viewProfil.classList.toggle('hidden', viewName !== 'profil');
+    if (viewProfil) viewProfil.classList.toggle('hidden', viewName !== 'profil');
 
-    navPencapaian.classList.toggle('active', viewName === 'pencapaian');
-    navReport.classList.toggle('active', viewName === 'report');
-    navAging.classList.toggle('active', viewName === 'aging');
+    if (navPencapaian) navPencapaian.classList.toggle('active', viewName === 'pencapaian');
+    if (navReport) navReport.classList.toggle('active', viewName === 'report');
+    if (navAging) navAging.classList.toggle('active', viewName === 'aging');
     if (navPriceList) navPriceList.classList.toggle('active', viewName === 'pricelist');
-    navProfil.classList.toggle('active', viewName === 'profil');
+    if (navProfil) navProfil.classList.toggle('active', viewName === 'profil');
 
     const titles = {
-        pencapaian: 'Pencapaian Sales',
+        pencapaian: IS_CS_USER ? 'Dashboard Store' : 'Pencapaian Sales',
         report: 'Report Harian',
         aging: 'List Laptop Aging',
         pricelist: 'Price List',
         profil: 'Edit Profil',
     };
-    pageTitle.textContent = titles[viewName] || 'Pencapaian Sales';
+    if (pageTitle) pageTitle.textContent = titles[viewName] || (IS_CS_USER ? 'Dashboard Store' : 'Pencapaian Sales');
 
-    if (viewName === 'report' && !dailyReportData) {
+    if (viewName === 'report' && !IS_CS_USER && !dailyReportData) {
         loadDailyReport({ autoFillDeal: true });
     }
     if (viewName === 'aging') {
@@ -1488,18 +1590,27 @@ document.addEventListener('DOMContentLoaded', () => {
     backdrop.addEventListener('click', () => toggleSidebar(false));
 
     // Switch views
-    document.getElementById('navPencapaian').addEventListener('click', () => {
-        switchSalesView('pencapaian');
-        toggleSidebar(false);
-    });
-    document.getElementById('navReport').addEventListener('click', () => {
-        switchSalesView('report');
-        toggleSidebar(false);
-    });
-    document.getElementById('navAging').addEventListener('click', () => {
-        switchSalesView('aging');
-        toggleSidebar(false);
-    });
+    const navPencapaianBtn = document.getElementById('navPencapaian');
+    if (navPencapaianBtn) {
+        navPencapaianBtn.addEventListener('click', () => {
+            switchSalesView('pencapaian');
+            toggleSidebar(false);
+        });
+    }
+    const navReportBtn = document.getElementById('navReport');
+    if (navReportBtn) {
+        navReportBtn.addEventListener('click', () => {
+            switchSalesView('report');
+            toggleSidebar(false);
+        });
+    }
+    const navAgingBtn = document.getElementById('navAging');
+    if (navAgingBtn) {
+        navAgingBtn.addEventListener('click', () => {
+            switchSalesView('aging');
+            toggleSidebar(false);
+        });
+    }
     const navSpl = document.getElementById('navSalesPriceList');
     if (navSpl) {
         navSpl.addEventListener('click', () => {
@@ -1507,10 +1618,13 @@ document.addEventListener('DOMContentLoaded', () => {
             toggleSidebar(false);
         });
     }
-    document.getElementById('navProfil').addEventListener('click', () => {
-        switchSalesView('profil');
-        toggleSidebar(false);
-    });
+    const navProfilBtn = document.getElementById('navProfil');
+    if (navProfilBtn) {
+        navProfilBtn.addEventListener('click', () => {
+            switchSalesView('profil');
+            toggleSidebar(false);
+        });
+    }
 
     // Price List (Sales Read-Only) Filter & Sort Events
     const onSplFilter = () => {
@@ -1642,52 +1756,58 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Report Harian events
-    document.getElementById('repDate').addEventListener('change', () => {
-        loadDailyReport({ autoFillDeal: true });
-    });
-    document.getElementById('repSalesSelect').addEventListener('change', () => {
-        loadDailyReport({ autoFillDeal: true });
-    });
-    document.getElementById('repIncludeBonus').addEventListener('change', buildDailyReportText);
+    // Report Harian events (khusus User Sales)
+    if (!IS_CS_USER) {
+        document.getElementById('repDate')?.addEventListener('change', () => {
+            loadDailyReport({ autoFillDeal: true });
+        });
+        document.getElementById('repSalesSelect')?.addEventListener('change', () => {
+            loadDailyReport({ autoFillDeal: true });
+        });
+        document.getElementById('repIncludeBonus')?.addEventListener('change', buildDailyReportText);
 
-    const syncLeadsLapSum = () => {
-        const d = parseInt(document.getElementById('repDeal').value || '0', 10) || 0;
-        const nd = parseInt(document.getElementById('repNoDeal').value || '0', 10) || 0;
-        document.getElementById('repLeads').value = String(d + nd);
-        buildDailyReportText();
-    };
-    const syncLeadsAccSum = () => {
-        const d = parseInt(document.getElementById('repDealAcc').value || '0', 10) || 0;
-        const nd = parseInt(document.getElementById('repNoDealAcc').value || '0', 10) || 0;
-        document.getElementById('repLeadsAcc').value = String(d + nd);
-        buildDailyReportText();
-    };
+        const syncLeadsLapSum = () => {
+            const d = parseInt(document.getElementById('repDeal')?.value || '0', 10) || 0;
+            const nd = parseInt(document.getElementById('repNoDeal')?.value || '0', 10) || 0;
+            const leadsEl = document.getElementById('repLeads');
+            if (leadsEl) leadsEl.value = String(d + nd);
+            buildDailyReportText();
+        };
+        const syncLeadsAccSum = () => {
+            const d = parseInt(document.getElementById('repDealAcc')?.value || '0', 10) || 0;
+            const nd = parseInt(document.getElementById('repNoDealAcc')?.value || '0', 10) || 0;
+            const leadsAccEl = document.getElementById('repLeadsAcc');
+            if (leadsAccEl) leadsAccEl.value = String(d + nd);
+            buildDailyReportText();
+        };
 
-    document.getElementById('repDeal').addEventListener('input', syncLeadsLapSum);
-    document.getElementById('repNoDeal').addEventListener('input', syncLeadsLapSum);
-    document.getElementById('repLeads').addEventListener('input', buildDailyReportText);
-    document.getElementById('repReasonNoDeal').addEventListener('input', buildDailyReportText);
+        document.getElementById('repDeal')?.addEventListener('input', syncLeadsLapSum);
+        document.getElementById('repNoDeal')?.addEventListener('input', syncLeadsLapSum);
+        document.getElementById('repLeads')?.addEventListener('input', buildDailyReportText);
+        document.getElementById('repReasonNoDeal')?.addEventListener('input', buildDailyReportText);
 
-    document.getElementById('repDealAcc').addEventListener('input', syncLeadsAccSum);
-    document.getElementById('repNoDealAcc').addEventListener('input', syncLeadsAccSum);
-    document.getElementById('repLeadsAcc').addEventListener('input', buildDailyReportText);
-    document.getElementById('repReasonNoDealAcc').addEventListener('input', buildDailyReportText);
+        document.getElementById('repDealAcc')?.addEventListener('input', syncLeadsAccSum);
+        document.getElementById('repNoDealAcc')?.addEventListener('input', syncLeadsAccSum);
+        document.getElementById('repLeadsAcc')?.addEventListener('input', buildDailyReportText);
+        document.getElementById('repReasonNoDealAcc')?.addEventListener('input', buildDailyReportText);
 
-    document.getElementById('repGrToday').addEventListener('input', buildDailyReportText);
-    document.getElementById('repGrPrev').addEventListener('input', buildDailyReportText);
+        document.getElementById('repGrToday')?.addEventListener('input', buildDailyReportText);
+        document.getElementById('repGrPrev')?.addEventListener('input', buildDailyReportText);
 
-    document.getElementById('btnCopyReport').addEventListener('click', handleCopyReportText);
+        document.getElementById('btnCopyReport')?.addEventListener('click', handleCopyReportText);
 
-    // Filter tanggal kalender mandiri di setiap kartu rekapitulasi
-    wireSalesRecapCardDateFilters();
+        // Filter tanggal kalender mandiri di setiap kartu rekapitulasi
+        wireSalesRecapCardDateFilters();
 
-    // Profile form
-    document.getElementById('profileForm').addEventListener('submit', handleProfileSubmit);
+        // Profile form
+        document.getElementById('profileForm')?.addEventListener('submit', handleProfileSubmit);
+    }
 
     // Default tampilan awal: hanya bulan berjalan (tanggal 1 s/d akhir bulan ini)
     applyDefaultCurrentMonthSalesDates();
-    syncSalesRecapCardDateUI(salesState.date_from, salesState.date_to);
+    if (!IS_CS_USER) {
+        syncSalesRecapCardDateUI(salesState.date_from, salesState.date_to);
+    }
 
     // Initial load
     initSalesMidnightAutoLogout();

@@ -45,7 +45,7 @@ try {
             $rows = $pdo->query("
                 SELECT id, username, nama_lengkap, role, nama_sales, is_active, last_login_at, created_at
                 FROM users
-                ORDER BY FIELD(role, 'super_admin', 'sales'), nama_lengkap ASC
+                ORDER BY FIELD(role, 'super_admin', 'sales', 'cs'), nama_lengkap ASC
             ")->fetchAll();
 
             $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
@@ -75,7 +75,11 @@ try {
             $username = strtolower(trim((string)($input['username'] ?? '')));
             $password = (string)($input['password'] ?? '');
             $namaLengkap = trim((string)($input['nama_lengkap'] ?? ''));
-            $namaSales = trim((string)($input['nama_sales'] ?? '')) ?: null;
+            $role = strtolower(trim((string)($input['role'] ?? 'sales')));
+            if (!in_array($role, ['sales', 'cs'], true)) {
+                userJsonResponse(['success' => false, 'message' => 'Role tidak valid. Pilih User Sales atau User CS.'], 422);
+            }
+            $namaSales = $role === 'cs' ? null : (trim((string)($input['nama_sales'] ?? '')) ?: null);
             $isActive = isset($input['is_active']) ? ((int)(bool)$input['is_active']) : 1;
 
             if (!preg_match('/^[a-z0-9._-]{3,60}$/', $username)) {
@@ -96,19 +100,21 @@ try {
 
             $stmt = $pdo->prepare("
                 INSERT INTO users (username, password_hash, nama_lengkap, role, nama_sales, is_active)
-                VALUES (:username, :password_hash, :nama_lengkap, 'sales', :nama_sales, :is_active)
+                VALUES (:username, :password_hash, :nama_lengkap, :role, :nama_sales, :is_active)
             ");
             $stmt->execute([
                 ':username'      => $username,
                 ':password_hash' => password_hash($password, PASSWORD_DEFAULT),
                 ':nama_lengkap'  => $namaLengkap,
+                ':role'          => $role,
                 ':nama_sales'    => $namaSales,
                 ':is_active'     => $isActive,
             ]);
 
+            $roleLabel = $role === 'cs' ? 'User CS' : 'User Sales';
             userJsonResponse([
                 'success' => true,
-                'message' => "User sales '{$username}' berhasil ditambahkan.",
+                'message' => "{$roleLabel} '{$username}' berhasil ditambahkan.",
                 'id'      => (int)$pdo->lastInsertId(),
             ], 201);
             break;
@@ -123,7 +129,6 @@ try {
             $username = strtolower(trim((string)($input['username'] ?? '')));
             $password = (string)($input['password'] ?? '');
             $namaLengkap = trim((string)($input['nama_lengkap'] ?? ''));
-            $namaSales = trim((string)($input['nama_sales'] ?? '')) ?: null;
             $isActive = isset($input['is_active']) ? ((int)(bool)$input['is_active']) : 1;
 
             if ($id <= 0) {
@@ -137,8 +142,14 @@ try {
                 userJsonResponse(['success' => false, 'message' => 'User tidak ditemukan.'], 404);
             }
             if ($target['role'] === 'super_admin') {
-                userJsonResponse(['success' => false, 'message' => 'Akun Super Admin tidak dapat diubah melalui menu User Sales.'], 403);
+                userJsonResponse(['success' => false, 'message' => 'Akun Super Admin tidak dapat diubah melalui menu Kelola Akun.'], 403);
             }
+
+            $role = strtolower(trim((string)($input['role'] ?? $target['role'])));
+            if (!in_array($role, ['sales', 'cs'], true)) {
+                userJsonResponse(['success' => false, 'message' => 'Role tidak valid. Pilih User Sales atau User CS.'], 422);
+            }
+            $namaSales = $role === 'cs' ? null : (trim((string)($input['nama_sales'] ?? '')) ?: null);
 
             if (!preg_match('/^[a-z0-9._-]{3,60}$/', $username)) {
                 userJsonResponse(['success' => false, 'message' => 'Username harus 3–60 karakter tanpa spasi.'], 422);
@@ -162,15 +173,17 @@ try {
                     SET username = :username,
                         password_hash = :password_hash,
                         nama_lengkap = :nama_lengkap,
+                        role = :role,
                         nama_sales = :nama_sales,
                         is_active = :is_active
-                    WHERE id = :id AND role = 'sales'
+                    WHERE id = :id AND role IN ('sales', 'cs')
                 ");
                 $stmt->execute([
                     ':id'            => $id,
                     ':username'      => $username,
                     ':password_hash' => password_hash($password, PASSWORD_DEFAULT),
                     ':nama_lengkap'  => $namaLengkap,
+                    ':role'          => $role,
                     ':nama_sales'    => $namaSales,
                     ':is_active'     => $isActive,
                 ]);
@@ -179,22 +192,25 @@ try {
                     UPDATE users
                     SET username = :username,
                         nama_lengkap = :nama_lengkap,
+                        role = :role,
                         nama_sales = :nama_sales,
                         is_active = :is_active
-                    WHERE id = :id AND role = 'sales'
+                    WHERE id = :id AND role IN ('sales', 'cs')
                 ");
                 $stmt->execute([
                     ':id'           => $id,
                     ':username'     => $username,
                     ':nama_lengkap' => $namaLengkap,
+                    ':role'         => $role,
                     ':nama_sales'   => $namaSales,
                     ':is_active'    => $isActive,
                 ]);
             }
 
+            $roleLabel = $role === 'cs' ? 'User CS' : 'User Sales';
             userJsonResponse([
                 'success' => true,
-                'message' => "Data user sales '{$username}' berhasil diperbarui.",
+                'message' => "Data {$roleLabel} '{$username}' berhasil diperbarui.",
             ]);
             break;
         }
@@ -222,12 +238,13 @@ try {
                 userJsonResponse(['success' => false, 'message' => 'Akun Super Admin tidak dapat dihapus.'], 403);
             }
 
-            $del = $pdo->prepare("DELETE FROM users WHERE id = :id AND role = 'sales'");
+            $del = $pdo->prepare("DELETE FROM users WHERE id = :id AND role IN ('sales', 'cs')");
             $del->execute([':id' => $id]);
 
+            $roleLabel = $target['role'] === 'cs' ? 'User CS' : 'User Sales';
             userJsonResponse([
                 'success' => true,
-                'message' => "User sales '{$target['username']}' berhasil dihapus.",
+                'message' => "{$roleLabel} '{$target['username']}' berhasil dihapus.",
             ]);
             break;
         }

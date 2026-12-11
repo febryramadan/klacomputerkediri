@@ -135,7 +135,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </a>
                         <a href="#section-users" class="nav-item" data-section="users">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-                            <span>Kelola User Sales</span>
+                            <span>Kelola Akun</span>
                         </a>
                     </div>
                 </div>
@@ -713,17 +713,17 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                 </section>
 
                 <?php if ($isSuperAdmin): ?>
-                <!-- Section 2C: Kelola User Sales (Khusus Super Admin) -->
+                <!-- Section 2C: Kelola Akun (User Sales & User CS, Khusus Super Admin) -->
                 <section id="section-users" class="dashboard-section">
                     <div class="card">
                         <div class="card-header">
                             <div>
-                                <h3 class="card-title">Kelola User Sales</h3>
-                                <p class="card-desc">Tambahkan, ubah, nonaktifkan, atau hapus akun login untuk tim sales (khusus Super Admin)</p>
+                                <h3 class="card-title">Kelola Akun</h3>
+                                <p class="card-desc">Tambahkan, ubah, nonaktifkan, atau hapus akun login untuk User Sales dan User CS (khusus Super Admin)</p>
                             </div>
                             <button type="button" class="btn btn-primary btn-sm" id="btnAddUser">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                <span>Tambah User Sales</span>
+                                <span>Tambah Akun</span>
                             </button>
                         </div>
                         <div class="table-responsive">
@@ -1865,11 +1865,11 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     </div>
 
     <?php if ($isSuperAdmin): ?>
-    <!-- Modal: Tambah / Edit User Sales -->
+    <!-- Modal: Tambah / Edit Akun (User Sales & User CS) -->
     <div class="modal-overlay hidden" id="userModal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
         <div class="modal-card modal-card-sm">
             <div class="modal-header">
-                <h3 id="userModalTitle">Tambah User Sales</h3>
+                <h3 id="userModalTitle">Tambah Akun</h3>
                 <button type="button" class="modal-close" data-close-modal="userModal">&times;</button>
             </div>
             <form id="userForm">
@@ -1878,7 +1878,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     <div class="form-row">
                         <div class="form-group">
                             <label for="usrUsername">Username <span class="req">*</span></label>
-                            <input type="text" id="usrUsername" name="username" class="form-control" required placeholder="misal: andri.sales" autocomplete="off">
+                            <input type="text" id="usrUsername" name="username" class="form-control" required placeholder="misal: andri.sales / dina.cs" autocomplete="off">
                         </div>
                         <div class="form-group">
                             <label for="usrIsActive">Status Akun</label>
@@ -1890,11 +1890,20 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </div>
 
                     <div class="form-group">
-                        <label for="usrNamaLengkap">Nama Lengkap <span class="req">*</span></label>
-                        <input type="text" id="usrNamaLengkap" name="nama_lengkap" class="form-control" required placeholder="Nama lengkap user sales">
+                        <label for="usrRole">Role Akun <span class="req">*</span></label>
+                        <select id="usrRole" name="role" class="form-control" required>
+                            <option value="sales">User Sales</option>
+                            <option value="cs">User CS</option>
+                        </select>
+                        <span class="field-help" id="usrRoleHelp">User CS hanya dapat melihat Kartu Pencapaian Hari Ini, On Track Achievement Store, List Laptop Aging, dan Price List.</span>
                     </div>
 
                     <div class="form-group">
+                        <label for="usrNamaLengkap">Nama Lengkap <span class="req">*</span></label>
+                        <input type="text" id="usrNamaLengkap" name="nama_lengkap" class="form-control" required placeholder="Nama lengkap pengguna">
+                    </div>
+
+                    <div class="form-group" id="usrNamaSalesGroup">
                         <label for="usrNamaSales">Hubungkan ke Nama Sales (Opsional)</label>
                         <select id="usrNamaSales" name="nama_sales" class="form-control">
                             <option value="">-- Tidak Dihubungkan --</option>

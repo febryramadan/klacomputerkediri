@@ -16,6 +16,7 @@ if (($currentUser['role'] ?? '') === 'super_admin') {
     header('Location: index.php');
     exit;
 }
+$isCsUser = ($currentUser['role'] ?? '') === 'cs';
 $branch = getBranchConfig();
 $branchNameEsc = htmlspecialchars($branch['branch_name'], ENT_QUOTES, 'UTF-8');
 $branchLabelEsc = htmlspecialchars($branch['branch_label'], ENT_QUOTES, 'UTF-8');
@@ -24,6 +25,10 @@ $fullNameEsc = htmlspecialchars($branch['full_name'], ENT_QUOTES, 'UTF-8');
 $systemTitleEsc = htmlspecialchars($branch['system_title'], ENT_QUOTES, 'UTF-8');
 $logoPathEsc = htmlspecialchars($branch['logo_path'], ENT_QUOTES, 'UTF-8');
 $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8');
+$portalTitleLabel = $isCsUser ? 'Portal CS' : 'Portal Sales';
+$defaultPageTitle = $isCsUser ? 'Dashboard Store' : 'Pencapaian Sales';
+$roleTextLabel = $isCsUser ? 'User CS' : 'User Sales';
+$storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] ?? 2050000000));
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -31,7 +36,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#36095d">
-    <title>Portal Sales — <?= $systemTitleEsc ?></title>
+    <title><?= $portalTitleLabel ?> — <?= $systemTitleEsc ?></title>
     <link rel="icon" type="image/png" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
     <link rel="shortcut icon" href="favicon.ico?v=<?= filemtime(__DIR__ . '/favicon.ico') ?>">
     <link rel="apple-touch-icon" href="assets/img/favicon-kla.png?v=<?= filemtime(__DIR__ . '/assets/img/favicon-kla.png') ?>">
@@ -52,23 +57,25 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                 </div>
                 <div class="brand-text">
                     <span class="brand-name"><?= $brandNameEsc ?></span>
-                    <span class="brand-sub">Portal Sales · <?= $branchLabelEsc ?></span>
+                    <span class="brand-sub"><?= $portalTitleLabel ?> · <?= $branchLabelEsc ?></span>
                 </div>
                 <button class="sidebar-close" id="btnCloseSidebar" aria-label="Tutup Menu">&times;</button>
             </div>
 
             <nav class="sidebar-nav">
                 <div class="nav-group">
-                    <div class="nav-label">Dashboard &amp; Laporan</div>
+                    <div class="nav-label"><?= $isCsUser ? 'Menu Utama' : 'Dashboard &amp; Laporan' ?></div>
                     <div class="nav-group-items">
                         <button type="button" class="nav-item nav-btn active" data-view="pencapaian" id="navPencapaian">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-                            <span>Pencapaian Sales</span>
+                            <span><?= $defaultPageTitle ?></span>
                         </button>
+                        <?php if (!$isCsUser): ?>
                         <button type="button" class="nav-item nav-btn" data-view="report" id="navReport">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
                             <span>Report Harian</span>
                         </button>
+                        <?php endif; ?>
                         <button type="button" class="nav-item nav-btn" data-view="aging" id="navAging">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
@@ -80,6 +87,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </div>
                 </div>
 
+                <?php if (!$isCsUser): ?>
                 <div class="nav-group">
                     <div class="nav-label">Pengaturan Akun</div>
                     <div class="nav-group-items">
@@ -89,13 +97,14 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </button>
                     </div>
                 </div>
+                <?php endif; ?>
             </nav>
 
             <div class="sidebar-footer">
                 <div class="sidebar-user-box">
                     <div class="sidebar-user-info">
                         <strong id="sidebarUserName"><?= htmlspecialchars($currentUser['nama_lengkap'], ENT_QUOTES, 'UTF-8') ?></strong>
-                        <span>@<?= htmlspecialchars($currentUser['username'], ENT_QUOTES, 'UTF-8') ?> · User Sales</span>
+                        <span>@<?= htmlspecialchars($currentUser['username'], ENT_QUOTES, 'UTF-8') ?> · <?= $roleTextLabel ?></span>
                     </div>
                     <a href="logout.php" class="sidebar-logout-btn" title="Keluar / Logout">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -118,8 +127,8 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                     </button>
                     <div>
-                        <h1 class="page-title" id="salesPageTitle">Pencapaian Sales</h1>
-                        <p class="page-subtitle" id="activePeriodLabel">Memuat data pencapaian...</p>
+                        <h1 class="page-title" id="salesPageTitle"><?= $defaultPageTitle ?></h1>
+                        <p class="page-subtitle" id="activePeriodLabel">Memuat data...</p>
                     </div>
                 </div>
                 <div class="topbar-actions">
@@ -179,6 +188,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </article>
                     </section>
 
+                    <?php if (!$isCsUser): ?>
                     <!-- Kartu Persegi Panjang: Total Jumlah Omzet & Estimasi Akhir Bulan -->
                     <section class="dashboard-section">
                         <article class="omzet-banner-card">
@@ -197,8 +207,9 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             </div>
                         </article>
                     </section>
+                    <?php endif; ?>
 
-                    <!-- Kartu On Track Achievement Pribadi Sales (Bar Api & Sparks menuju Target Masing-Masing Sales) -->
+                    <!-- Kartu On Track Achievement (User CS: Target Toko | User Sales: Target Pribadi) -->
                     <section class="dashboard-section">
                         <article class="ontrack-card" id="salesOnTrackCard">
                             <div class="ontrack-header">
@@ -225,9 +236,12 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                         ];
                                         $salesOnTrackTitle = 'On Track Achievement ' . ($salesBulanNames[(int)date('n')] ?? date('F')) . ' ' . date('Y');
                                         $salesDisplayName = trim((string)($currentUser['nama_sales'] ?? '')) ?: (string)($currentUser['nama_lengkap'] ?? 'Sales');
+                                        $onTrackSubtitleText = $isCsUser
+                                            ? ('Pencapaian total omzet menuju target toko ' . $storeTargetFormatted)
+                                            : ('Pencapaian omzet ' . $salesDisplayName . ' menuju target pribadi');
                                         ?>
                                         <h3 class="ontrack-title" id="salesOnTrackTitle"><?= htmlspecialchars($salesOnTrackTitle, ENT_QUOTES, 'UTF-8') ?></h3>
-                                        <p class="ontrack-subtitle" id="salesOnTrackSubtitle">Pencapaian omzet <?= htmlspecialchars($salesDisplayName, ENT_QUOTES, 'UTF-8') ?> menuju target pribadi</p>
+                                        <p class="ontrack-subtitle" id="salesOnTrackSubtitle"><?= htmlspecialchars($onTrackSubtitleText, ENT_QUOTES, 'UTF-8') ?></p>
                                     </div>
                                 </div>
 
@@ -239,7 +253,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
 
                             <div class="ontrack-numbers-row">
                                 <div class="ontrack-metric">
-                                    <span class="ontrack-metric-label">Omzet Anda Tercapai</span>
+                                    <span class="ontrack-metric-label"><?= $isCsUser ? 'Total Omzet Tercapai' : 'Omzet Anda Tercapai' ?></span>
                                     <strong class="ontrack-metric-val ontrack-val-current" id="salesOnTrackCurrentOmzet">Rp 0</strong>
                                 </div>
                                 <div class="ontrack-metric ontrack-metric-center">
@@ -247,12 +261,12 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <strong class="ontrack-metric-val ontrack-val-gap" id="salesOnTrackGapValue">Rp 0</strong>
                                 </div>
                                 <div class="ontrack-metric ontrack-metric-right">
-                                    <span class="ontrack-metric-label">Target Anda</span>
-                                    <strong class="ontrack-metric-val ontrack-val-target" id="salesOnTrackTargetOmzet">Rp 0</strong>
+                                    <span class="ontrack-metric-label"><?= $isCsUser ? 'Target Toko' : 'Target Anda' ?></span>
+                                    <strong class="ontrack-metric-val ontrack-val-target" id="salesOnTrackTargetOmzet"><?= $isCsUser ? htmlspecialchars($storeTargetFormatted, ENT_QUOTES, 'UTF-8') : 'Rp 0' ?></strong>
                                 </div>
                             </div>
 
-                            <div class="ontrack-bar-stage" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="salesOnTrackProgressRole" aria-label="On Track Achievement Target Sales">
+                            <div class="ontrack-bar-stage" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="salesOnTrackProgressRole" aria-label="<?= $isCsUser ? 'On Track Achievement Target Toko' : 'On Track Achievement Target Sales' ?>">
                                 <div class="ontrack-bar-track">
                                     <div class="ontrack-bar-ticks" aria-hidden="true">
                                         <span style="left:25%"></span>
@@ -299,6 +313,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </article>
                     </section>
 
+                    <?php if (!$isCsUser): ?>
                     <!-- 1. Rekapitulasi Performa per Nama Sales -->
                     <section class="dashboard-section">
                         <div class="card">
@@ -504,8 +519,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             </article>
                         </div>
                     </section>
+                    <?php endif; ?>
                 </div>
 
+                <?php if (!$isCsUser): ?>
                 <!-- VIEW 2: REPORT HARIAN -->
                 <div id="viewReport" class="sales-view hidden">
                     <div class="report-grid">
@@ -619,6 +636,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <!-- VIEW 3: LIST LAPTOP AGING (READ-ONLY: LIHAT DAFTAR & FILTER SAJA) -->
                 <div id="viewAging" class="sales-view hidden">
@@ -880,6 +898,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </section>
                 </div>
 
+                <?php if (!$isCsUser): ?>
                 <!-- VIEW 4: EDIT PROFIL (HANYA NAMA & PASSWORD) -->
                 <div id="viewProfil" class="sales-view hidden">
                     <div class="profile-card-wrap">
@@ -980,6 +999,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <footer class="app-footer">
                     <span><?= $systemTitleEsc ?></span>

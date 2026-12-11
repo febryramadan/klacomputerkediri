@@ -34,6 +34,15 @@ if (in_array($action, $adminOnlyActions, true)) {
     $authUser = requireSuperAdminApi();
 } else {
     $authUser = requireAuthApi();
+    if (($authUser['role'] ?? '') === 'cs' && $action !== 'dashboard') {
+        http_response_code(403);
+        echo json_encode([
+            'success'    => false,
+            'error_type' => 'forbidden',
+            'message'    => 'Akses ditolak untuk akun User CS.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }
 
 function jsonResponse(array $payload, int $status = 200): void
@@ -883,6 +892,33 @@ try {
             $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
             $hargaList = $pdo->query("SELECT DISTINCT harga_h FROM penjualan ORDER BY FIELD(harga_h, 'H2', 'H1', 'HD', '< HD'), harga_h ASC")->fetchAll(PDO::FETCH_COLUMN);
             $dateRange = $pdo->query("SELECT MIN(tanggal_transaksi) AS min_date, MAX(tanggal_transaksi) AS max_date FROM penjualan")->fetch();
+
+            if (($authUser['role'] ?? '') === 'cs') {
+                // Akun User CS hanya menerima data Kartu Pencapaian Hari Ini & On Track Achievement Store
+                jsonResponse([
+                    'success' => true,
+                    'kpi'     => [
+                        'total_omzet'              => $kpi['total_omzet'],
+                        'today_date'               => $kpi['today_date'],
+                        'today_revenue'            => $kpi['today_revenue'],
+                        'today_unit_laptop_tablet' => $kpi['today_unit_laptop_tablet'],
+                        'today_qty_laptop'         => $kpi['today_qty_laptop'],
+                        'today_qty_tablet'         => $kpi['today_qty_tablet'],
+                        'today_qty_prosesor'       => $kpi['today_qty_prosesor'],
+                        'today_hd_qty'             => $kpi['today_hd_qty'],
+                        'today_h1_qty'             => $kpi['today_h1_qty'],
+                        'today_h2_qty'             => $kpi['today_h2_qty'],
+                        'today_h2_total_qty'       => $kpi['today_h2_total_qty'],
+                        'today_h2_rate_pct'        => $kpi['today_h2_rate_pct'],
+                        'today_qty_all'            => $kpi['today_qty_all'],
+                        'today_faktur_count'       => $kpi['today_faktur_count'],
+                    ],
+                    'filters' => [
+                        'min_date' => $dateRange['min_date'] ?? null,
+                        'max_date' => $dateRange['max_date'] ?? null,
+                    ],
+                ]);
+            }
 
             if (($authUser['role'] ?? '') !== 'super_admin') {
                 $mySalesName = trim((string)($authUser['nama_sales'] ?? ''));

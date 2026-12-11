@@ -3419,6 +3419,12 @@ th.sort-desc .sort-icon::after {
     border-color: var(--blue-border);
 }
 
+.badge-role-cs {
+    background: rgba(204, 251, 241, 0.92);
+    color: #0f766e;
+    border-color: rgba(94, 234, 212, 0.92);
+}
+
 /* Portal Akun Sales */
 .sales-view {
     display: flex;

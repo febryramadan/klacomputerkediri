@@ -90,7 +90,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v7_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v8_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -239,7 +239,7 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           `username` VARCHAR(60) NOT NULL,
           `password_hash` VARCHAR(255) NOT NULL,
           `nama_lengkap` VARCHAR(150) NOT NULL,
-          `role` ENUM('super_admin', 'sales') NOT NULL DEFAULT 'sales',
+          `role` ENUM('super_admin', 'sales', 'cs') NOT NULL DEFAULT 'sales',
           `nama_sales` VARCHAR(150) DEFAULT NULL,
           `is_active` TINYINT(1) NOT NULL DEFAULT 1,
           `last_login_at` DATETIME DEFAULT NULL,
@@ -249,6 +249,13 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           UNIQUE KEY `uniq_username` (`username`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
+
+    // Migrasi otomatis enum role pada tabel users agar mendukung role 'cs' (User CS)
+    $roleColInfo = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'role'")->fetch();
+    $roleType = strtolower((string)($roleColInfo['Type'] ?? ''));
+    if ($roleType !== '' && !str_contains($roleType, "'cs'")) {
+        $pdo->exec("ALTER TABLE `users` MODIFY COLUMN `role` ENUM('super_admin', 'sales', 'cs') NOT NULL DEFAULT 'sales'");
+    }
 
     $branchCfg = getBranchConfig();
     $adminUsername = $branchCfg['default_admin_username'];

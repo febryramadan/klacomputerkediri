@@ -287,7 +287,7 @@ CREATE TABLE `users` (
   `username` VARCHAR(60) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
   `nama_lengkap` VARCHAR(150) NOT NULL,
-  `role` ENUM('super_admin', 'sales') NOT NULL DEFAULT 'sales',
+  `role` ENUM('super_admin', 'sales', 'cs') NOT NULL DEFAULT 'sales',
   `nama_sales` VARCHAR(150) DEFAULT NULL,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   `last_login_at` DATETIME DEFAULT NULL,
