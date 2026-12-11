@@ -90,7 +90,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v6_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v7_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -169,6 +169,7 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           `target_all_revenue` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
           `target_laptop` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
           `target_aksesoris` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `target_qty_laptop` INT NOT NULL DEFAULT 0,
           `target_kla_care` INT NOT NULL DEFAULT 0,
           `target_norton` INT NOT NULL DEFAULT 0,
           `target_screen_guard` INT NOT NULL DEFAULT 0,
@@ -189,6 +190,9 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
     }
     if (!in_array('target_screen_guard', $existingCols, true)) {
         $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `target_screen_guard` INT NOT NULL DEFAULT 0 AFTER `target_norton`");
+    }
+    if (!in_array('target_qty_laptop', $existingCols, true)) {
+        $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `target_qty_laptop` INT NOT NULL DEFAULT 0 AFTER `target_aksesoris`");
     }
     if (!in_array('periode_bulan', $existingCols, true)) {
         $pdo->exec("ALTER TABLE `target_sales` ADD COLUMN `periode_bulan` TINYINT UNSIGNED NOT NULL DEFAULT {$defaultMonth} AFTER `nama_sales`");

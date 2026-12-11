@@ -930,6 +930,7 @@ function renderSalesSummaryTable(salesSummary, grandTotalOmzet) {
 
     let sumQty = 0;
     let sumQtyLaptop = 0;
+    let sumTargetQtyLaptop = 0;
     let sumOmzet = 0;
     let sumOmzetLaptop = 0;
     let sumOmzetAksesoris = 0;
@@ -941,11 +942,14 @@ function renderSalesSummaryTable(salesSummary, grandTotalOmzet) {
         .map((s, idx) => {
             const share = ((s.total_omzet / totalBase) * 100).toFixed(1);
             const hasTarget = s.target_all_revenue > 0;
+            const hasQtyTarget = (s.target_qty_laptop || 0) > 0;
+            const hasAnyTarget = hasTarget || hasQtyTarget;
             const pctAll = s.pencapaian_all_pct;
             const fillClass = pctAll !== null && pctAll >= 100 ? 'fill-emerald' : pctAll !== null && pctAll < 70 ? 'fill-amber' : '';
 
             sumQty += s.total_qty;
             sumQtyLaptop += s.qty_laptop || 0;
+            sumTargetQtyLaptop += s.target_qty_laptop || 0;
             sumOmzet += s.total_omzet;
             sumOmzetLaptop += s.omzet_laptop || 0;
             sumOmzetAksesoris += s.omzet_aksesoris || 0;
@@ -964,7 +968,7 @@ function renderSalesSummaryTable(salesSummary, grandTotalOmzet) {
                                 ${IS_SUPER_ADMIN ? `
                                 <div class="item-meta">
                                     <button type="button" class="btn-link-sm" data-pick-target="${escHtml(s.nama_sales)}">
-                                        ${hasTarget ? 'Ubah Target' : '+ Isi Target'}
+                                        ${hasAnyTarget ? 'Ubah Target' : '+ Isi Target'}
                                     </button>
                                 </div>` : ''}
                             </div>
@@ -972,6 +976,9 @@ function renderSalesSummaryTable(salesSummary, grandTotalOmzet) {
                     </td>
                     <td class="text-right num-acct">
                         <strong>${fmtNum(s.qty_laptop || 0)} Unit</strong>
+                        ${hasQtyTarget
+                            ? `<div class="target-sub-val">Target: ${fmtNum(s.target_qty_laptop)} Unit ${renderAchBadge(s.pencapaian_qty_laptop_pct)}</div>`
+                            : `<div class="target-sub-val">Target Qty belum diisi</div>`}
                     </td>
                     <td class="text-right num-acct">
                         <strong>${fmtIDR(s.total_omzet)}</strong>
@@ -1006,6 +1013,7 @@ function renderSalesSummaryTable(salesSummary, grandTotalOmzet) {
     });
 
     if (tfoot) {
+        const teamPctQtyLap = sumTargetQtyLaptop > 0 ? (sumQtyLaptop / sumTargetQtyLaptop) * 100 : null;
         const teamPctAll = sumTargetAll > 0 ? (sumOmzet / sumTargetAll) * 100 : null;
         const teamPctLap = sumTargetLaptop > 0 ? (sumOmzetLaptop / sumTargetLaptop) * 100 : null;
         const teamPctAcc = sumTargetAksesoris > 0 ? (sumOmzetAksesoris / sumTargetAksesoris) * 100 : null;
@@ -1015,6 +1023,7 @@ function renderSalesSummaryTable(salesSummary, grandTotalOmzet) {
                 <td colspan="2"><strong>Total Tim Sales</strong></td>
                 <td class="text-right num-acct">
                     <strong>${fmtNum(sumQtyLaptop)} Unit</strong>
+                    ${sumTargetQtyLaptop > 0 ? `<div class="target-sub-val">Target: ${fmtNum(sumTargetQtyLaptop)} Unit ${renderAchBadge(teamPctQtyLap)}</div>` : ''}
                 </td>
                 <td class="text-right num-acct">
                     <strong>${fmtIDR(sumOmzet)}</strong>
@@ -1300,6 +1309,7 @@ function updateTargetSplitDisplay(rawNumericValue) {
 
 function syncTargetFormFromSales(namaSales) {
     const inputAll = document.getElementById('targetAllRevenue');
+    const inputQtyLap = document.getElementById('targetQtyLaptop');
     const inputKla = document.getElementById('targetKlaCare');
     const inputNorton = document.getElementById('targetNorton');
     const inputSg = document.getElementById('targetScreenGuard');
@@ -1319,12 +1329,14 @@ function syncTargetFormFromSales(namaSales) {
             inputAll.value = '';
             updateTargetSplitDisplay(0);
         }
+        if (inputQtyLap) inputQtyLap.value = found.target_qty_laptop > 0 ? found.target_qty_laptop : '';
         inputKla.value = found.target_kla_care > 0 ? found.target_kla_care : '';
         inputNorton.value = found.target_norton > 0 ? found.target_norton : '';
         inputSg.value = found.target_screen_guard > 0 ? found.target_screen_guard : '';
     } else {
         inputAll.value = '';
         updateTargetSplitDisplay(0);
+        if (inputQtyLap) inputQtyLap.value = '';
         inputKla.value = '';
         inputNorton.value = '';
         inputSg.value = '';
@@ -1354,7 +1366,7 @@ function renderSavedTargetsTable(targets) {
 
     if (!targets || targets.length === 0) {
         const lbl = getTargetPeriodLabel(state.targetFilter.bulan, state.targetFilter.tahun);
-        tbody.innerHTML = `<tr><td colspan="9" class="empty-cell">Belum ada target sales untuk periode ${escHtml(lbl)}. Pilih sales dan isi target di samping.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">Belum ada target sales untuk periode ${escHtml(lbl)}. Pilih sales dan isi target di samping.</td></tr>`;
         if (tfoot) tfoot.innerHTML = '';
         return;
     }
@@ -1362,6 +1374,7 @@ function renderSavedTargetsTable(targets) {
     let sumAll = 0;
     let sumLap = 0;
     let sumAcc = 0;
+    let sumQtyLap = 0;
     let sumKla = 0;
     let sumNorton = 0;
     let sumSg = 0;
@@ -1371,6 +1384,7 @@ function renderSavedTargetsTable(targets) {
             sumAll += t.target_all_revenue;
             sumLap += t.target_laptop;
             sumAcc += t.target_aksesoris;
+            sumQtyLap += t.target_qty_laptop || 0;
             sumKla += t.target_kla_care || 0;
             sumNorton += t.target_norton || 0;
             sumSg += t.target_screen_guard || 0;
@@ -1382,6 +1396,7 @@ function renderSavedTargetsTable(targets) {
                     <td class="text-right num-acct"><strong>${t.target_all_revenue > 0 ? fmtIDR(t.target_all_revenue) : '-'}</strong></td>
                     <td class="text-right num-acct">${t.target_laptop > 0 ? fmtIDR(t.target_laptop) : '-'}</td>
                     <td class="text-right num-acct">${t.target_aksesoris > 0 ? fmtIDR(t.target_aksesoris) : '-'}</td>
+                    <td class="text-right num-acct">${t.target_qty_laptop > 0 ? `${fmtNum(t.target_qty_laptop)} Unit` : '-'}</td>
                     <td class="text-right num-acct">${t.target_kla_care > 0 ? fmtNum(t.target_kla_care) : '-'}</td>
                     <td class="text-right num-acct">${t.target_norton > 0 ? fmtNum(t.target_norton) : '-'}</td>
                     <td class="text-right num-acct">${t.target_screen_guard > 0 ? fmtNum(t.target_screen_guard) : '-'}</td>
@@ -1450,6 +1465,8 @@ function renderSavedTargetsTable(targets) {
                 showToast(res.message, 'success');
                 if (document.getElementById('targetNamaSales').value === name) {
                     document.getElementById('targetAllRevenue').value = '';
+                    const qtyLapEl = document.getElementById('targetQtyLaptop');
+                    if (qtyLapEl) qtyLapEl.value = '';
                     document.getElementById('targetKlaCare').value = '';
                     document.getElementById('targetNorton').value = '';
                     document.getElementById('targetScreenGuard').value = '';
@@ -1470,6 +1487,7 @@ function renderSavedTargetsTable(targets) {
                 <td class="text-right num-acct"><strong>${sumAll > 0 ? fmtIDR(sumAll) : '-'}</strong></td>
                 <td class="text-right num-acct"><strong>${sumLap > 0 ? fmtIDR(sumLap) : '-'}</strong></td>
                 <td class="text-right num-acct"><strong>${sumAcc > 0 ? fmtIDR(sumAcc) : '-'}</strong></td>
+                <td class="text-right num-acct"><strong>${sumQtyLap > 0 ? `${fmtNum(sumQtyLap)} Unit` : '-'}</strong></td>
                 <td class="text-right num-acct"><strong>${sumKla > 0 ? fmtNum(sumKla) : '-'}</strong></td>
                 <td class="text-right num-acct"><strong>${sumNorton > 0 ? fmtNum(sumNorton) : '-'}</strong></td>
                 <td class="text-right num-acct"><strong>${sumSg > 0 ? fmtNum(sumSg) : '-'}</strong></td>
@@ -1485,6 +1503,7 @@ async function handleTargetSalesSubmit(e) {
     const periodeBulan = parseInt(document.getElementById('targetPeriodeBulan')?.value || '0', 10);
     const periodeTahun = parseInt(document.getElementById('targetPeriodeTahun')?.value || '0', 10);
     const targetAll = parseAccounting(document.getElementById('targetAllRevenue').value);
+    const targetQtyLaptop = Math.max(0, parseInt(document.getElementById('targetQtyLaptop')?.value || '0', 10) || 0);
     const targetKlaCare = Math.max(0, parseInt(document.getElementById('targetKlaCare').value || '0', 10) || 0);
     const targetNorton = Math.max(0, parseInt(document.getElementById('targetNorton').value || '0', 10) || 0);
     const targetScreenGuard = Math.max(0, parseInt(document.getElementById('targetScreenGuard').value || '0', 10) || 0);
@@ -1497,7 +1516,7 @@ async function handleTargetSalesSubmit(e) {
         showToast('Silakan pilih Periode Bulan dan Tahun yang valid.', 'error');
         return;
     }
-    if (targetAll <= 0 && targetKlaCare <= 0 && targetNorton <= 0 && targetScreenGuard <= 0) {
+    if (targetAll <= 0 && targetQtyLaptop <= 0 && targetKlaCare <= 0 && targetNorton <= 0 && targetScreenGuard <= 0) {
         showToast('Masukkan minimal satu nilai target lebih dari 0.', 'error');
         return;
     }
@@ -1513,6 +1532,7 @@ async function handleTargetSalesSubmit(e) {
                 periode_bulan: periodeBulan,
                 periode_tahun: periodeTahun,
                 target_all_revenue: targetAll,
+                target_qty_laptop: targetQtyLaptop,
                 target_kla_care: targetKlaCare,
                 target_norton: targetNorton,
                 target_screen_guard: targetScreenGuard,

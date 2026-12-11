@@ -254,6 +254,7 @@ CREATE TABLE `target_sales` (
   `target_all_revenue` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   `target_laptop` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   `target_aksesoris` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `target_qty_laptop` INT NOT NULL DEFAULT 0,
   `target_kla_care` INT NOT NULL DEFAULT 0,
   `target_norton` INT NOT NULL DEFAULT 0,
   `target_screen_guard` INT NOT NULL DEFAULT 0,

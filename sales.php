@@ -262,7 +262,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <div class="card-header">
                                 <div>
                                     <h3 class="card-title">Rekapitulasi Performa per Nama Sales</h3>
-                                    <p class="card-desc">Realisasi omzet dan perbandingan terhadap Target All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
+                                    <p class="card-desc">Realisasi Qty Laptop &amp; omzet serta perbandingan terhadap Target Qty Laptop, All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
                                 </div>
                                 <div class="card-header-actions">
                                     <div class="card-date-filter" data-recap-card="sales_summary">
@@ -281,7 +281,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                         <tr>
                                             <th class="col-no">#</th>
                                             <th>Nama Sales</th>
-                                            <th class="text-right">Qty (Laptop, Tablet &amp; Prosesor)</th>
+                                            <th class="text-right">Qty vs Target Laptop</th>
                                             <th class="text-right">Realisasi vs Target All Revenue</th>
                                             <th class="text-right">Target Laptop (90%)</th>
                                             <th class="text-right">Target Aksesoris (10%)</th>

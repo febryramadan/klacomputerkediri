@@ -429,6 +429,7 @@ function renderSalesSummaryTable(salesSummary) {
     }
 
     let sumQtyLaptop = 0;
+    let sumTargetQtyLaptop = 0;
     let sumOmzet = 0;
     let sumOmzetLaptop = 0;
     let sumOmzetAksesoris = 0;
@@ -439,9 +440,11 @@ function renderSalesSummaryTable(salesSummary) {
     tbody.innerHTML = salesSummary
         .map((s, idx) => {
             const hasTarget = s.target_all_revenue > 0;
+            const hasQtyTarget = (s.target_qty_laptop || 0) > 0;
             const mine = isMyRow(s.nama_sales);
 
             sumQtyLaptop += s.qty_laptop || 0;
+            sumTargetQtyLaptop += s.target_qty_laptop || 0;
             sumOmzet += s.total_omzet;
             sumOmzetLaptop += s.omzet_laptop || 0;
             sumOmzetAksesoris += s.omzet_aksesoris || 0;
@@ -461,7 +464,12 @@ function renderSalesSummaryTable(salesSummary) {
                             </div>
                         </div>
                     </td>
-                    <td class="text-right num-acct"><strong>${fmtNum(s.qty_laptop || 0)} Unit</strong></td>
+                    <td class="text-right num-acct">
+                        <strong>${fmtNum(s.qty_laptop || 0)} Unit</strong>
+                        ${hasQtyTarget
+                            ? `<div class="target-sub-val">Target: ${fmtNum(s.target_qty_laptop)} Unit ${renderAchBadge(s.pencapaian_qty_laptop_pct)}</div>`
+                            : `<div class="target-sub-val">Target Qty belum diisi</div>`}
+                    </td>
                     <td class="text-right num-acct">
                         <strong>${fmtIDR(s.total_omzet)}</strong>
                         ${hasTarget
@@ -487,6 +495,7 @@ function renderSalesSummaryTable(salesSummary) {
         })
         .join('');
 
+    const teamPctQtyLap = sumTargetQtyLaptop > 0 ? (sumQtyLaptop / sumTargetQtyLaptop) * 100 : null;
     const teamPctAll = sumTargetAll > 0 ? (sumOmzet / sumTargetAll) * 100 : null;
     const teamPctLap = sumTargetLaptop > 0 ? (sumOmzetLaptop / sumTargetLaptop) * 100 : null;
     const teamPctAcc = sumTargetAksesoris > 0 ? (sumOmzetAksesoris / sumTargetAksesoris) * 100 : null;
@@ -494,7 +503,10 @@ function renderSalesSummaryTable(salesSummary) {
     tfoot.innerHTML = `
         <tr class="summary-row">
             <td colspan="2"><strong>Total Tim Sales</strong></td>
-            <td class="text-right num-acct"><strong>${fmtNum(sumQtyLaptop)} Unit</strong></td>
+            <td class="text-right num-acct">
+                <strong>${fmtNum(sumQtyLaptop)} Unit</strong>
+                ${sumTargetQtyLaptop > 0 ? `<div class="target-sub-val">Target: ${fmtNum(sumTargetQtyLaptop)} Unit ${renderAchBadge(teamPctQtyLap)}</div>` : ''}
+            </td>
             <td class="text-right num-acct">
                 <strong>${fmtIDR(sumOmzet)}</strong>
                 ${sumTargetAll > 0 ? `<div class="target-sub-val">Target: ${fmtIDR(sumTargetAll)} ${renderAchBadge(teamPctAll)}</div>` : ''}

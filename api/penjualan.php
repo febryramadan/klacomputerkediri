@@ -80,7 +80,7 @@ function fetchTargetSalesByPeriod(PDO $pdo, int $bulan, int $tahun): array
     $stmt = $pdo->prepare("
         SELECT id, nama_sales, periode_bulan, periode_tahun,
                target_all_revenue, target_laptop, target_aksesoris,
-               target_kla_care, target_norton, target_screen_guard, updated_at
+               target_qty_laptop, target_kla_care, target_norton, target_screen_guard, updated_at
         FROM target_sales
         WHERE periode_bulan = :bulan AND periode_tahun = :tahun
         ORDER BY nama_sales ASC
@@ -102,6 +102,7 @@ function fetchTargetSalesByPeriod(PDO $pdo, int $bulan, int $tahun): array
             'target_all_revenue'  => (float)$tr['target_all_revenue'],
             'target_laptop'       => (float)$tr['target_laptop'],
             'target_aksesoris'    => (float)$tr['target_aksesoris'],
+            'target_qty_laptop'   => (int)$tr['target_qty_laptop'],
             'target_kla_care'     => (int)$tr['target_kla_care'],
             'target_norton'       => (int)$tr['target_norton'],
             'target_screen_guard' => (int)$tr['target_screen_guard'],
@@ -702,23 +703,27 @@ try {
                 $targetAll = $t ? $t['target_all_revenue'] : 0.0;
                 $targetLaptop = $t ? $t['target_laptop'] : 0.0;
                 $targetAksesoris = $t ? $t['target_aksesoris'] : 0.0;
+                $targetQtyLaptop = $t ? (int)($t['target_qty_laptop'] ?? 0) : 0;
+                $qtyLaptop = (int)$r['qty_laptop'];
 
                 return [
-                    'nama_sales'             => $r['nama_sales'],
-                    'total_baris'            => (int)$r['total_baris'],
-                    'baris_berbayar'         => (int)$r['baris_berbayar'],
-                    'baris_bonus'            => (int)$r['baris_bonus'],
-                    'total_qty'              => (int)$r['total_qty'],
-                    'qty_laptop'             => (int)$r['qty_laptop'],
-                    'total_omzet'            => $totalOmzet,
-                    'omzet_laptop'           => $omzetLaptop,
-                    'omzet_aksesoris'        => $omzetAksesoris,
-                    'target_all_revenue'     => $targetAll,
-                    'target_laptop'          => $targetLaptop,
-                    'target_aksesoris'       => $targetAksesoris,
+                    'nama_sales'               => $r['nama_sales'],
+                    'total_baris'              => (int)$r['total_baris'],
+                    'baris_berbayar'           => (int)$r['baris_berbayar'],
+                    'baris_bonus'              => (int)$r['baris_bonus'],
+                    'total_qty'                => (int)$r['total_qty'],
+                    'qty_laptop'               => $qtyLaptop,
+                    'total_omzet'              => $totalOmzet,
+                    'omzet_laptop'             => $omzetLaptop,
+                    'omzet_aksesoris'          => $omzetAksesoris,
+                    'target_all_revenue'       => $targetAll,
+                    'target_laptop'            => $targetLaptop,
+                    'target_aksesoris'         => $targetAksesoris,
+                    'target_qty_laptop'        => $targetQtyLaptop,
                     'pencapaian_all_pct'       => $targetAll > 0 ? round(($totalOmzet / $targetAll) * 100, 2) : null,
                     'pencapaian_laptop_pct'    => $targetLaptop > 0 ? round(($omzetLaptop / $targetLaptop) * 100, 2) : null,
                     'pencapaian_aksesoris_pct' => $targetAksesoris > 0 ? round(($omzetAksesoris / $targetAksesoris) * 100, 2) : null,
+                    'pencapaian_qty_laptop_pct'=> $targetQtyLaptop > 0 ? round(($qtyLaptop / $targetQtyLaptop) * 100, 2) : null,
                     'h2_count'               => (int)$r['h2_count'],
                     'h1_count'               => (int)$r['h1_count'],
                     'hd_count'               => (int)$r['hd_count'],
@@ -1825,7 +1830,7 @@ try {
             $stmt = $pdo->prepare("
                 SELECT id, nama_sales, periode_bulan, periode_tahun,
                        target_all_revenue, target_laptop, target_aksesoris,
-                       target_kla_care, target_norton, target_screen_guard, updated_at
+                       target_qty_laptop, target_kla_care, target_norton, target_screen_guard, updated_at
                 FROM target_sales
                 WHERE {$whereSql}
                 ORDER BY periode_tahun DESC, periode_bulan DESC, nama_sales ASC
@@ -1868,6 +1873,7 @@ try {
                     'target_all_revenue'  => (float)$r['target_all_revenue'],
                     'target_laptop'       => (float)$r['target_laptop'],
                     'target_aksesoris'    => (float)$r['target_aksesoris'],
+                    'target_qty_laptop'   => (int)$r['target_qty_laptop'],
                     'target_kla_care'     => (int)$r['target_kla_care'],
                     'target_norton'       => (int)$r['target_norton'],
                     'target_screen_guard' => (int)$r['target_screen_guard'],
@@ -1899,6 +1905,7 @@ try {
                 $targetAll = max(0.0, (float)$rawRevenue);
             }
 
+            $targetQtyLaptop = max(0, (int)($input['target_qty_laptop'] ?? 0));
             $targetKlaCare = max(0, (int)($input['target_kla_care'] ?? 0));
             $targetNorton = max(0, (int)($input['target_norton'] ?? 0));
             $targetScreenGuard = max(0, (int)($input['target_screen_guard'] ?? 0));
@@ -1912,7 +1919,7 @@ try {
             if ($periodeTahun < 2000 || $periodeTahun > 2100) {
                 jsonResponse(['success' => false, 'message' => 'Periode tahun tidak valid.'], 422);
             }
-            if ($targetAll <= 0 && $targetKlaCare <= 0 && $targetNorton <= 0 && $targetScreenGuard <= 0) {
+            if ($targetAll <= 0 && $targetQtyLaptop <= 0 && $targetKlaCare <= 0 && $targetNorton <= 0 && $targetScreenGuard <= 0) {
                 jsonResponse(['success' => false, 'message' => 'Masukkan minimal satu nilai target lebih dari 0.'], 422);
             }
 
@@ -1921,13 +1928,14 @@ try {
 
             $stmt = $pdo->prepare("
                 INSERT INTO target_sales
-                    (nama_sales, periode_bulan, periode_tahun, target_all_revenue, target_laptop, target_aksesoris, target_kla_care, target_norton, target_screen_guard)
+                    (nama_sales, periode_bulan, periode_tahun, target_all_revenue, target_laptop, target_aksesoris, target_qty_laptop, target_kla_care, target_norton, target_screen_guard)
                 VALUES
-                    (:nama_sales, :periode_bulan, :periode_tahun, :target_all, :target_laptop, :target_aksesoris, :target_kla_care, :target_norton, :target_screen_guard)
+                    (:nama_sales, :periode_bulan, :periode_tahun, :target_all, :target_laptop, :target_aksesoris, :target_qty_laptop, :target_kla_care, :target_norton, :target_screen_guard)
                 ON DUPLICATE KEY UPDATE
                     target_all_revenue  = VALUES(target_all_revenue),
                     target_laptop       = VALUES(target_laptop),
                     target_aksesoris    = VALUES(target_aksesoris),
+                    target_qty_laptop   = VALUES(target_qty_laptop),
                     target_kla_care     = VALUES(target_kla_care),
                     target_norton       = VALUES(target_norton),
                     target_screen_guard = VALUES(target_screen_guard)
@@ -1939,6 +1947,7 @@ try {
                 ':target_all'          => $targetAll,
                 ':target_laptop'       => $targetLaptop,
                 ':target_aksesoris'    => $targetAksesoris,
+                ':target_qty_laptop'   => $targetQtyLaptop,
                 ':target_kla_care'     => $targetKlaCare,
                 ':target_norton'       => $targetNorton,
                 ':target_screen_guard' => $targetScreenGuard,
@@ -1956,6 +1965,7 @@ try {
                     'target_all_revenue'  => $targetAll,
                     'target_laptop'       => $targetLaptop,
                     'target_aksesoris'    => $targetAksesoris,
+                    'target_qty_laptop'   => $targetQtyLaptop,
                     'target_kla_care'     => $targetKlaCare,
                     'target_norton'       => $targetNorton,
                     'target_screen_guard' => $targetScreenGuard,

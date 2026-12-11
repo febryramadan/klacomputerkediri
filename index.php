@@ -487,7 +487,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <div class="card-header">
                             <div>
                                 <h3 class="card-title">Rekapitulasi Performa per Nama Sales</h3>
-                                <p class="card-desc">Realisasi omzet dan perbandingan terhadap Target All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
+                                <p class="card-desc">Realisasi Qty Laptop &amp; omzet serta perbandingan terhadap Target Qty Laptop, All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
                             </div>
                             <div class="card-header-actions">
                                 <div class="card-date-filter" data-recap-card="sales_summary">
@@ -512,7 +512,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <tr>
                                         <th>#</th>
                                         <th>Nama Sales</th>
-                                        <th class="text-right">Qty (Laptop, Tablet &amp; Prosesor)</th>
+                                        <th class="text-right">Qty vs Target Laptop</th>
                                         <th class="text-right">Realisasi vs Target All Revenue</th>
                                         <th class="text-right">Target Laptop (90%)</th>
                                         <th class="text-right">Target Aksesoris (10%)</th>
@@ -1363,6 +1363,12 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                         </div>
                                     </div>
 
+                                    <div class="form-group">
+                                        <label for="targetQtyLaptop">Target Qty Laptop (Unit)</label>
+                                        <input type="number" id="targetQtyLaptop" name="target_qty_laptop" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        <span class="field-help">Target jumlah unit Laptop, Tablet &amp; Prosesor terjual pada periode terpilih (ditampilkan di Performa Sales)</span>
+                                    </div>
+
                                     <div class="target-subdivider">Target Komitmen Cross-Selling (Unit / Qty)</div>
 
                                     <div class="form-row form-row-3">
@@ -1407,6 +1413,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                                 <th class="text-right">Target All Revenue</th>
                                                 <th class="text-right">Laptop (90%)</th>
                                                 <th class="text-right">Aksesoris (10%)</th>
+                                                <th class="text-right">Qty Laptop</th>
                                                 <th class="text-right">KLA Care</th>
                                                 <th class="text-right">Norton</th>
                                                 <th class="text-right">Screen Guard</th>
@@ -1414,7 +1421,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                             </tr>
                                         </thead>
                                         <tbody id="savedTargetsBody">
-                                            <tr><td colspan="9" class="empty-cell">Memuat daftar target sales...</td></tr>
+                                            <tr><td colspan="10" class="empty-cell">Memuat daftar target sales...</td></tr>
                                         </tbody>
                                         <tfoot id="savedTargetsFoot"></tfoot>
                                     </table>
