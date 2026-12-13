@@ -245,6 +245,10 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
             $hargaH = erpCleanCell($row[22] ?? '-');
             $kelompok = erpCleanCell($row[24] ?? '');
             $merk = erpCleanCell($row[25] ?? '');
+            $sn = erpCleanCell($row[29] ?? '');
+            if ($sn === '-' || strtoupper($sn) === 'NAN') {
+                $sn = '';
+            }
 
             // Pengaman ganda: jika filter OFF aktif, pastikan hanya transaksi Offline
             if (strtoupper($cfg['kode_marketplace']) === 'OFF' && $status !== '' && strcasecmp($status, 'Offline') !== 0) {
@@ -284,6 +288,7 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
                 'nama_customer'     => $namaCustomer !== '' ? $namaCustomer : null,
                 'kelompok'          => $kelompok !== '' ? $kelompok : null,
                 'merk'              => $merk !== '' ? $merk : null,
+                'sn'                => $sn !== '' ? mb_substr($sn, 0, 120) : null,
             ];
         }
 
@@ -321,9 +326,9 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
 
             $ins = $pdo->prepare("
                 INSERT INTO penjualan
-                    (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+                    (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk, sn)
                 VALUES
-                    (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+                    (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk, :sn)
             ");
 
             foreach ($records as $r) {
@@ -338,6 +343,7 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
                     ':nama_customer'     => $r['nama_customer'],
                     ':kelompok'          => $r['kelompok'],
                     ':merk'              => $r['merk'],
+                    ':sn'                => $r['sn'],
                 ]);
             }
 

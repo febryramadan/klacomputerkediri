@@ -88,6 +88,10 @@ function parseSalesCsvFile(string $filePath): array
         $customer = $getCol($row, ['nama customer', 'customer']);
         $kelompok = $getCol($row, ['kelompok', 'kategori']);
         $merk = $getCol($row, ['merk', 'brand']);
+        $sn = $getCol($row, ['sn', 'serial number', 'no. sn', 'no sn', 'no_sn', 'serial']);
+        if ($sn === '-' || strtoupper($sn) === 'NAN') {
+            $sn = '';
+        }
 
         $qty = (int)preg_replace('/[^\d\-]/', '', $qtyRaw);
         $jumlahClean = str_replace([',', 'Rp', 'rp', ' '], '', $jumlahRaw);
@@ -108,6 +112,7 @@ function parseSalesCsvFile(string $filePath): array
             'nama_customer' => $customer !== '' ? $customer : null,
             'kelompok' => $kelompok !== '' ? $kelompok : null,
             'merk' => $merk !== '' ? $merk : null,
+            'sn' => $sn !== '' ? mb_substr($sn, 0, 120) : null,
         ];
     }
 

@@ -97,21 +97,21 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </button>
                     <div class="nav-group-items">
                         <?php if ($isSuperAdmin): ?>
-                        <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-                            <span>Preview Report Sales</span>
+                        <a href="#price-list" class="nav-item" data-section="price-list" id="navPriceList">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                            <span>Price List</span>
                         </a>
                         <a href="#laptop-aging" class="nav-item" data-section="laptop-aging" id="navLaptopAging">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
                         </a>
+                        <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+                            <span>Preview Report Sales</span>
+                        </a>
                         <a href="#penjualan-lsi" class="nav-item" data-section="penjualan-lsi" id="navPenjualanLsi">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                             <span>Penjualan LSI</span>
-                        </a>
-                        <a href="#price-list" class="nav-item" data-section="price-list" id="navPriceList">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                            <span>Price List</span>
                         </a>
                         <?php endif; ?>
                         <a href="#section-transactions" class="nav-item" data-section="transactions">
@@ -268,10 +268,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             </select>
                         </div>
                         <div class="filter-group filter-search">
-                            <label for="filterSearch">Cari Barang / Sales / Faktur</label>
+                            <label for="filterSearch">Cari Barang / SN / Sales / Faktur</label>
                             <div class="search-input-wrap">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                <input type="text" id="filterSearch" class="form-control" placeholder="Contoh: Ideapad, LOQ, Advan, Mouse...">
+                                <input type="text" id="filterSearch" class="form-control" placeholder="Contoh: Ideapad, LOQ, SN, Advan, Mouse...">
                             </div>
                         </div>
                     </div>
@@ -1631,6 +1631,11 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <input type="text" id="txNamaBarang" name="nama_barang" class="form-control" required placeholder="Contoh: Ideapad Slim 3 82XN00C5ID">
                     </div>
 
+                    <div class="form-group">
+                        <label for="txSn">Serial Number / SN (Opsional)</label>
+                        <input type="text" id="txSn" name="sn" class="form-control" placeholder="Kosongkan jika barang tidak memiliki SN" autocomplete="off">
+                    </div>
+
                     <div class="form-row form-row-3">
                         <div class="form-group">
                             <label for="txQty">Qty <span class="req">*</span></label>
@@ -1801,6 +1806,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <div class="form-group">
                                 <label for="mapMerk">Merk</label>
                                 <select id="mapMerk" class="form-control form-control-sm map-select" data-field="merk"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mapSn">SN (Serial Number)</label>
+                                <select id="mapSn" class="form-control form-control-sm map-select" data-field="sn"></select>
                             </div>
                         </div>
                     </details>

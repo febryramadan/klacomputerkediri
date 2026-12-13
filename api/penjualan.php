@@ -188,13 +188,14 @@ function buildFilterWhere(array $query): array
 
     $search = trim((string)($query['search'] ?? ''));
     if ($search !== '') {
-        $conditions[] = '(nama_barang LIKE :search1 OR nama_sales LIKE :search2 OR no_faktur LIKE :search3 OR nama_customer LIKE :search4 OR harga_h LIKE :search5)';
+        $conditions[] = '(nama_barang LIKE :search1 OR nama_sales LIKE :search2 OR no_faktur LIKE :search3 OR nama_customer LIKE :search4 OR harga_h LIKE :search5 OR sn LIKE :search6)';
         $like = '%' . $search . '%';
         $params[':search1'] = $like;
         $params[':search2'] = $like;
         $params[':search3'] = $like;
         $params[':search4'] = $like;
         $params[':search5'] = $like;
+        $params[':search6'] = $like;
     }
 
     $whereSql = empty($conditions) ? '1=1' : implode(' AND ', $conditions);
@@ -347,6 +348,10 @@ function normalizeUploadedRecords(array $rawRows): array
         $customer = trim((string)($r['nama_customer'] ?? ''));
         $kelompok = trim((string)($r['kelompok'] ?? ''));
         $merk = trim((string)($r['merk'] ?? ''));
+        $sn = trim((string)($r['sn'] ?? ''));
+        if ($sn === '-' || strtoupper($sn) === 'NAN') {
+            $sn = '';
+        }
 
         $valid[] = [
             'nama_sales'        => $sales,
@@ -359,6 +364,7 @@ function normalizeUploadedRecords(array $rawRows): array
             'nama_customer'     => ($customer !== '' && strtoupper($customer) !== 'NAN') ? $customer : null,
             'kelompok'          => ($kelompok !== '' && strtoupper($kelompok) !== 'NAN') ? $kelompok : null,
             'merk'              => ($merk !== '' && strtoupper($merk) !== 'NAN') ? $merk : null,
+            'sn'                => $sn !== '' ? mb_substr($sn, 0, 120) : null,
         ];
     }
 
@@ -1648,7 +1654,7 @@ try {
             $totals = $sumStmt->fetch();
 
             $sql = "
-                SELECT id, nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk
+                SELECT id, nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk, sn
                 FROM penjualan
                 WHERE {$where}
                 ORDER BY {$sortBy} {$sortDir}, id ASC
@@ -1674,6 +1680,7 @@ try {
                 'nama_customer'     => $r['nama_customer'],
                 'kelompok'          => $r['kelompok'],
                 'merk'              => $r['merk'],
+                'sn'                => $r['sn'],
             ], $stmt->fetchAll());
 
             jsonResponse([
@@ -1708,14 +1715,16 @@ try {
             $noFaktur = trim((string)($input['no_faktur'] ?? '')) ?: null;
             $namaCustomer = trim((string)($input['nama_customer'] ?? '')) ?: null;
             $kelompok = trim((string)($input['kelompok'] ?? '')) ?: null;
+            $snRaw = trim((string)($input['sn'] ?? ''));
+            $sn = ($snRaw !== '' && $snRaw !== '-') ? mb_substr($snRaw, 0, 120) : null;
 
             if ($namaSales === '' || $namaBarang === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || $qty <= 0 || $hargaH === '') {
                 jsonResponse(['success' => false, 'message' => 'Lengkapi seluruh kolom wajib: Nama Sales, Tanggal Transaksi, Nama Barang, Qty (> 0), dan Harga (Kolom H).'], 422);
             }
 
             $stmt = $pdo->prepare("
-                INSERT INTO penjualan (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok)
-                VALUES (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok)
+                INSERT INTO penjualan (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, sn)
+                VALUES (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :sn)
             ");
             $stmt->execute([
                 ':nama_sales'        => $namaSales,
@@ -1727,6 +1736,7 @@ try {
                 ':no_faktur'         => $noFaktur,
                 ':nama_customer'     => $namaCustomer,
                 ':kelompok'          => $kelompok,
+                ':sn'                => $sn,
             ]);
 
             jsonResponse([
@@ -1753,6 +1763,8 @@ try {
             $noFaktur = trim((string)($input['no_faktur'] ?? '')) ?: null;
             $namaCustomer = trim((string)($input['nama_customer'] ?? '')) ?: null;
             $kelompok = trim((string)($input['kelompok'] ?? '')) ?: null;
+            $snRaw = trim((string)($input['sn'] ?? ''));
+            $sn = ($snRaw !== '' && $snRaw !== '-') ? mb_substr($snRaw, 0, 120) : null;
 
             if ($id <= 0 || $namaSales === '' || $namaBarang === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || $qty <= 0 || $hargaH === '') {
                 jsonResponse(['success' => false, 'message' => 'Data tidak lengkap atau ID tidak valid.'], 422);
@@ -1768,7 +1780,8 @@ try {
                     harga_h = :harga_h,
                     no_faktur = :no_faktur,
                     nama_customer = :nama_customer,
-                    kelompok = :kelompok
+                    kelompok = :kelompok,
+                    sn = :sn
                 WHERE id = :id
             ");
             $stmt->execute([
@@ -1782,6 +1795,7 @@ try {
                 ':no_faktur'         => $noFaktur,
                 ':nama_customer'     => $namaCustomer,
                 ':kelompok'          => $kelompok,
+                ':sn'                => $sn,
             ]);
 
             jsonResponse([
@@ -1832,9 +1846,9 @@ try {
                 }
                 $stmt = $pdo->prepare("
                     INSERT INTO penjualan
-                        (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+                        (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk, sn)
                     VALUES
-                        (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+                        (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk, :sn)
                 ");
                 foreach ($records as $r) {
                     $stmt->execute([
@@ -1848,6 +1862,7 @@ try {
                         ':nama_customer'     => $r['nama_customer'],
                         ':kelompok'          => $r['kelompok'],
                         ':merk'              => $r['merk'],
+                        ':sn'                => $r['sn'] ?? null,
                     ]);
                 }
                 $pdo->commit();
@@ -2127,9 +2142,9 @@ try {
 
                 $insertStmt = $pdo->prepare("
                     INSERT INTO penjualan
-                        (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+                        (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk, sn)
                     VALUES
-                        (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+                        (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk, :sn)
                 ");
                 foreach ($records as $r) {
                     $insertStmt->execute([
@@ -2143,6 +2158,7 @@ try {
                         ':nama_customer'     => $r['nama_customer'],
                         ':kelompok'          => $r['kelompok'],
                         ':merk'              => $r['merk'],
+                        ':sn'                => $r['sn'] ?? null,
                     ]);
                 }
 
@@ -2243,7 +2259,7 @@ try {
         case 'export_csv': {
             [$where, $params] = buildFilterWhere($_GET);
             $stmt = $pdo->prepare("
-                SELECT id, nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer
+                SELECT id, nama_sales, tanggal_transaksi, nama_barang, sn, qty, jumlah, harga_h, no_faktur, nama_customer
                 FROM penjualan
                 WHERE {$where}
                 ORDER BY tanggal_transaksi ASC, id ASC
@@ -2257,7 +2273,7 @@ try {
             $out = fopen('php://output', 'w');
             // UTF-8 BOM agar Excel langsung membaca karakter dengan benar
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['No', 'Nama Sales', 'Tanggal Transaksi', 'Nama Barang', 'Qty', 'Jumlah', 'Harga [Kolom H]', 'No. Faktur', 'Nama Customer']);
+            fputcsv($out, ['No', 'Nama Sales', 'Tanggal Transaksi', 'Nama Barang', 'SN', 'Qty', 'Jumlah', 'Harga [Kolom H]', 'No. Faktur', 'Nama Customer']);
 
             $no = 1;
             while ($row = $stmt->fetch()) {
@@ -2266,6 +2282,7 @@ try {
                     $row['nama_sales'],
                     $row['tanggal_transaksi'],
                     $row['nama_barang'],
+                    $row['sn'] ?? '',
                     $row['qty'],
                     $row['jumlah'],
                     $row['harga_h'],

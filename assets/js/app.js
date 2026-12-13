@@ -1581,6 +1581,10 @@ function renderTransactionsTable(rows, pagination, totals) {
             .map((r, idx) => {
                 const subMeta = [r.no_faktur, r.nama_customer].filter(Boolean).join(' · ');
                 const bonusBadge = r.jumlah <= 0 ? '<span class="badge-bonus">Bonus</span>' : '';
+                const snClean = String(r.sn || '').trim();
+                const snHtml = snClean && snClean !== '-'
+                    ? `<div class="tx-sn-row"><span class="tx-sn-label">SN:</span> <code class="aging-sn-code tx-sn-code">${escHtml(snClean)}</code></div>`
+                    : '';
                 return `
                     <tr>
                         <td>${startNo + idx + 1}</td>
@@ -1588,6 +1592,7 @@ function renderTransactionsTable(rows, pagination, totals) {
                         <td style="white-space:nowrap">${fmtDateID(r.tanggal_transaksi)}</td>
                         <td>
                             <div class="item-title">${escHtml(r.nama_barang)} ${bonusBadge}</div>
+                            ${snHtml}
                             ${subMeta ? `<div class="item-meta">${escHtml(subMeta)}</div>` : ''}
                         </td>
                         <td class="text-right"><strong>${fmtNum(r.qty)}</strong></td>
@@ -1702,6 +1707,8 @@ function openEditModal(row) {
     document.getElementById('txNamaSales').value = row.nama_sales;
     document.getElementById('txTanggal').value = row.tanggal_transaksi;
     document.getElementById('txNamaBarang').value = row.nama_barang;
+    const txSnEl = document.getElementById('txSn');
+    if (txSnEl) txSnEl.value = row.sn || '';
     document.getElementById('txQty').value = row.qty;
     document.getElementById('txJumlah').value = Math.round(row.jumlah);
     document.getElementById('txHargaH').value = row.harga_h;
@@ -1722,6 +1729,7 @@ async function handleTransactionSubmit(e) {
         nama_sales: document.getElementById('txNamaSales').value.trim(),
         tanggal_transaksi: document.getElementById('txTanggal').value,
         nama_barang: document.getElementById('txNamaBarang').value.trim(),
+        sn: (document.getElementById('txSn')?.value || '').trim(),
         qty: Number(document.getElementById('txQty').value),
         jumlah: Number(document.getElementById('txJumlah').value),
         harga_h: document.getElementById('txHargaH').value,
@@ -1791,6 +1799,7 @@ const COLUMN_ALIASES = {
     kelompok: ['kelompok', 'kategori', 'category', 'grup', 'group'],
     nama_customer: ['nama customer', 'customer', 'pelanggan', 'pembeli'],
     merk: ['merk', 'brand', 'merek'],
+    sn: ['sn', 'serial number', 'no. sn', 'no sn', 'no_sn', 'serial'],
 };
 
 function decodeHtmlEntities(str) {
@@ -1965,6 +1974,8 @@ function extractRecordsFromMapping() {
         const kelompok = String(getCell(row, m.kelompok) ?? '').trim();
         const customer = String(getCell(row, m.nama_customer) ?? '').trim();
         const merk = String(getCell(row, m.merk) ?? '').trim();
+        const snRaw = String(getCell(row, m.sn) ?? '').trim();
+        const snClean = snRaw && snRaw !== '-' && snRaw.toUpperCase() !== 'NAN' ? snRaw : '';
 
         records.push({
             nama_sales: sales,
@@ -1977,6 +1988,7 @@ function extractRecordsFromMapping() {
             kelompok: kelompok && kelompok.toUpperCase() !== 'NAN' ? kelompok : '',
             nama_customer: customer && customer.toUpperCase() !== 'NAN' ? customer : '',
             merk: merk && merk.toUpperCase() !== 'NAN' ? merk : '',
+            sn: snClean,
         });
     }
 

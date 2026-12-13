@@ -90,7 +90,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v8_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v9_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -140,20 +140,30 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
               `nama_customer` VARCHAR(150) DEFAULT NULL,
               `kelompok` VARCHAR(100) DEFAULT NULL,
               `merk` VARCHAR(100) DEFAULT NULL,
+              `sn` VARCHAR(120) DEFAULT NULL,
               `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
               PRIMARY KEY (`id`),
               KEY `idx_tanggal` (`tanggal_transaksi`),
               KEY `idx_sales` (`nama_sales`),
               KEY `idx_harga_h` (`harga_h`),
-              KEY `idx_no_faktur` (`no_faktur`)
+              KEY `idx_no_faktur` (`no_faktur`),
+              KEY `idx_sn` (`sn`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         ");
         $autoSeedIfEmpty = true;
     } else {
-        // Pastikan index idx_no_faktur ada pada tabel yang sudah dibuat sebelumnya
+        // Pastikan index idx_no_faktur & kolom sn ada pada tabel yang sudah dibuat sebelumnya
         $idxCheck = $pdo->query("SHOW INDEX FROM `penjualan` WHERE Key_name = 'idx_no_faktur'")->fetch();
         if ($idxCheck === false) {
             $pdo->exec("ALTER TABLE `penjualan` ADD INDEX `idx_no_faktur` (`no_faktur`)");
+        }
+        $penjualanCols = $pdo->query("SHOW COLUMNS FROM `penjualan`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('sn', $penjualanCols, true)) {
+            $pdo->exec("ALTER TABLE `penjualan` ADD COLUMN `sn` VARCHAR(120) DEFAULT NULL AFTER `merk`");
+        }
+        $snIdxCheck = $pdo->query("SHOW INDEX FROM `penjualan` WHERE Key_name = 'idx_sn'")->fetch();
+        if ($snIdxCheck === false) {
+            $pdo->exec("ALTER TABLE `penjualan` ADD INDEX `idx_sn` (`sn`)");
         }
     }
 
@@ -418,9 +428,9 @@ function seedDefaultCsvData(PDO $pdo): int
 
     $stmt = $pdo->prepare("
         INSERT INTO penjualan
-            (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk)
+            (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk, sn)
         VALUES
-            (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk)
+            (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk, :sn)
     ");
 
     $pdo->beginTransaction();
@@ -437,6 +447,7 @@ function seedDefaultCsvData(PDO $pdo): int
                 ':nama_customer'     => $r['nama_customer'],
                 ':kelompok'          => $r['kelompok'],
                 ':merk'              => $r['merk'],
+                ':sn'                => $r['sn'] ?? null,
             ]);
         }
         $pdo->commit();

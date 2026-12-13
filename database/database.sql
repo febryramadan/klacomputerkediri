@@ -24,12 +24,14 @@ CREATE TABLE `penjualan` (
   `nama_customer` VARCHAR(150) DEFAULT NULL,
   `kelompok` VARCHAR(100) DEFAULT NULL,
   `merk` VARCHAR(100) DEFAULT NULL,
+  `sn` VARCHAR(120) DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_tanggal` (`tanggal_transaksi`),
   KEY `idx_sales` (`nama_sales`),
   KEY `idx_harga_h` (`harga_h`),
-  KEY `idx_no_faktur` (`no_faktur`)
+  KEY `idx_no_faktur` (`no_faktur`),
+  KEY `idx_sn` (`sn`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `penjualan` (`nama_sales`, `tanggal_transaksi`, `nama_barang`, `qty`, `jumlah`, `harga_h`, `no_faktur`, `nama_customer`, `kelompok`, `merk`) VALUES
