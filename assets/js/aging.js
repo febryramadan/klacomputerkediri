@@ -1195,6 +1195,33 @@
             });
         }
 
+        const btnSyncSn = $('btnAgingSyncSn');
+        if (btnSyncSn) {
+            btnSyncSn.addEventListener('click', async () => {
+                const origHtml = btnSyncSn.innerHTML;
+                btnSyncSn.disabled = true;
+                btnSyncSn.textContent = 'Menyinkronkan SN...';
+                try {
+                    const res = await fetch(`${API_AGING}?action=sync_sn`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({}),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.message || 'Gagal menyinkronkan SN Laptop Aging.');
+                    }
+                    notify(data.message, 'success');
+                    await loadAgingData();
+                } catch (err) {
+                    notify(err.message, 'error');
+                } finally {
+                    btnSyncSn.disabled = false;
+                    btnSyncSn.innerHTML = origHtml;
+                }
+            });
+        }
+
         // Jika langsung buka URL dengan hash #laptop-aging
         if (window.location.hash === '#laptop-aging') {
             const navAging = $('navLaptopAging');

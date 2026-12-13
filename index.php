@@ -252,7 +252,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
 
                 <!-- Global Filter Panel -->
                 <section class="filter-card">
-                    <div class="filter-grid">
+                    <div class="filter-grid filter-grid-5">
                         <div class="filter-group">
                             <label for="filterDateFrom">Dari Tanggal</label>
                             <input type="date" id="filterDateFrom" class="form-control">
@@ -265,6 +265,13 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <label for="filterSales">Nama Sales</label>
                             <select id="filterSales" class="form-control">
                                 <option value="ALL">Semua Sales</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterLsiMode">Penjualan LSI</label>
+                            <select id="filterLsiMode" class="form-control">
+                                <option value="with_lsi" selected>With LSI</option>
+                                <option value="without_lsi">Without LSI</option>
                             </select>
                         </div>
                         <div class="filter-group filter-search">
@@ -292,10 +299,6 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <span id="kpiTodayDatePill">Hari Ini</span>
                                 </span>
                                 <span class="today-luxury-label">Revenue Hari Ini</span>
-                                <select id="lsiModeToday" class="lsi-mode-select lsi-mode-dark" aria-label="Filter LSI Pencapaian Hari Ini" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                    <option value="with_lsi" selected>With LSI</option>
-                                    <option value="without_lsi">Without LSI</option>
-                                </select>
                             </div>
                             <div class="today-luxury-revenue" id="kpiTodayRevenue">Rp 0</div>
                             <div class="today-luxury-meta" id="kpiTodayRevenueMeta">0 faktur transaksi hari ini</div>
@@ -360,13 +363,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             </div>
 
                             <div class="ontrack-pct-box">
-                                <div class="ontrack-pct-top">
-                                    <select id="lsiModeOnTrack" class="lsi-mode-select lsi-mode-dark" aria-label="Filter LSI On Track Achievement" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                        <option value="with_lsi" selected>With LSI</option>
-                                        <option value="without_lsi">Without LSI</option>
-                                    </select>
-                                    <span class="ontrack-pct-value" id="onTrackPct">0,0%</span>
-                                </div>
+                                <span class="ontrack-pct-value" id="onTrackPct">0,0%</span>
                                 <span class="ontrack-status-pill" id="onTrackStatusPill">On Fire</span>
                             </div>
                         </div>
@@ -436,13 +433,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <article class="kpi-card kpi-primary">
                             <div class="kpi-head">
                                 <span class="kpi-label">Total Jumlah (Omzet)</span>
-                                <div class="kpi-head-right">
-                                    <select id="lsiModeOmzet" class="lsi-mode-select lsi-mode-compact" aria-label="Filter LSI Total Omzet" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                        <option value="with_lsi" selected>With LSI</option>
-                                        <option value="without_lsi">Without LSI</option>
-                                    </select>
-                                    <span class="kpi-icon icon-blue">Rp</span>
-                                </div>
+                                <span class="kpi-icon icon-blue">Rp</span>
                             </div>
                             <div class="kpi-value" id="kpiTotalOmzet">Rp 0</div>
                             <div class="kpi-sub" id="kpiEstimasiAkhirBulan">Estimasi Akhir Bulan: Rp 0</div>
@@ -451,15 +442,9 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <article class="kpi-card">
                             <div class="kpi-head">
                                 <span class="kpi-label">Total Qty Terjual (Laptop, Tablet &amp; Prosesor)</span>
-                                <div class="kpi-head-right">
-                                    <select id="lsiModeUnit" class="lsi-mode-select lsi-mode-compact" aria-label="Filter LSI Pencapaian Unit" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                        <option value="with_lsi" selected>With LSI</option>
-                                        <option value="without_lsi">Without LSI</option>
-                                    </select>
-                                    <span class="kpi-icon icon-emerald">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                                    </span>
-                                </div>
+                                <span class="kpi-icon icon-emerald">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                </span>
                             </div>
                             <div class="kpi-value" id="kpiTotalQty">0 Unit</div>
                             <div class="kpi-sub" id="kpiQtyDetail">0 Laptop · 0 Tablet · 0 Prosesor</div>
@@ -525,10 +510,6 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                 <p class="card-desc">Realisasi Qty Laptop &amp; omzet serta perbandingan terhadap Target Qty Laptop, All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
                             </div>
                             <div class="card-header-actions">
-                                <select id="lsiModeSalesSummary" class="lsi-mode-select" aria-label="Filter LSI Performa Sales" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                    <option value="with_lsi" selected>With LSI</option>
-                                    <option value="without_lsi">Without LSI</option>
-                                </select>
                                 <div class="card-date-filter" data-recap-card="sales_summary">
                                     <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                     <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Performa Sales" title="Dari Tanggal">
@@ -962,6 +943,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     </label>
                                     <button type="button" class="btn btn-outline btn-sm hidden" id="btnAgingDeletePeriode" title="Hapus seluruh data pada periode aktif">
                                         Hapus Periode Ini
+                                    </button>
+                                    <button type="button" class="btn btn-outline btn-sm" id="btnAgingSyncSn" title="Sinkronisasi otomatis status terjual berdasarkan SN di Data Transaksi Penjualan">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        <span>Sync SN Penjualan</span>
                                     </button>
                                     <button type="button" class="btn btn-primary btn-sm" id="btnCardAgingImport">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>

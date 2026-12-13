@@ -132,6 +132,13 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                     </div>
                 </div>
                 <div class="topbar-actions">
+                    <div class="topbar-lsi-filter" id="salesGlobalLsiWrap">
+                        <label for="salesFilterLsiMode" class="topbar-lsi-label">LSI</label>
+                        <select id="salesFilterLsiMode" class="lsi-mode-select" aria-label="Filter Mode Penjualan LSI" title="Tampilkan pencapaian dengan atau tanpa Penjualan LSI">
+                            <option value="with_lsi" selected>With LSI</option>
+                            <option value="without_lsi">Without LSI</option>
+                        </select>
+                    </div>
                     <span class="user-greeting-pill">
                         Halo, <strong id="topbarUserName"><?= htmlspecialchars($currentUser['nama_lengkap'], ENT_QUOTES, 'UTF-8') ?></strong>
                     </span>
@@ -155,10 +162,6 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                         <span id="salesTodayDatePill">Hari Ini</span>
                                     </span>
                                     <span class="today-luxury-label">Revenue Hari Ini</span>
-                                    <select id="salesLsiModeToday" class="lsi-mode-select lsi-mode-dark" aria-label="Filter LSI Pencapaian Hari Ini" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                        <option value="with_lsi" selected>With LSI</option>
-                                        <option value="without_lsi">Without LSI</option>
-                                    </select>
                                 </div>
                                 <div class="today-luxury-revenue" id="salesTodayRevenue">Rp 0</div>
                                 <div class="today-luxury-meta" id="salesTodayRevenueMeta">0 faktur transaksi · 0 total item</div>
@@ -200,10 +203,6 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                 <div class="omzet-banner-label">
                                     <span class="omzet-rp-badge">Rp</span>
                                     <span>Total Jumlah (Omzet)</span>
-                                    <select id="salesLsiModeOmzet" class="lsi-mode-select lsi-mode-dark" aria-label="Filter LSI Total Omzet" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                        <option value="with_lsi" selected>With LSI</option>
-                                        <option value="without_lsi">Without LSI</option>
-                                    </select>
                                 </div>
                                 <div class="omzet-banner-value" id="salesTotalOmzet">Rp 0</div>
                             </div>
@@ -254,13 +253,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                 </div>
 
                                 <div class="ontrack-pct-box">
-                                    <div class="ontrack-pct-top">
-                                        <select id="salesLsiModeOnTrack" class="lsi-mode-select lsi-mode-dark" aria-label="Filter LSI On Track Achievement" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                            <option value="with_lsi" selected>With LSI</option>
-                                            <option value="without_lsi">Without LSI</option>
-                                        </select>
-                                        <span class="ontrack-pct-value" id="salesOnTrackPct">0,0%</span>
-                                    </div>
+                                    <span class="ontrack-pct-value" id="salesOnTrackPct">0,0%</span>
                                     <span class="ontrack-status-pill" id="salesOnTrackStatusPill">Gaspol Target!</span>
                                 </div>
                             </div>
@@ -337,10 +330,6 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                     <p class="card-desc">Realisasi Qty Laptop &amp; omzet serta perbandingan terhadap Target Qty Laptop, All Revenue, Laptop (90%), dan Aksesoris (10%)</p>
                                 </div>
                                 <div class="card-header-actions">
-                                    <select id="salesLsiModeSummary" class="lsi-mode-select" aria-label="Filter LSI Performa Sales" title="Tampilkan dengan atau tanpa Penjualan LSI">
-                                        <option value="with_lsi" selected>With LSI</option>
-                                        <option value="without_lsi">Without LSI</option>
-                                    </select>
                                     <div class="card-date-filter" data-recap-card="sales_summary">
                                         <svg class="cdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                         <input type="date" class="cdf-input cdf-from" aria-label="Dari tanggal Performa Sales" title="Dari Tanggal">

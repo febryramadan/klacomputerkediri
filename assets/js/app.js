@@ -22,6 +22,7 @@ const state = {
         date_from: '',
         date_to: '',
         sales: 'ALL',
+        lsi_mode: 'with_lsi',
         harga_h: 'ALL',
         tipe: 'all',
         search: '',
@@ -58,16 +59,6 @@ const state = {
         cs_norton: null,
         cs_sg: null,
     },
-    lsiModes: {
-        today: 'with_lsi',
-        ontrack: 'with_lsi',
-        omzet: 'with_lsi',
-        unit: 'with_lsi',
-        sales_summary: 'with_lsi',
-    },
-    lastKpi: null,
-    lastSalesSummary: [],
-    lastGrandTotalOmzet: 0,
 };
 
 function getLocalTodayIso() {
@@ -337,9 +328,7 @@ async function loadDashboardData() {
     renderSalesBarChart(data.sales_summary);
 
     if (!state.cardDates.sales_summary) {
-        state.lastSalesSummary = data.sales_summary || [];
-        state.lastGrandTotalOmzet = data.kpi?.total_omzet || 0;
-        renderSalesSummaryTable(state.lastSalesSummary, state.lastGrandTotalOmzet);
+        renderSalesSummaryTable(data.sales_summary || [], data.kpi?.total_omzet || 0);
     }
     if (!state.cardDates.h2_rate) {
         renderH2RateTable(data.h2_rate_laptop || []);
@@ -400,6 +389,7 @@ async function loadSingleRecapCard(cardKey) {
     if (df) params.set('date_from', df);
     if (dt) params.set('date_to', dt);
     if (state.filters.sales && state.filters.sales !== 'ALL') params.set('sales', state.filters.sales);
+    if (state.filters.lsi_mode) params.set('lsi_mode', state.filters.lsi_mode);
     if (state.filters.harga_h && state.filters.harga_h !== 'ALL') params.set('harga_h', state.filters.harga_h);
     if (state.filters.tipe && state.filters.tipe !== 'all') params.set('tipe', state.filters.tipe);
     if (state.filters.search) params.set('search', state.filters.search);
@@ -407,9 +397,7 @@ async function loadSingleRecapCard(cardKey) {
     try {
         const data = await fetchJson(`${API_BASE}?${params.toString()}`);
         if (cardKey === 'sales_summary') {
-            state.lastSalesSummary = data.sales_summary || [];
-            state.lastGrandTotalOmzet = data.kpi?.total_omzet || 0;
-            renderSalesSummaryTable(state.lastSalesSummary, state.lastGrandTotalOmzet);
+            renderSalesSummaryTable(data.sales_summary || [], data.kpi?.total_omzet || 0);
         } else if (cardKey === 'h2_rate') {
             renderH2RateTable(data.h2_rate_laptop || []);
         } else if (cardKey === 'cs_kla') {
@@ -521,18 +509,8 @@ function populateFilterOptions(filters) {
     }
 }
 
-function renderTodayLuxuryCard(kpi) {
-    if (!kpi) return;
-    const withLsi = state.lsiModes.today !== 'without_lsi';
-    const lsiRev = Number(kpi.today_lsi_revenue || 0);
-    const lsiQty = Number(kpi.today_lsi_qty || 0);
-    const lsiTx = Number(kpi.today_lsi_tx || 0);
-
-    const revDisplay = withLsi ? Number(kpi.today_revenue || 0) : Math.max(0, Number(kpi.today_revenue || 0) - lsiRev);
-    const unitDisplay = withLsi ? Number(kpi.today_unit_laptop_tablet || 0) : Math.max(0, Number(kpi.today_unit_laptop_tablet || 0) - lsiQty);
-    const lapDisplay = withLsi ? Number(kpi.today_qty_laptop || 0) : Math.max(0, Number(kpi.today_qty_laptop || 0) - lsiQty);
-    const allQtyDisplay = withLsi ? Number(kpi.today_qty_all || 0) : Math.max(0, Number(kpi.today_qty_all || 0) - lsiQty);
-
+function renderKPI(kpi, filters) {
+    // Kartu Ungu Mewah: Revenue Hari Ini, H2 Rate Hari Ini & Total Unit Hari Ini
     const todayDateEl = document.getElementById('kpiTodayDatePill');
     const todayRevEl = document.getElementById('kpiTodayRevenue');
     const todayRevMetaEl = document.getElementById('kpiTodayRevenueMeta');
@@ -545,67 +523,31 @@ function renderTodayLuxuryCard(kpi) {
         const salesTag = state.filters.sales !== 'ALL' ? ` · ${state.filters.sales}` : '';
         todayDateEl.textContent = `Hari Ini · ${fmtDateID(kpi.today_date)}${salesTag}`;
     }
-    if (todayRevEl) todayRevEl.textContent = fmtIDR(revDisplay);
+    if (todayRevEl) todayRevEl.textContent = fmtIDR(kpi.today_revenue || 0);
     if (todayRevMetaEl) {
-        const lsiTxNote = withLsi && lsiTx > 0 ? ` · ${fmtNum(lsiTx)} LSI` : '';
-        todayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi${lsiTxNote} · ${fmtNum(allQtyDisplay)} total item`;
+        const lsiTxNote = (kpi.today_lsi_tx || 0) > 0 ? ` · ${fmtNum(kpi.today_lsi_tx)} LSI` : '';
+        todayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi${lsiTxNote} · ${fmtNum(kpi.today_qty_all || 0)} total item`;
     }
     if (todayH2RateEl) todayH2RateEl.textContent = fmtPct(kpi.today_h2_rate_pct || 0);
     if (todayH2DetailEl) {
         todayH2DetailEl.textContent = `H2: ${fmtNum(kpi.today_h2_qty || 0)} · H1: ${fmtNum(kpi.today_h1_qty || 0)} · HD: ${fmtNum(kpi.today_hd_qty || 0)}`;
     }
-    if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(unitDisplay)} Unit`;
+    if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
     if (todayUnitDetailEl) {
-        const lsiUnitNote = withLsi && lsiQty > 0 ? ` (${fmtNum(lsiQty)} LSI)` : '';
-        todayUnitDetailEl.textContent = `${fmtNum(lapDisplay)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
+        const lsiUnitNote = (kpi.today_lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.today_lsi_qty)} LSI)` : '';
+        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
     }
-}
 
-function renderOmzetKpiCard(kpi) {
-    if (!kpi) return;
-    const withLsi = state.lsiModes.omzet !== 'without_lsi';
-    const lsiOmzet = Number(kpi.lsi_omzet || 0);
-    const omzetDisplay = withLsi ? Number(kpi.total_omzet || 0) : Math.max(0, Number(kpi.total_omzet || 0) - lsiOmzet);
-    const estDisplay = withLsi
-        ? Number(kpi.estimasi_akhir_bulan || 0)
-        : (kpi.estimasi_akhir_bulan_without_lsi !== undefined
-            ? Number(kpi.estimasi_akhir_bulan_without_lsi || 0)
-            : (kpi.hari_berjalan > 0 ? Math.round((omzetDisplay / kpi.hari_berjalan) * kpi.total_hari_bulan) : 0));
-
-    document.getElementById('kpiTotalOmzet').textContent = fmtIDR(omzetDisplay);
+    document.getElementById('kpiTotalOmzet').textContent = fmtIDR(kpi.total_omzet);
     document.getElementById('kpiEstimasiAkhirBulan').textContent =
-        `Estimasi Akhir Bulan: ${fmtIDR(estDisplay)} (${fmtNum(kpi.hari_berjalan)}/${fmtNum(kpi.total_hari_bulan)} hari)`;
-}
+        `Estimasi Akhir Bulan: ${fmtIDR(kpi.estimasi_akhir_bulan)} (${fmtNum(kpi.hari_berjalan)}/${fmtNum(kpi.total_hari_bulan)} hari)`;
 
-function renderUnitKpiCard(kpi) {
-    if (!kpi) return;
-    const withLsi = state.lsiModes.unit !== 'without_lsi';
-    const lsiQty = Number(kpi.lsi_qty || 0);
-    const unitDisplay = withLsi ? Number(kpi.qty_laptop_tablet || 0) : Math.max(0, Number(kpi.qty_laptop_tablet || 0) - lsiQty);
-    const lapDisplay = withLsi ? Number(kpi.qty_laptop || 0) : Math.max(0, Number(kpi.qty_laptop || 0) - lsiQty);
-    const totalQtyDisplay = withLsi ? Number(kpi.total_qty || 0) : Math.max(0, Number(kpi.total_qty || 0) - lsiQty);
+    renderOnTrackAchievementCard(kpi.total_omzet || 0);
 
-    document.getElementById('kpiTotalQty').textContent = fmtNum(unitDisplay) + ' Unit';
-    const totalLsiNote = withLsi && lsiQty > 0 ? ` (${fmtNum(lsiQty)} LSI)` : '';
+    document.getElementById('kpiTotalQty').textContent = fmtNum(kpi.qty_laptop_tablet) + ' Unit';
+    const totalLsiNote = (kpi.lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.lsi_qty)} LSI)` : '';
     document.getElementById('kpiQtyDetail').textContent =
-        `${fmtNum(lapDisplay)} Laptop${totalLsiNote} · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(totalQtyDisplay)} qty)`;
-}
-
-function renderOnTrackFromKpi(kpi) {
-    if (!kpi) return;
-    const withLsi = state.lsiModes.ontrack !== 'without_lsi';
-    const lsiOmzet = Number(kpi.lsi_omzet || 0);
-    const omzetForOnTrack = withLsi ? Number(kpi.total_omzet || 0) : Math.max(0, Number(kpi.total_omzet || 0) - lsiOmzet);
-    renderOnTrackAchievementCard(omzetForOnTrack);
-}
-
-function renderKPI(kpi, filters) {
-    state.lastKpi = kpi;
-
-    renderTodayLuxuryCard(kpi);
-    renderOmzetKpiCard(kpi);
-    renderOnTrackFromKpi(kpi);
-    renderUnitKpiCard(kpi);
+        `${fmtNum(kpi.qty_laptop)} Laptop${totalLsiNote} · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
 
     document.getElementById('kpiKlaServiceQty').textContent = fmtNum(kpi.kla_service_qty) + ' Unit';
     document.getElementById('kpiKlaServiceDetail').textContent =
@@ -832,6 +774,7 @@ function renderActiveFilterChips() {
     const chips = [];
 
     if (state.filters.sales !== 'ALL') chips.push(`Sales: ${state.filters.sales}`);
+    if (state.filters.lsi_mode === 'without_lsi') chips.push('Penjualan LSI: Without LSI');
     if (state.filters.harga_h !== 'ALL') chips.push(`Harga [H]: ${state.filters.harga_h}`);
     if (state.filters.tipe === 'paid') chips.push('Tipe: Hanya Berbayar');
     if (state.filters.tipe === 'bonus') chips.push('Tipe: Hanya Bonus');
@@ -986,45 +929,7 @@ const renderAchBadge = (pct) => {
     return `<span class="ach-badge ${cls}">${fmtPct(num)}</span>`;
 };
 
-function applyLsiModeToSalesSummary(rawRows, mode) {
-    const list = Array.isArray(rawRows) ? rawRows : [];
-    if (mode !== 'without_lsi') {
-        return list;
-    }
-    const filtered = [];
-    list.forEach((s) => {
-        const lsiBaris = Number(s.lsi_baris || 0);
-        const remBaris = Number(s.total_baris || 0) - lsiBaris;
-        if (remBaris <= 0) return;
-
-        const lsiQty = Number(s.lsi_qty || 0);
-        const lsiOmzet = Number(s.lsi_omzet || 0);
-        const totalOmzet = Math.max(0, Number(s.total_omzet || 0) - lsiOmzet);
-        const omzetLaptop = Math.max(0, Number(s.omzet_laptop || 0) - lsiOmzet);
-        const qtyLaptop = Math.max(0, Number(s.qty_laptop || 0) - lsiQty);
-        const totalQty = Math.max(0, Number(s.total_qty || 0) - lsiQty);
-        const tAll = Number(s.target_all_revenue || 0);
-        const tLap = Number(s.target_laptop || 0);
-        const tQtyLap = Number(s.target_qty_laptop || 0);
-
-        filtered.push({
-            ...s,
-            total_baris: remBaris,
-            total_qty: totalQty,
-            qty_laptop: qtyLaptop,
-            total_omzet: totalOmzet,
-            omzet_laptop: omzetLaptop,
-            pencapaian_all_pct: tAll > 0 ? Math.round((totalOmzet / tAll) * 10000) / 100 : null,
-            pencapaian_laptop_pct: tLap > 0 ? Math.round((omzetLaptop / tLap) * 10000) / 100 : null,
-            pencapaian_qty_laptop_pct: tQtyLap > 0 ? Math.round((qtyLaptop / tQtyLap) * 10000) / 100 : null,
-        });
-    });
-    filtered.sort((a, b) => b.total_omzet - a.total_omzet);
-    return filtered;
-}
-
-function renderSalesSummaryTable(rawSalesSummary, grandTotalOmzet) {
-    const salesSummary = applyLsiModeToSalesSummary(rawSalesSummary, state.lsiModes.sales_summary);
+function renderSalesSummaryTable(salesSummary, grandTotalOmzet) {
     const tbody = document.getElementById('salesSummaryBody');
     const tfoot = document.getElementById('salesSummaryFoot');
     if (!salesSummary || salesSummary.length === 0) {
@@ -2372,6 +2277,7 @@ function resetFilters(triggerReload = true) {
     state.filters.date_from = from;
     state.filters.date_to = to;
     state.filters.sales = 'ALL';
+    state.filters.lsi_mode = 'with_lsi';
     state.filters.harga_h = 'ALL';
     state.filters.tipe = 'all';
     state.filters.search = '';
@@ -2381,6 +2287,8 @@ function resetFilters(triggerReload = true) {
     document.getElementById('filterDateFrom').value = from;
     document.getElementById('filterDateTo').value = to;
     document.getElementById('filterSales').value = 'ALL';
+    const lsiModeEl = document.getElementById('filterLsiMode');
+    if (lsiModeEl) lsiModeEl.value = 'with_lsi';
     document.getElementById('filterSearch').value = '';
 
     Object.keys(state.cardDates).forEach((k) => {
@@ -2715,12 +2623,14 @@ document.addEventListener('DOMContentLoaded', () => {
         state.filters.date_from = document.getElementById('filterDateFrom').value;
         state.filters.date_to = document.getElementById('filterDateTo').value;
         state.filters.sales = document.getElementById('filterSales').value;
+        state.filters.lsi_mode = document.getElementById('filterLsiMode')?.value || 'with_lsi';
         state.table.page = 1;
         loadAllData();
     };
 
-    ['filterDateFrom', 'filterDateTo', 'filterSales'].forEach((id) => {
-        document.getElementById(id).addEventListener('change', onFilterChange);
+    ['filterDateFrom', 'filterDateTo', 'filterSales', 'filterLsiMode'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', onFilterChange);
     });
 
     let searchTimer = null;
@@ -2961,24 +2871,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Filter tanggal kalender mandiri di setiap kartu rekapitulasi
     wireRecapCardDateFilters();
-
-    // Filter With LSI / Without LSI di setiap kartu pencapaian (Super Admin)
-    const bindLsiSelect = (elId, key, rerender) => {
-        const el = document.getElementById(elId);
-        if (!el) return;
-        el.value = state.lsiModes[key] || 'with_lsi';
-        el.addEventListener('change', (e) => {
-            state.lsiModes[key] = e.target.value === 'without_lsi' ? 'without_lsi' : 'with_lsi';
-            rerender();
-        });
-    };
-    bindLsiSelect('lsiModeToday', 'today', () => renderTodayLuxuryCard(state.lastKpi));
-    bindLsiSelect('lsiModeOnTrack', 'ontrack', () => renderOnTrackFromKpi(state.lastKpi));
-    bindLsiSelect('lsiModeOmzet', 'omzet', () => renderOmzetKpiCard(state.lastKpi));
-    bindLsiSelect('lsiModeUnit', 'unit', () => renderUnitKpiCard(state.lastKpi));
-    bindLsiSelect('lsiModeSalesSummary', 'sales_summary', () =>
-        renderSalesSummaryTable(state.lastSalesSummary, state.lastGrandTotalOmzet)
-    );
 
     // Default tampilan awal: hanya bulan berjalan (tanggal 1 s/d akhir bulan ini)
     applyDefaultCurrentMonthFilters();

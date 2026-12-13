@@ -13,6 +13,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/aging_sync.php';
 
 function agingJson(array $payload, int $status = 200): void
 {
@@ -192,6 +193,9 @@ try {
 // GET ?action=list : Ambil data tabel, ringkasan, filter & riwayat upload
 // =========================================================================
 if ($method === 'GET' && ($action === '' || $action === 'list')) {
+    // Sinkronisasi otomatis status Terjual / Belum Terjual berdasarkan SN di data transaksi penjualan
+    $snSyncInfo = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+
     // Ambil daftar semua periode (sheet) yang ada
     $rawPeriods = $pdo->query("
         SELECT periode, COUNT(*) AS total_rows, MAX(updated_at) AS last_updated
@@ -676,21 +680,39 @@ if ($method === 'POST' && $action === 'sync_excel') {
 
         $pdo->commit();
 
+        // Sinkronkan status terjual secara otomatis berdasarkan SN di tabel penjualan
+        $snSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+        $snSyncNote = '';
+        if (!empty($snSync['ran'])) {
+            $syncParts = [];
+            if (($snSync['marked_sold'] ?? 0) > 0) {
+                $syncParts[] = $snSync['marked_sold'] . ' ditandai terjual';
+            }
+            if (($snSync['reverted_unmatched'] ?? 0) > 0) {
+                $syncParts[] = $snSync['reverted_unmatched'] . ' dikoreksi belum terjual';
+            }
+            if (!empty($syncParts)) {
+                $snSyncNote = ' · Sync SN: ' . implode(', ', $syncParts) . '.';
+            }
+        }
+
         // Pilih periode terbaru dari yang baru di-upload
         usort($importedPeriods, static fn($a, $b) => agingPeriodSortScore($b) <=> agingPeriodSortScore($a));
 
         agingJson([
             'success'          => true,
             'message'          => sprintf(
-                'Berhasil update List Laptop Aging (%d sheet): %d masuk%s, %d data lama diganti.',
+                'Berhasil update List Laptop Aging (%d sheet): %d masuk%s, %d data lama diganti.%s',
                 count($importedPeriods),
                 $rowsInserted,
                 $rowsUpdated > 0 ? (", {$rowsUpdated} diperbarui") : '',
-                $rowsReplaced
+                $rowsReplaced,
+                $snSyncNote
             ),
             'rows_inserted'    => $rowsInserted,
             'rows_updated'     => $rowsUpdated,
             'rows_replaced'    => $rowsReplaced,
+            'sn_sync'          => $snSync,
             'imported_periods' => $importedPeriods,
             'latest_periode'   => $importedPeriods[0] ?? 'ALL',
         ]);
@@ -802,6 +824,58 @@ if ($method === 'POST' && $action === 'delete_periode') {
     agingJson([
         'success' => true,
         'message' => sprintf('Berhasil menghapus %d unit pada periode %s.', $stmt->rowCount(), $periode),
+    ]);
+}
+
+// =========================================================================
+// POST ?action=sync_sn : Sinkronisasi manual SN List Laptop Aging dengan Data Transaksi
+// =========================================================================
+if ($method === 'POST' && $action === 'sync_sn') {
+    $snSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+
+    // Jika kolom SN pada tabel penjualan belum terisi sama sekali & ERP dikonfigurasi,
+    // tarik data bulan berjalan dari ERP terlebih dahulu agar SN langsung terisi.
+    $erpTriggered = false;
+    if (empty($snSync['ran']) && ($snSync['reason'] ?? '') === 'no_sn_in_penjualan') {
+        require_once __DIR__ . '/../includes/erp_sync.php';
+        $erpCfg = getErpConfig();
+        if (!empty($erpCfg['configured'])) {
+            try {
+                erpSyncPenjualan($pdo, [
+                    'date_from' => date('Y-m-01'),
+                    'date_to'   => date('Y-m-d'),
+                    'trigger'   => 'erp_manual',
+                ]);
+                $erpTriggered = true;
+                $snSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+            } catch (Throwable $e) {
+                agingJson([
+                    'success' => false,
+                    'message' => 'Data transaksi belum memiliki SN dan gagal menarik dari ERP: ' . $e->getMessage(),
+                ], 500);
+            }
+        }
+    }
+
+    if (empty($snSync['ran'])) {
+        agingJson([
+            'success' => false,
+            'message' => 'Belum ada data transaksi dengan nomor SN di database. Jalankan "Sync ERP Sekarang" terlebih dahulu agar SN transaksi terisi.',
+            'sn_sync' => $snSync,
+        ], 422);
+    }
+
+    agingJson([
+        'success'       => true,
+        'erp_triggered' => $erpTriggered,
+        'sn_sync'       => $snSync,
+        'message'       => sprintf(
+            'Sinkronisasi SN selesai (%d SN match): %d baru ditandai Terjual, %d diselaraskan sales/tanggal, %d terjual tanpa transaksi dikoreksi menjadi Stok Aging.',
+            (int)($snSync['total_matched'] ?? 0),
+            (int)($snSync['marked_sold'] ?? 0),
+            (int)($snSync['updated_match'] ?? 0),
+            (int)($snSync['reverted_unmatched'] ?? 0)
+        ),
     ]);
 }
 

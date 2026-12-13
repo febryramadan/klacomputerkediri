@@ -12,6 +12,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/aging_sync.php';
 
 function getErpConfig(): array
 {
@@ -376,6 +377,25 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
             throw $e;
         }
 
+        // 6. Sinkronisasi otomatis status terjual List Laptop Aging berdasarkan SN transaksi
+        $agingSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+        $agingNote = '';
+        if (!empty($agingSync['ran'])) {
+            $parts = [];
+            if (($agingSync['marked_sold'] ?? 0) > 0) {
+                $parts[] = $agingSync['marked_sold'] . ' aging ditandai terjual';
+            }
+            if (($agingSync['updated_match'] ?? 0) > 0) {
+                $parts[] = $agingSync['updated_match'] . ' aging diselaraskan';
+            }
+            if (($agingSync['reverted_unmatched'] ?? 0) > 0) {
+                $parts[] = $agingSync['reverted_unmatched'] . ' aging dikoreksi belum terjual';
+            }
+            if (!empty($parts)) {
+                $agingNote = ' · Sync SN Aging: ' . implode(', ', $parts) . '.';
+            }
+        }
+
         return [
             'date_from'     => $dateFrom,
             'date_to'       => $dateTo,
@@ -385,13 +405,15 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
             'rows_replaced' => $rowsReplaced,
             'rows_inserted' => $rowsInserted,
             'total_omzet'   => round($totalOmzet, 2),
+            'aging_sync'    => $agingSync,
             'synced_at'     => date('Y-m-d H:i:s'),
             'message'       => sprintf(
-                'Sync ERP berhasil (%s s/d %s): %d baris / %d faktur diperbarui.',
+                'Sync ERP berhasil (%s s/d %s): %d baris / %d faktur diperbarui.%s',
                 $dateFrom,
                 $dateTo,
                 $rowsInserted,
-                count($fakturs)
+                count($fakturs),
+                $agingNote
             ),
         ];
     } finally {

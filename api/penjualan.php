@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/aging_sync.php';
 
 $action = $_GET['action'] ?? $_POST['action'] ?? 'dashboard';
 
@@ -204,10 +205,11 @@ function buildFilterWhere(array $query): array
 
 function buildLsiFilterWhere(array $query): array
 {
+    $lsiMode = strtolower(trim((string)($query['lsi_mode'] ?? 'with_lsi')));
     $hargaH = trim((string)($query['harga_h'] ?? ''));
     $tipe = trim((string)($query['tipe'] ?? 'all'));
-    // Penjualan LSI tidak memiliki kolom ERP harga_h dan tidak termasuk item bonus (jumlah selalu > 0)
-    if (($hargaH !== '' && $hargaH !== 'ALL') || $tipe === 'bonus') {
+    // Penjualan LSI dikecualikan jika mode without_lsi, filter harga_h spesifik, atau filter item bonus
+    if ($lsiMode === 'without_lsi' || ($hargaH !== '' && $hargaH !== 'ALL') || $tipe === 'bonus') {
         return ['1=0', []];
     }
 
@@ -727,32 +729,35 @@ try {
             $todayStmt->execute($todayParams);
             $todayRow = $todayStmt->fetch() ?: [];
 
-            // 1B-LSI. Tambahkan Revenue & Unit Penjualan LSI Hari Ini
+            // 1B-LSI. Tambahkan Revenue & Unit Penjualan LSI Hari Ini (sesuai filter lsi_mode)
+            $includeLsiToday = strtolower(trim((string)($_GET['lsi_mode'] ?? 'with_lsi'))) !== 'without_lsi';
             $todayLsiRevenue = 0.0;
             $todayLsiQty = 0;
             $todayLsiTx = 0;
-            try {
-                $todayLsiConds = ['tanggal_transaksi = :today_date'];
-                $todayLsiParams = [':today_date' => $todayDate];
-                if ($todaySalesFilter !== '' && $todaySalesFilter !== 'ALL') {
-                    $todayLsiConds[] = 'TRIM(nama_sales) = :today_sales';
-                    $todayLsiParams[':today_sales'] = $todaySalesFilter;
+            if ($includeLsiToday) {
+                try {
+                    $todayLsiConds = ['tanggal_transaksi = :today_date'];
+                    $todayLsiParams = [':today_date' => $todayDate];
+                    if ($todaySalesFilter !== '' && $todaySalesFilter !== 'ALL') {
+                        $todayLsiConds[] = 'TRIM(nama_sales) = :today_sales';
+                        $todayLsiParams[':today_sales'] = $todaySalesFilter;
+                    }
+                    $todayLsiStmt = $pdo->prepare("
+                        SELECT
+                            COUNT(*) AS today_lsi_tx,
+                            COALESCE(SUM(qty), 0) AS today_lsi_qty,
+                            COALESCE(SUM(jumlah), 0) AS today_lsi_revenue
+                        FROM penjualan_lsi
+                        WHERE " . implode(' AND ', $todayLsiConds) . "
+                    ");
+                    $todayLsiStmt->execute($todayLsiParams);
+                    $todayLsiRow = $todayLsiStmt->fetch() ?: [];
+                    $todayLsiTx = (int)($todayLsiRow['today_lsi_tx'] ?? 0);
+                    $todayLsiQty = (int)($todayLsiRow['today_lsi_qty'] ?? 0);
+                    $todayLsiRevenue = (float)($todayLsiRow['today_lsi_revenue'] ?? 0);
+                } catch (Throwable $e) {
+                    // Abaikan jika tabel penjualan_lsi belum tersedia
                 }
-                $todayLsiStmt = $pdo->prepare("
-                    SELECT
-                        COUNT(*) AS today_lsi_tx,
-                        COALESCE(SUM(qty), 0) AS today_lsi_qty,
-                        COALESCE(SUM(jumlah), 0) AS today_lsi_revenue
-                    FROM penjualan_lsi
-                    WHERE " . implode(' AND ', $todayLsiConds) . "
-                ");
-                $todayLsiStmt->execute($todayLsiParams);
-                $todayLsiRow = $todayLsiStmt->fetch() ?: [];
-                $todayLsiTx = (int)($todayLsiRow['today_lsi_tx'] ?? 0);
-                $todayLsiQty = (int)($todayLsiRow['today_lsi_qty'] ?? 0);
-                $todayLsiRevenue = (float)($todayLsiRow['today_lsi_revenue'] ?? 0);
-            } catch (Throwable $e) {
-                // Abaikan jika tabel penjualan_lsi belum tersedia
             }
 
             $todayHdQty = (int)($todayRow['today_hd_qty'] ?? 0);
@@ -2158,10 +2163,13 @@ try {
                 ':sn'                => $sn,
             ]);
 
+            $newTxId = (int)$pdo->lastInsertId();
+            syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+
             jsonResponse([
                 'success' => true,
                 'message' => 'Data transaksi berhasil ditambahkan.',
-                'id'      => (int)$pdo->lastInsertId(),
+                'id'      => $newTxId,
             ], 201);
             break;
         }
@@ -2217,6 +2225,8 @@ try {
                 ':sn'                => $sn,
             ]);
 
+            syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+
             jsonResponse([
                 'success' => true,
                 'message' => 'Data transaksi berhasil diperbarui.',
@@ -2236,6 +2246,7 @@ try {
 
             $stmt = $pdo->prepare('DELETE FROM penjualan WHERE id = :id');
             $stmt->execute([':id' => $id]);
+            syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
 
             jsonResponse([
                 'success' => true,
@@ -2291,6 +2302,8 @@ try {
                 }
                 throw $e;
             }
+
+            syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
 
             jsonResponse([
                 'success'  => true,
@@ -2606,6 +2619,8 @@ try {
                 throw $e;
             }
 
+            syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+
             $modeLabels = [
                 'faktur_date' => 'No. Faktur & Rentang Tanggal',
                 'faktur_only' => 'Per No. Faktur',
@@ -2667,6 +2682,7 @@ try {
             }
             $pdo->exec('TRUNCATE TABLE penjualan');
             $count = seedDefaultCsvData($pdo);
+            syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
             jsonResponse([
                 'success' => true,
                 'message' => "Data berhasil dikembalikan ke dataset awal ({$count} baris).",
