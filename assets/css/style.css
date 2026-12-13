@@ -1443,6 +1443,86 @@ body.sidebar-open-lock {
     font-weight: 500;
 }
 
+/* Filter Dropdown With LSI / Without LSI pada Kartu Pencapaian (Semua Role) */
+.lsi-mode-select {
+    appearance: auto;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--primary-border);
+    background: rgba(245, 240, 255, 0.92);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    white-space: nowrap;
+}
+
+.lsi-mode-select:hover,
+.lsi-mode-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.14);
+}
+
+.lsi-mode-select.lsi-mode-dark {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    height: 27px;
+    padding: 0 9px;
+    font-size: 11px;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.lsi-mode-select.lsi-mode-dark option {
+    background: #2b094e;
+    color: #ffffff;
+}
+
+.lsi-mode-select.lsi-mode-dark:hover,
+.lsi-mode-select.lsi-mode-dark:focus {
+    border-color: rgba(253, 224, 71, 0.65);
+    background: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.16);
+}
+
+.lsi-mode-select.lsi-mode-compact {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+.kpi-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.kpi-card.kpi-primary .lsi-mode-select.lsi-mode-compact {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+}
+
+.kpi-card.kpi-primary .lsi-mode-select.lsi-mode-compact option {
+    background: #2b094e;
+    color: #ffffff;
+}
+
+.ontrack-pct-top {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 @media (max-width: 980px) {
     .today-luxury-card {
         padding: 20px 20px;

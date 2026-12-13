@@ -697,6 +697,7 @@ try {
             $kpi['hari_berjalan'] = $elapsedDays;
             $kpi['total_hari_bulan'] = $daysInMonth;
             $kpi['estimasi_akhir_bulan'] = $elapsedDays > 0 ? round(($totalOmzet / $elapsedDays) * $daysInMonth, 0) : 0;
+            $kpi['estimasi_akhir_bulan_without_lsi'] = $elapsedDays > 0 ? round((max(0.0, $totalOmzet - $lsiTotalOmzet) / $elapsedDays) * $daysInMonth, 0) : 0;
             unset($kpi['min_filtered_date'], $kpi['max_filtered_date']);
 
             // 1B. Ringkasan Hari Ini (Revenue Hari Ini & Total Unit Hari Ini)
@@ -920,6 +921,7 @@ try {
                     'h1_omzet'               => (float)$r['h1_omzet'],
                     'hd_omzet'               => (float)$r['hd_omzet'],
                     'under_hd_omzet'         => (float)$r['under_hd_omzet'],
+                    'lsi_baris'              => 0,
                     'lsi_qty'                => 0,
                     'lsi_omzet'              => 0.0,
                 ];
@@ -969,6 +971,7 @@ try {
                                 $salesSummary[$i]['qty_laptop'] += $lQty;
                                 $salesSummary[$i]['total_omzet'] += $lOmzet;
                                 $salesSummary[$i]['omzet_laptop'] += $lOmzet;
+                                $salesSummary[$i]['lsi_baris'] += $lBaris;
                                 $salesSummary[$i]['lsi_qty'] += $lQty;
                                 $salesSummary[$i]['lsi_omzet'] += $lOmzet;
 
@@ -1012,6 +1015,7 @@ try {
                                     'h1_omzet'                  => 0.0,
                                     'hd_omzet'                  => 0.0,
                                     'under_hd_omzet'            => 0.0,
+                                    'lsi_baris'                 => $lBaris,
                                     'lsi_qty'                   => $lQty,
                                     'lsi_omzet'                 => $lOmzet,
                                 ];
@@ -1218,9 +1222,11 @@ try {
                     }
                 }
                 $myOmzet = 0.0;
+                $myLsiOmzet = 0.0;
                 foreach ($salesSummary as $sr) {
                     if (strtolower(trim((string)$sr['nama_sales'])) === $mySalesKey) {
                         $myOmzet = (float)$sr['total_omzet'];
+                        $myLsiOmzet = (float)($sr['lsi_omzet'] ?? 0);
                         if ($myTargetAll <= 0 && (float)$sr['target_all_revenue'] > 0) {
                             $myTargetAll = (float)$sr['target_all_revenue'];
                         }
@@ -1232,32 +1238,34 @@ try {
                 jsonResponse([
                     'success'        => true,
                     'kpi'            => [
-                        'total_omzet'              => $kpi['total_omzet'],
-                        'estimasi_akhir_bulan'     => $kpi['estimasi_akhir_bulan'],
-                        'hari_berjalan'            => $kpi['hari_berjalan'],
-                        'total_hari_bulan'         => $kpi['total_hari_bulan'],
-                        'lsi_omzet'                => $kpi['lsi_omzet'],
-                        'lsi_qty'                  => $kpi['lsi_qty'],
-                        'today_date'               => $kpi['today_date'],
-                        'today_revenue'            => $kpi['today_revenue'],
-                        'today_unit_laptop_tablet' => $kpi['today_unit_laptop_tablet'],
-                        'today_qty_laptop'         => $kpi['today_qty_laptop'],
-                        'today_qty_tablet'         => $kpi['today_qty_tablet'],
-                        'today_qty_prosesor'       => $kpi['today_qty_prosesor'],
-                        'today_lsi_revenue'        => $kpi['today_lsi_revenue'],
-                        'today_lsi_qty'            => $kpi['today_lsi_qty'],
-                        'today_lsi_tx'             => $kpi['today_lsi_tx'],
-                        'today_hd_qty'             => $kpi['today_hd_qty'],
-                        'today_h1_qty'             => $kpi['today_h1_qty'],
-                        'today_h2_qty'             => $kpi['today_h2_qty'],
-                        'today_h2_total_qty'       => $kpi['today_h2_total_qty'],
-                        'today_h2_rate_pct'        => $kpi['today_h2_rate_pct'],
-                        'today_qty_all'            => $kpi['today_qty_all'],
-                        'today_faktur_count'       => $kpi['today_faktur_count'],
+                        'total_omzet'                      => $kpi['total_omzet'],
+                        'estimasi_akhir_bulan'             => $kpi['estimasi_akhir_bulan'],
+                        'estimasi_akhir_bulan_without_lsi' => $kpi['estimasi_akhir_bulan_without_lsi'],
+                        'hari_berjalan'                    => $kpi['hari_berjalan'],
+                        'total_hari_bulan'                 => $kpi['total_hari_bulan'],
+                        'lsi_omzet'                        => $kpi['lsi_omzet'],
+                        'lsi_qty'                          => $kpi['lsi_qty'],
+                        'today_date'                       => $kpi['today_date'],
+                        'today_revenue'                    => $kpi['today_revenue'],
+                        'today_unit_laptop_tablet'         => $kpi['today_unit_laptop_tablet'],
+                        'today_qty_laptop'                 => $kpi['today_qty_laptop'],
+                        'today_qty_tablet'                 => $kpi['today_qty_tablet'],
+                        'today_qty_prosesor'               => $kpi['today_qty_prosesor'],
+                        'today_lsi_revenue'                => $kpi['today_lsi_revenue'],
+                        'today_lsi_qty'                    => $kpi['today_lsi_qty'],
+                        'today_lsi_tx'                     => $kpi['today_lsi_tx'],
+                        'today_hd_qty'                     => $kpi['today_hd_qty'],
+                        'today_h1_qty'                     => $kpi['today_h1_qty'],
+                        'today_h2_qty'                     => $kpi['today_h2_qty'],
+                        'today_h2_total_qty'               => $kpi['today_h2_total_qty'],
+                        'today_h2_rate_pct'                => $kpi['today_h2_rate_pct'],
+                        'today_qty_all'                    => $kpi['today_qty_all'],
+                        'today_faktur_count'               => $kpi['today_faktur_count'],
                     ],
                     'my_achievement' => [
                         'nama_sales'         => $mySalesName,
                         'total_omzet'        => $myOmzet,
+                        'lsi_omzet'          => $myLsiOmzet,
                         'target_all_revenue' => $myTargetAll,
                         'periode_bulan'      => $targetBulan,
                         'periode_tahun'      => $targetTahun,
@@ -1414,7 +1422,9 @@ try {
             ]);
             $dayRows = $dayStmt->fetchAll();
 
-            // Tambahkan transaksi Penjualan LSI pada hari reportDate untuk sales ini
+            // Transaksi Penjualan LSI pada hari reportDate untuk sales ini (tampil di seksi khusus LSI)
+            $lsiSalesToday = [];
+            $lsiRevenueHariIni = 0.0;
             try {
                 $lsiDayStmt = $pdo->prepare('
                     SELECT id, nama_barang, qty, jumlah, tier_harga, nama_customer
@@ -1428,15 +1438,14 @@ try {
                     ':report_date' => $reportDate,
                 ]);
                 foreach ($lsiDayStmt->fetchAll() as $lr) {
-                    $dayRows[] = [
+                    $lsiAmt = (float)$lr['jumlah'];
+                    $lsiRevenueHariIni += $lsiAmt;
+                    $lsiSalesToday[] = [
                         'id'            => (int)$lr['id'],
-                        'no_faktur'     => 'LSI #' . (int)$lr['id'],
-                        'nama_barang'   => '[LSI] ' . (string)$lr['nama_barang'],
+                        'nama_barang'   => (string)$lr['nama_barang'],
                         'qty'           => (int)$lr['qty'],
-                        'jumlah'        => (float)$lr['jumlah'],
-                        'harga_h'       => (string)($lr['tier_harga'] ?? 'LSI'),
-                        'kelompok'      => 'LAP - LAPTOP LSI',
-                        'merk'          => 'LSI',
+                        'tier_harga'    => (string)($lr['tier_harga'] ?? 'Pricetag'),
+                        'jumlah'        => $lsiAmt,
                         'nama_customer' => (string)($lr['nama_customer'] ?? ''),
                     ];
                 }
@@ -1444,7 +1453,7 @@ try {
                 // Abaikan jika tabel penjualan_lsi belum tersedia
             }
 
-            $revenueHariIni = 0.0;
+            $revenueHariIni = $lsiRevenueHariIni;
             $dealLaptopHariIni = 0;
             $laptopH2Today = 0;
             $laptopH1Today = 0;
@@ -1627,6 +1636,7 @@ try {
                     'google_review_prev'     => $googleReviewPrev,
                     'google_review_today'    => $googleReviewToday,
                     'sell_out_aging'         => $sellOutAging,
+                    'lsi_sales_today'        => $lsiSalesToday,
                     'invoices'               => $invoices,
                 ],
             ]);
@@ -1751,10 +1761,11 @@ try {
                 $dayBySales[$row['nama_sales']][] = $row;
             }
 
-            // 3B. Tambahkan transaksi Penjualan LSI pada tanggal reportDate
+            // 3B. Transaksi Penjualan LSI pada tanggal reportDate (disimpan terpisah per sales untuk seksi LSI)
+            $lsiDayBySales = [];
             try {
                 $lsiDayAllStmt = $pdo->prepare('
-                    SELECT id, TRIM(nama_sales) AS nama_sales, nama_barang, qty, jumlah, tier_harga
+                    SELECT id, TRIM(nama_sales) AS nama_sales, nama_barang, qty, jumlah, tier_harga, nama_customer
                     FROM penjualan_lsi
                     WHERE tanggal_transaksi = :report_date
                     ORDER BY nama_sales ASC, id ASC
@@ -1772,16 +1783,13 @@ try {
                         $salesList[] = $canon;
                         $salesKeyToCanonDay[strtolower($rawName)] = $canon;
                     }
-                    $dayBySales[$canon][] = [
-                        'id'          => (int)$lr['id'],
-                        'nama_sales'  => $canon,
-                        'no_faktur'   => 'LSI #' . (int)$lr['id'],
-                        'nama_barang' => '[LSI] ' . (string)$lr['nama_barang'],
-                        'qty'         => (int)$lr['qty'],
-                        'jumlah'      => (float)$lr['jumlah'],
-                        'harga_h'     => (string)($lr['tier_harga'] ?? 'LSI'),
-                        'kelompok'    => 'LAP - LAPTOP LSI',
-                        'merk'        => 'LSI',
+                    $lsiDayBySales[$canon][] = [
+                        'id'            => (int)$lr['id'],
+                        'nama_barang'   => (string)$lr['nama_barang'],
+                        'qty'           => (int)$lr['qty'],
+                        'tier_harga'    => (string)($lr['tier_harga'] ?? 'Pricetag'),
+                        'jumlah'        => (float)$lr['jumlah'],
+                        'nama_customer' => (string)($lr['nama_customer'] ?? ''),
                     ];
                 }
             } catch (Throwable $e) {
@@ -1842,7 +1850,15 @@ try {
                     ? round((($m['omzet_laptop_mtd'] + $m['omzet_aksesoris_mtd']) / $hariBerjalan) * $totalHariBulan, 0)
                     : 0.0;
 
-                $revenueHariIni = 0.0;
+                $lsiSalesTodayList = $lsiDayBySales[$sName] ?? [];
+                $lsiRevSalesToday = 0.0;
+                $lsiUnitSalesToday = 0;
+                foreach ($lsiSalesTodayList as $lsiIt) {
+                    $lsiRevSalesToday += (float)$lsiIt['jumlah'];
+                    $lsiUnitSalesToday += (int)$lsiIt['qty'];
+                }
+
+                $revenueHariIni = $lsiRevSalesToday;
                 $dealLaptopHariIni = 0;
                 $laptopH2Today = 0;
                 $laptopH1Today = 0;
@@ -1924,7 +1940,7 @@ try {
 
                 $gr = $grMap[$sName] ?? ['prev' => 0, 'today' => 0];
                 $teamRevenueToday += $revenueHariIni;
-                $teamLaptopToday += $dealLaptopHariIni;
+                $teamLaptopToday += ($dealLaptopHariIni + $lsiUnitSalesToday);
 
                 $reports[] = [
                     'nama_sales'              => $sName,
@@ -1947,6 +1963,7 @@ try {
                     'google_review_prev'      => $gr['prev'],
                     'google_review_today'     => $gr['today'],
                     'sell_out_aging'          => $sellOutAging,
+                    'lsi_sales_today'         => $lsiSalesTodayList,
                     'invoices'                => $invoices,
                 ];
             }

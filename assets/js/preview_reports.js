@@ -142,6 +142,19 @@
                   })
                 : ['-'];
 
+        const lsiItems = r.lsi_sales_today || [];
+        const fmtRpCompact = (v) =>
+            'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(v) || 0);
+        const lsiLines =
+            lsiItems.length > 0
+                ? lsiItems.map((it) => {
+                      const qty = Number(it.qty) || 1;
+                      const nama = String(it.nama_barang || '-').trim();
+                      const tier = String(it.tier_harga || 'Pricetag').trim();
+                      return `${qty} Unit ${nama} / Harga ${tier} / ${fmtRpCompact(it.jumlah || 0)}`;
+                  })
+                : ['-'];
+
         const grToday = Number(r.google_review_today) || 0;
         const grPrev = Number(r.google_review_prev) || 0;
         const grTotal = grPrev + grToday;
@@ -183,6 +196,9 @@
             '-',
             '',
             accBlocks.length > 0 ? accBlocks.join('\n\n') : '-',
+            '',
+            '*LAPTOP SECOND INDONESIA (LSI)*',
+            ...lsiLines,
             '',
             `GOOGLE REVIEW HARI INI : ${grToday}`,
             `TOTAL GOOGLE REVIEW : ${grTotal}`,
