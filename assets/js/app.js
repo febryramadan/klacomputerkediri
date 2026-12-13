@@ -523,7 +523,8 @@ function renderKPI(kpi, filters) {
     }
     if (todayRevEl) todayRevEl.textContent = fmtIDR(kpi.today_revenue || 0);
     if (todayRevMetaEl) {
-        todayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi · ${fmtNum(kpi.today_qty_all || 0)} total item`;
+        const lsiTxNote = (kpi.today_lsi_tx || 0) > 0 ? ` · ${fmtNum(kpi.today_lsi_tx)} LSI` : '';
+        todayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi${lsiTxNote} · ${fmtNum(kpi.today_qty_all || 0)} total item`;
     }
     if (todayH2RateEl) todayH2RateEl.textContent = fmtPct(kpi.today_h2_rate_pct || 0);
     if (todayH2DetailEl) {
@@ -531,7 +532,8 @@ function renderKPI(kpi, filters) {
     }
     if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
     if (todayUnitDetailEl) {
-        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
+        const lsiUnitNote = (kpi.today_lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.today_lsi_qty)} LSI)` : '';
+        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
     }
 
     document.getElementById('kpiTotalOmzet').textContent = fmtIDR(kpi.total_omzet);
@@ -541,8 +543,9 @@ function renderKPI(kpi, filters) {
     renderOnTrackAchievementCard(kpi.total_omzet || 0);
 
     document.getElementById('kpiTotalQty').textContent = fmtNum(kpi.qty_laptop_tablet) + ' Unit';
+    const totalLsiNote = (kpi.lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.lsi_qty)} LSI)` : '';
     document.getElementById('kpiQtyDetail').textContent =
-        `${fmtNum(kpi.qty_laptop)} Laptop · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
+        `${fmtNum(kpi.qty_laptop)} Laptop${totalLsiNote} · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
 
     document.getElementById('kpiKlaServiceQty').textContent = fmtNum(kpi.kla_service_qty) + ' Unit';
     document.getElementById('kpiKlaServiceDetail').textContent =
@@ -2493,6 +2496,12 @@ async function handleDeleteUser(user) {
 // =========================================================================
 // Event Wiring & Bootstrap
 // =========================================================================
+
+window.refreshDashboardAfterLsiChange = () => {
+    if (typeof loadDashboardData === 'function') {
+        loadDashboardData();
+    }
+};
 
 document.addEventListener('DOMContentLoaded', () => {
     // Sidebar mobile drawer

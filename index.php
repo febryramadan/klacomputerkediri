@@ -1063,6 +1063,36 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
 
                 <!-- VIEW KHUSUS SUPER ADMIN: PENJUALAN LSI (LAPTOP SECOND INDONESIA) -->
                 <div id="viewPenjualanLsi" class="dashboard-view hidden">
+                    <!-- Kartu Ungu Mewah: Revenue LSI Hari Ini & Unit LSI Terjual Hari Ini -->
+                    <section class="dashboard-section">
+                        <article class="today-luxury-card">
+                            <div class="today-luxury-left">
+                                <div class="today-luxury-top">
+                                    <span class="today-live-pill">
+                                        <span class="today-live-dot"></span>
+                                        <span id="lsiTodayDatePill">Hari Ini</span>
+                                    </span>
+                                    <span class="today-luxury-label">Revenue LSI Hari Ini</span>
+                                </div>
+                                <div class="today-luxury-revenue" id="lsiTodayRevenue">Rp 0</div>
+                                <div class="today-luxury-meta" id="lsiTodayRevenueMeta">0 transaksi LSI hari ini</div>
+                            </div>
+
+                            <div class="today-luxury-divider" aria-hidden="true"></div>
+
+                            <div class="today-luxury-right">
+                                <div class="today-luxury-unit-head">
+                                    <span class="today-luxury-label">Unit LSI Terjual Hari Ini</span>
+                                    <span class="today-unit-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+                                    </span>
+                                </div>
+                                <div class="today-luxury-unit" id="lsiTodayUnit">0 Unit</div>
+                                <div class="today-luxury-meta" id="lsiTodayUnitDetail">0 Pricetag · 0 Nett</div>
+                            </div>
+                        </article>
+                    </section>
+
                     <!-- KPI Ringkasan Penjualan LSI -->
                     <section class="dashboard-section">
                         <div class="kpi-grid kpi-grid-2">

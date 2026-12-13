@@ -195,7 +195,8 @@ async function loadSalesPencapaian() {
         }
         if (sTodayRevEl) sTodayRevEl.textContent = fmtIDR(kpi.today_revenue || 0);
         if (sTodayRevMetaEl) {
-            sTodayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi · ${fmtNum(kpi.today_qty_all || 0)} total item`;
+            const lsiTxNote = (kpi.today_lsi_tx || 0) > 0 ? ` · ${fmtNum(kpi.today_lsi_tx)} LSI` : '';
+            sTodayRevMetaEl.textContent = `${fmtNum(kpi.today_faktur_count || 0)} faktur transaksi${lsiTxNote} · ${fmtNum(kpi.today_qty_all || 0)} total item`;
         }
         if (sTodayH2RateEl) sTodayH2RateEl.textContent = fmtPct(kpi.today_h2_rate_pct || 0);
         if (sTodayH2DetailEl) {
@@ -203,7 +204,8 @@ async function loadSalesPencapaian() {
         }
         if (sTodayUnitEl) sTodayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
         if (sTodayUnitDetailEl) {
-            sTodayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
+            const lsiUnitNote = (kpi.today_lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.today_lsi_qty)} LSI)` : '';
+            sTodayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
         }
 
         if (IS_CS_USER) {

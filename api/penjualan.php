@@ -202,6 +202,50 @@ function buildFilterWhere(array $query): array
     return [$whereSql, $params];
 }
 
+function buildLsiFilterWhere(array $query): array
+{
+    $hargaH = trim((string)($query['harga_h'] ?? ''));
+    $tipe = trim((string)($query['tipe'] ?? 'all'));
+    // Penjualan LSI tidak memiliki kolom ERP harga_h dan tidak termasuk item bonus (jumlah selalu > 0)
+    if (($hargaH !== '' && $hargaH !== 'ALL') || $tipe === 'bonus') {
+        return ['1=0', []];
+    }
+
+    $conditions = [];
+    $params = [];
+
+    $sales = trim((string)($query['sales'] ?? ''));
+    if ($sales !== '' && $sales !== 'ALL') {
+        $conditions[] = 'TRIM(nama_sales) = :lsi_sales';
+        $params[':lsi_sales'] = $sales;
+    }
+
+    $dateFrom = trim((string)($query['date_from'] ?? ''));
+    if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+        $conditions[] = 'tanggal_transaksi >= :lsi_date_from';
+        $params[':lsi_date_from'] = $dateFrom;
+    }
+
+    $dateTo = trim((string)($query['date_to'] ?? ''));
+    if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+        $conditions[] = 'tanggal_transaksi <= :lsi_date_to';
+        $params[':lsi_date_to'] = $dateTo;
+    }
+
+    $search = trim((string)($query['search'] ?? ''));
+    if ($search !== '') {
+        $conditions[] = '(nama_barang LIKE :lsi_s1 OR nama_sales LIKE :lsi_s2 OR nama_customer LIKE :lsi_s3 OR tier_harga LIKE :lsi_s4)';
+        $like = '%' . $search . '%';
+        $params[':lsi_s1'] = $like;
+        $params[':lsi_s2'] = $like;
+        $params[':lsi_s3'] = $like;
+        $params[':lsi_s4'] = $like;
+    }
+
+    $whereSql = empty($conditions) ? '1=1' : implode(' AND ', $conditions);
+    return [$whereSql, $params];
+}
+
 function getJsonBody(): array
 {
     $raw = file_get_contents('php://input');
@@ -568,14 +612,45 @@ try {
             $kpiStmt->execute($params);
             $kpi = $kpiStmt->fetch();
 
-            $transaksiBerbayar = (int)$kpi['transaksi_berbayar'];
-            $totalOmzet = (float)$kpi['total_omzet'];
-            $kpi['total_transaksi'] = (int)$kpi['total_transaksi'];
-            $kpi['total_qty'] = (int)$kpi['total_qty'];
-            $kpi['qty_laptop_tablet'] = (int)$kpi['qty_laptop_tablet'];
-            $kpi['qty_laptop'] = (int)$kpi['qty_laptop'];
+            // 1A-LSI. Tambahkan Revenue & Unit Penjualan LSI (Laptop Second Indonesia) sesuai filter aktif
+            [$lsiWhere, $lsiParams] = buildLsiFilterWhere($_GET);
+            $lsiTotalTx = 0;
+            $lsiTotalQty = 0;
+            $lsiTotalOmzet = 0.0;
+            $lsiMaxDate = null;
+            if ($lsiWhere !== '1=0') {
+                try {
+                    $lsiKpiStmt = $pdo->prepare("
+                        SELECT
+                            COUNT(*) AS lsi_tx,
+                            COALESCE(SUM(qty), 0) AS lsi_qty,
+                            COALESCE(SUM(jumlah), 0) AS lsi_omzet,
+                            MAX(tanggal_transaksi) AS lsi_max_date
+                        FROM penjualan_lsi
+                        WHERE {$lsiWhere}
+                    ");
+                    $lsiKpiStmt->execute($lsiParams);
+                    $lsiKpiRow = $lsiKpiStmt->fetch() ?: [];
+                    $lsiTotalTx = (int)($lsiKpiRow['lsi_tx'] ?? 0);
+                    $lsiTotalQty = (int)($lsiKpiRow['lsi_qty'] ?? 0);
+                    $lsiTotalOmzet = (float)($lsiKpiRow['lsi_omzet'] ?? 0);
+                    $lsiMaxDate = $lsiKpiRow['lsi_max_date'] ?: null;
+                } catch (Throwable $e) {
+                    // Abaikan jika tabel penjualan_lsi belum tersedia
+                }
+            }
+
+            $transaksiBerbayar = (int)$kpi['transaksi_berbayar'] + $lsiTotalTx;
+            $totalOmzet = (float)$kpi['total_omzet'] + $lsiTotalOmzet;
+            $kpi['total_transaksi'] = (int)$kpi['total_transaksi'] + $lsiTotalTx;
+            $kpi['total_qty'] = (int)$kpi['total_qty'] + $lsiTotalQty;
+            $kpi['qty_laptop_tablet'] = (int)$kpi['qty_laptop_tablet'] + $lsiTotalQty;
+            $kpi['qty_laptop'] = (int)$kpi['qty_laptop'] + $lsiTotalQty;
             $kpi['qty_tablet'] = (int)$kpi['qty_tablet'];
             $kpi['qty_prosesor'] = (int)$kpi['qty_prosesor'];
+            $kpi['lsi_transaksi'] = $lsiTotalTx;
+            $kpi['lsi_qty'] = $lsiTotalQty;
+            $kpi['lsi_omzet'] = $lsiTotalOmzet;
             $kpi['kla_service_omzet'] = (float)$kpi['kla_service_omzet'];
             $kpi['kla_service_qty'] = (int)$kpi['kla_service_qty'];
             $kpi['kla_care_qty'] = (int)$kpi['kla_care_qty'];
@@ -585,10 +660,14 @@ try {
             $kpi['total_omzet'] = $totalOmzet;
             $kpi['transaksi_berbayar'] = $transaksiBerbayar;
             $kpi['transaksi_bonus'] = (int)$kpi['transaksi_bonus'];
-            $kpi['qty_berbayar'] = (int)$kpi['qty_berbayar'];
+            $kpi['qty_berbayar'] = (int)$kpi['qty_berbayar'] + $lsiTotalQty;
             $kpi['total_sales'] = (int)$kpi['total_sales'];
             $kpi['total_hari'] = (int)$kpi['total_hari'];
             $kpi['avg_berbayar'] = $transaksiBerbayar > 0 ? round($totalOmzet / $transaksiBerbayar, 2) : 0;
+
+            if ($lsiMaxDate && (!$kpi['max_filtered_date'] || $lsiMaxDate > $kpi['max_filtered_date'])) {
+                $kpi['max_filtered_date'] = $lsiMaxDate;
+            }
 
             // Estimasi Revenue Sampai Akhir Bulan = (Total Revenue / Hari Berjalan) * Total Hari Bulan Berjalan
             $todayDateStr = date('Y-m-d');
@@ -646,22 +725,54 @@ try {
             ");
             $todayStmt->execute($todayParams);
             $todayRow = $todayStmt->fetch() ?: [];
+
+            // 1B-LSI. Tambahkan Revenue & Unit Penjualan LSI Hari Ini
+            $todayLsiRevenue = 0.0;
+            $todayLsiQty = 0;
+            $todayLsiTx = 0;
+            try {
+                $todayLsiConds = ['tanggal_transaksi = :today_date'];
+                $todayLsiParams = [':today_date' => $todayDate];
+                if ($todaySalesFilter !== '' && $todaySalesFilter !== 'ALL') {
+                    $todayLsiConds[] = 'TRIM(nama_sales) = :today_sales';
+                    $todayLsiParams[':today_sales'] = $todaySalesFilter;
+                }
+                $todayLsiStmt = $pdo->prepare("
+                    SELECT
+                        COUNT(*) AS today_lsi_tx,
+                        COALESCE(SUM(qty), 0) AS today_lsi_qty,
+                        COALESCE(SUM(jumlah), 0) AS today_lsi_revenue
+                    FROM penjualan_lsi
+                    WHERE " . implode(' AND ', $todayLsiConds) . "
+                ");
+                $todayLsiStmt->execute($todayLsiParams);
+                $todayLsiRow = $todayLsiStmt->fetch() ?: [];
+                $todayLsiTx = (int)($todayLsiRow['today_lsi_tx'] ?? 0);
+                $todayLsiQty = (int)($todayLsiRow['today_lsi_qty'] ?? 0);
+                $todayLsiRevenue = (float)($todayLsiRow['today_lsi_revenue'] ?? 0);
+            } catch (Throwable $e) {
+                // Abaikan jika tabel penjualan_lsi belum tersedia
+            }
+
             $todayHdQty = (int)($todayRow['today_hd_qty'] ?? 0);
             $todayH1Qty = (int)($todayRow['today_h1_qty'] ?? 0);
             $todayH2Qty = (int)($todayRow['today_h2_qty'] ?? 0);
             $todayH2TotalQty = $todayHdQty + $todayH1Qty + $todayH2Qty;
             $kpi['today_date'] = $todayDate;
-            $kpi['today_revenue'] = (float)($todayRow['today_revenue'] ?? 0);
-            $kpi['today_unit_laptop_tablet'] = (int)($todayRow['today_unit_laptop_tablet'] ?? 0);
-            $kpi['today_qty_laptop'] = (int)($todayRow['today_qty_laptop'] ?? 0);
+            $kpi['today_revenue'] = (float)($todayRow['today_revenue'] ?? 0) + $todayLsiRevenue;
+            $kpi['today_unit_laptop_tablet'] = (int)($todayRow['today_unit_laptop_tablet'] ?? 0) + $todayLsiQty;
+            $kpi['today_qty_laptop'] = (int)($todayRow['today_qty_laptop'] ?? 0) + $todayLsiQty;
             $kpi['today_qty_tablet'] = (int)($todayRow['today_qty_tablet'] ?? 0);
             $kpi['today_qty_prosesor'] = (int)($todayRow['today_qty_prosesor'] ?? 0);
+            $kpi['today_lsi_revenue'] = $todayLsiRevenue;
+            $kpi['today_lsi_qty'] = $todayLsiQty;
+            $kpi['today_lsi_tx'] = $todayLsiTx;
             $kpi['today_hd_qty'] = $todayHdQty;
             $kpi['today_h1_qty'] = $todayH1Qty;
             $kpi['today_h2_qty'] = $todayH2Qty;
             $kpi['today_h2_total_qty'] = $todayH2TotalQty;
             $kpi['today_h2_rate_pct'] = $todayH2TotalQty > 0 ? round(($todayH2Qty / $todayH2TotalQty) * 100, 2) : 0.0;
-            $kpi['today_qty_all'] = (int)($todayRow['today_qty_all'] ?? 0);
+            $kpi['today_qty_all'] = (int)($todayRow['today_qty_all'] ?? 0) + $todayLsiQty;
             $kpi['today_faktur_count'] = (int)($todayRow['today_faktur_count'] ?? 0);
 
             // 2. Tren Penjualan Harian
@@ -690,6 +801,56 @@ try {
                 'qty_laptop_tablet' => (int)$r['qty_laptop_tablet'],
                 'total_omzet'       => (float)$r['total_omzet'],
             ], $dailyStmt->fetchAll());
+
+            // Gabungkan tren harian dari penjualan_lsi
+            if ($lsiWhere !== '1=0') {
+                try {
+                    $lsiDailyStmt = $pdo->prepare("
+                        SELECT
+                            tanggal_transaksi,
+                            COUNT(*) AS lsi_baris,
+                            COALESCE(SUM(qty), 0) AS lsi_qty,
+                            COALESCE(SUM(jumlah), 0) AS lsi_omzet
+                        FROM penjualan_lsi
+                        WHERE {$lsiWhere}
+                        GROUP BY tanggal_transaksi
+                    ");
+                    $lsiDailyStmt->execute($lsiParams);
+                    $dailyMap = [];
+                    foreach ($dailyTrend as $dt) {
+                        $dailyMap[$dt['tanggal_transaksi']] = $dt;
+                    }
+                    foreach ($lsiDailyStmt->fetchAll() as $ld) {
+                        $dKey = (string)$ld['tanggal_transaksi'];
+                        $lBaris = (int)$ld['lsi_baris'];
+                        $lQty = (int)$ld['lsi_qty'];
+                        $lOmzet = (float)$ld['lsi_omzet'];
+                        if (isset($dailyMap[$dKey])) {
+                            $dailyMap[$dKey]['jumlah_baris'] += $lBaris;
+                            $dailyMap[$dKey]['baris_berbayar'] += $lBaris;
+                            $dailyMap[$dKey]['total_qty'] += $lQty;
+                            $dailyMap[$dKey]['qty_laptop'] += $lQty;
+                            $dailyMap[$dKey]['qty_laptop_tablet'] += $lQty;
+                            $dailyMap[$dKey]['total_omzet'] += $lOmzet;
+                        } else {
+                            $dailyMap[$dKey] = [
+                                'tanggal_transaksi' => $dKey,
+                                'jumlah_baris'      => $lBaris,
+                                'baris_berbayar'    => $lBaris,
+                                'total_qty'         => $lQty,
+                                'qty_laptop'        => $lQty,
+                                'qty_laptop_tablet' => $lQty,
+                                'total_omzet'       => $lOmzet,
+                            ];
+                        }
+                    }
+                    ksort($dailyMap);
+                    $dailyTrend = array_values($dailyMap);
+                    $kpi['total_hari'] = count($dailyTrend);
+                } catch (Throwable $e) {
+                    // Abaikan jika tabel penjualan_lsi belum tersedia
+                }
+            }
 
             // 3. Performa Per Nama Sales + Target Sales (sesuai periode bulan & tahun filter aktif)
             [$targetBulan, $targetTahun] = resolveTargetPeriodFromQuery($_GET);
@@ -759,8 +920,111 @@ try {
                     'h1_omzet'               => (float)$r['h1_omzet'],
                     'hd_omzet'               => (float)$r['hd_omzet'],
                     'under_hd_omzet'         => (float)$r['under_hd_omzet'],
+                    'lsi_qty'                => 0,
+                    'lsi_omzet'              => 0.0,
                 ];
             }, $salesStmt->fetchAll());
+
+            // 3A-LSI. Gabungkan penjualan & unit LSI ke pencapaian masing-masing sales
+            if ($lsiWhere !== '1=0') {
+                try {
+                    $lsiSalesStmt = $pdo->prepare("
+                        SELECT
+                            TRIM(nama_sales) AS nama_sales,
+                            COUNT(*) AS lsi_baris,
+                            COALESCE(SUM(qty), 0) AS lsi_qty,
+                            COALESCE(SUM(jumlah), 0) AS lsi_omzet
+                        FROM penjualan_lsi
+                        WHERE {$lsiWhere}
+                        GROUP BY TRIM(nama_sales)
+                    ");
+                    $lsiSalesStmt->execute($lsiParams);
+                    $lsiSalesRows = $lsiSalesStmt->fetchAll();
+
+                    if (!empty($lsiSalesRows)) {
+                        $targetMapLower = [];
+                        foreach ($targetMap as $tName => $tRow) {
+                            $targetMapLower[strtolower(trim((string)$tName))] = $tRow;
+                        }
+                        $salesIdxByKey = [];
+                        foreach ($salesSummary as $idx => $sr) {
+                            $salesIdxByKey[strtolower(trim((string)$sr['nama_sales']))] = $idx;
+                        }
+
+                        foreach ($lsiSalesRows as $lr) {
+                            $lsName = trim((string)$lr['nama_sales']);
+                            if ($lsName === '') {
+                                continue;
+                            }
+                            $lsKey = strtolower($lsName);
+                            $lBaris = (int)$lr['lsi_baris'];
+                            $lQty = (int)$lr['lsi_qty'];
+                            $lOmzet = (float)$lr['lsi_omzet'];
+
+                            if (isset($salesIdxByKey[$lsKey])) {
+                                $i = $salesIdxByKey[$lsKey];
+                                $salesSummary[$i]['total_baris'] += $lBaris;
+                                $salesSummary[$i]['baris_berbayar'] += $lBaris;
+                                $salesSummary[$i]['total_qty'] += $lQty;
+                                $salesSummary[$i]['qty_laptop'] += $lQty;
+                                $salesSummary[$i]['total_omzet'] += $lOmzet;
+                                $salesSummary[$i]['omzet_laptop'] += $lOmzet;
+                                $salesSummary[$i]['lsi_qty'] += $lQty;
+                                $salesSummary[$i]['lsi_omzet'] += $lOmzet;
+
+                                $tAll = (float)$salesSummary[$i]['target_all_revenue'];
+                                $tLap = (float)$salesSummary[$i]['target_laptop'];
+                                $tQtyLap = (int)$salesSummary[$i]['target_qty_laptop'];
+                                $salesSummary[$i]['pencapaian_all_pct'] = $tAll > 0 ? round(($salesSummary[$i]['total_omzet'] / $tAll) * 100, 2) : null;
+                                $salesSummary[$i]['pencapaian_laptop_pct'] = $tLap > 0 ? round(($salesSummary[$i]['omzet_laptop'] / $tLap) * 100, 2) : null;
+                                $salesSummary[$i]['pencapaian_qty_laptop_pct'] = $tQtyLap > 0 ? round(($salesSummary[$i]['qty_laptop'] / $tQtyLap) * 100, 2) : null;
+                            } else {
+                                $t = $targetMap[$lsName] ?? ($targetMapLower[$lsKey] ?? null);
+                                $tAll = $t ? (float)$t['target_all_revenue'] : 0.0;
+                                $tLap = $t ? (float)$t['target_laptop'] : 0.0;
+                                $tAcc = $t ? (float)$t['target_aksesoris'] : 0.0;
+                                $tQtyLap = $t ? (int)($t['target_qty_laptop'] ?? 0) : 0;
+
+                                $salesIdxByKey[$lsKey] = count($salesSummary);
+                                $salesSummary[] = [
+                                    'nama_sales'                => $lsName,
+                                    'total_baris'               => $lBaris,
+                                    'baris_berbayar'            => $lBaris,
+                                    'baris_bonus'               => 0,
+                                    'total_qty'                 => $lQty,
+                                    'qty_laptop'                => $lQty,
+                                    'total_omzet'               => $lOmzet,
+                                    'omzet_laptop'              => $lOmzet,
+                                    'omzet_aksesoris'           => 0.0,
+                                    'target_all_revenue'        => $tAll,
+                                    'target_laptop'             => $tLap,
+                                    'target_aksesoris'          => $tAcc,
+                                    'target_qty_laptop'         => $tQtyLap,
+                                    'pencapaian_all_pct'        => $tAll > 0 ? round(($lOmzet / $tAll) * 100, 2) : null,
+                                    'pencapaian_laptop_pct'     => $tLap > 0 ? round(($lOmzet / $tLap) * 100, 2) : null,
+                                    'pencapaian_aksesoris_pct'  => $tAcc > 0 ? 0.0 : null,
+                                    'pencapaian_qty_laptop_pct' => $tQtyLap > 0 ? round(($lQty / $tQtyLap) * 100, 2) : null,
+                                    'h2_count'                  => 0,
+                                    'h1_count'                  => 0,
+                                    'hd_count'                  => 0,
+                                    'under_hd_count'            => 0,
+                                    'h2_omzet'                  => 0.0,
+                                    'h1_omzet'                  => 0.0,
+                                    'hd_omzet'                  => 0.0,
+                                    'under_hd_omzet'            => 0.0,
+                                    'lsi_qty'                   => $lQty,
+                                    'lsi_omzet'                 => $lOmzet,
+                                ];
+                            }
+                        }
+
+                        usort($salesSummary, static fn($a, $b) => $b['total_omzet'] <=> $a['total_omzet']);
+                        $kpi['total_sales'] = count($salesSummary);
+                    }
+                } catch (Throwable $e) {
+                    // Abaikan jika tabel penjualan_lsi belum tersedia
+                }
+            }
 
             // 3B. Rekapitulasi H2 Rate Laptop (HD mencakup HD + < HD, khusus kategori Laptop/Tablet)
             $h2RateStmt = $pdo->prepare("
@@ -895,7 +1159,16 @@ try {
             ], $topOmzetStmt->fetchAll());
 
             // 6. Metadata opsi filter (diambil dari keseluruhan tabel agar dropdown selalu lengkap)
-            $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
+            $salesListRaw = $pdo->query("SELECT DISTINCT TRIM(nama_sales) AS nm FROM penjualan WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''")->fetchAll(PDO::FETCH_COLUMN);
+            try {
+                $lsiSalesOpt = $pdo->query("SELECT DISTINCT TRIM(nama_sales) AS nm FROM penjualan_lsi WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''")->fetchAll(PDO::FETCH_COLUMN);
+                $salesListRaw = array_merge($salesListRaw, $lsiSalesOpt);
+            } catch (Throwable $e) {
+                // Abaikan jika tabel penjualan_lsi belum tersedia
+            }
+            $salesList = array_values(array_unique(array_filter(array_map('trim', $salesListRaw), static fn($v) => $v !== '')));
+            natcasesort($salesList);
+            $salesList = array_values($salesList);
             $hargaList = $pdo->query("SELECT DISTINCT harga_h FROM penjualan ORDER BY FIELD(harga_h, 'H2', 'H1', 'HD', '< HD'), harga_h ASC")->fetchAll(PDO::FETCH_COLUMN);
             $dateRange = $pdo->query("SELECT MIN(tanggal_transaksi) AS min_date, MAX(tanggal_transaksi) AS max_date FROM penjualan")->fetch();
 
@@ -905,12 +1178,17 @@ try {
                     'success' => true,
                     'kpi'     => [
                         'total_omzet'              => $kpi['total_omzet'],
+                        'lsi_omzet'                => $kpi['lsi_omzet'],
+                        'lsi_qty'                  => $kpi['lsi_qty'],
                         'today_date'               => $kpi['today_date'],
                         'today_revenue'            => $kpi['today_revenue'],
                         'today_unit_laptop_tablet' => $kpi['today_unit_laptop_tablet'],
                         'today_qty_laptop'         => $kpi['today_qty_laptop'],
                         'today_qty_tablet'         => $kpi['today_qty_tablet'],
                         'today_qty_prosesor'       => $kpi['today_qty_prosesor'],
+                        'today_lsi_revenue'        => $kpi['today_lsi_revenue'],
+                        'today_lsi_qty'            => $kpi['today_lsi_qty'],
+                        'today_lsi_tx'             => $kpi['today_lsi_tx'],
                         'today_hd_qty'             => $kpi['today_hd_qty'],
                         'today_h1_qty'             => $kpi['today_h1_qty'],
                         'today_h2_qty'             => $kpi['today_h2_qty'],
@@ -958,12 +1236,17 @@ try {
                         'estimasi_akhir_bulan'     => $kpi['estimasi_akhir_bulan'],
                         'hari_berjalan'            => $kpi['hari_berjalan'],
                         'total_hari_bulan'         => $kpi['total_hari_bulan'],
+                        'lsi_omzet'                => $kpi['lsi_omzet'],
+                        'lsi_qty'                  => $kpi['lsi_qty'],
                         'today_date'               => $kpi['today_date'],
                         'today_revenue'            => $kpi['today_revenue'],
                         'today_unit_laptop_tablet' => $kpi['today_unit_laptop_tablet'],
                         'today_qty_laptop'         => $kpi['today_qty_laptop'],
                         'today_qty_tablet'         => $kpi['today_qty_tablet'],
                         'today_qty_prosesor'       => $kpi['today_qty_prosesor'],
+                        'today_lsi_revenue'        => $kpi['today_lsi_revenue'],
+                        'today_lsi_qty'            => $kpi['today_lsi_qty'],
+                        'today_lsi_tx'             => $kpi['today_lsi_tx'],
                         'today_hd_qty'             => $kpi['today_hd_qty'],
                         'today_h1_qty'             => $kpi['today_h1_qty'],
                         'today_h2_qty'             => $kpi['today_h2_qty'],
@@ -1085,6 +1368,26 @@ try {
             $omzetLaptopMtd = (float)$mtd['omzet_laptop_mtd'];
             $omzetAksesorisMtd = (float)$mtd['omzet_aksesoris_mtd'];
 
+            // Tambahkan Realisasi MTD dari Penjualan LSI untuk sales ini
+            try {
+                $lsiMtdStmt = $pdo->prepare('
+                    SELECT COALESCE(SUM(jumlah), 0) AS lsi_omzet_mtd
+                    FROM penjualan_lsi
+                    WHERE LOWER(TRIM(nama_sales)) = LOWER(TRIM(:sales))
+                      AND tanggal_transaksi BETWEEN :month_start AND :report_date
+                ');
+                $lsiMtdStmt->execute([
+                    ':sales'       => $salesName,
+                    ':month_start' => $monthStart,
+                    ':report_date' => $reportDate,
+                ]);
+                $lsiOmzetMtd = (float)($lsiMtdStmt->fetchColumn() ?: 0);
+                $totalRevenueMtd += $lsiOmzetMtd;
+                $omzetLaptopMtd += $lsiOmzetMtd;
+            } catch (Throwable $e) {
+                // Abaikan jika tabel penjualan_lsi belum tersedia
+            }
+
             // Estimasi Akhir Bulan = (Realisasi Laptop + Realisasi Aksesoris) / Hari Berjalan * Total Hari Bulan
             $estimasiRealisasi = $hariBerjalan > 0
                 ? round((($omzetLaptopMtd + $omzetAksesorisMtd) / $hariBerjalan) * $totalHariBulan, 0)
@@ -1110,6 +1413,36 @@ try {
                 ':report_date' => $reportDate,
             ]);
             $dayRows = $dayStmt->fetchAll();
+
+            // Tambahkan transaksi Penjualan LSI pada hari reportDate untuk sales ini
+            try {
+                $lsiDayStmt = $pdo->prepare('
+                    SELECT id, nama_barang, qty, jumlah, tier_harga, nama_customer
+                    FROM penjualan_lsi
+                    WHERE LOWER(TRIM(nama_sales)) = LOWER(TRIM(:sales))
+                      AND tanggal_transaksi = :report_date
+                    ORDER BY id ASC
+                ');
+                $lsiDayStmt->execute([
+                    ':sales'       => $salesName,
+                    ':report_date' => $reportDate,
+                ]);
+                foreach ($lsiDayStmt->fetchAll() as $lr) {
+                    $dayRows[] = [
+                        'id'            => (int)$lr['id'],
+                        'no_faktur'     => 'LSI #' . (int)$lr['id'],
+                        'nama_barang'   => '[LSI] ' . (string)$lr['nama_barang'],
+                        'qty'           => (int)$lr['qty'],
+                        'jumlah'        => (float)$lr['jumlah'],
+                        'harga_h'       => (string)($lr['tier_harga'] ?? 'LSI'),
+                        'kelompok'      => 'LAP - LAPTOP LSI',
+                        'merk'          => 'LSI',
+                        'nama_customer' => (string)($lr['nama_customer'] ?? ''),
+                    ];
+                }
+            } catch (Throwable $e) {
+                // Abaikan jika tabel penjualan_lsi belum tersedia
+            }
 
             $revenueHariIni = 0.0;
             $dealLaptopHariIni = 0;
@@ -1371,6 +1704,38 @@ try {
                 ];
             }
 
+            // 2B. Tambahkan Realisasi MTD dari Penjualan LSI per sales
+            try {
+                $lsiMtdAllStmt = $pdo->prepare('
+                    SELECT TRIM(nama_sales) AS nama_sales, COALESCE(SUM(jumlah), 0) AS lsi_omzet_mtd
+                    FROM penjualan_lsi
+                    WHERE tanggal_transaksi BETWEEN :month_start AND :report_date
+                    GROUP BY TRIM(nama_sales)
+                ');
+                $lsiMtdAllStmt->execute([':month_start' => $monthStart, ':report_date' => $reportDate]);
+                $salesKeyToCanonical = [];
+                foreach ($salesList as $sn) {
+                    $salesKeyToCanonical[strtolower($sn)] = $sn;
+                }
+                foreach ($lsiMtdAllStmt->fetchAll() as $lm) {
+                    $rawName = trim((string)$lm['nama_sales']);
+                    if ($rawName === '') continue;
+                    $canon = $salesKeyToCanonical[strtolower($rawName)] ?? $rawName;
+                    if (!isset($salesKeyToCanonical[strtolower($rawName)])) {
+                        $salesList[] = $canon;
+                        $salesKeyToCanonical[strtolower($rawName)] = $canon;
+                    }
+                    $amt = (float)$lm['lsi_omzet_mtd'];
+                    if (!isset($mtdMap[$canon])) {
+                        $mtdMap[$canon] = ['total_revenue_mtd' => 0.0, 'omzet_laptop_mtd' => 0.0, 'omzet_aksesoris_mtd' => 0.0];
+                    }
+                    $mtdMap[$canon]['total_revenue_mtd'] += $amt;
+                    $mtdMap[$canon]['omzet_laptop_mtd'] += $amt;
+                }
+            } catch (Throwable $e) {
+                // Abaikan jika tabel penjualan_lsi belum tersedia
+            }
+
             // 3. Semua transaksi pada tanggal reportDate
             $dayStmt = $pdo->prepare("
                 SELECT id, TRIM(nama_sales) AS nama_sales, no_faktur, nama_barang, qty, jumlah, harga_h, kelompok, merk
@@ -1384,6 +1749,43 @@ try {
             $dayBySales = [];
             foreach ($dayStmt->fetchAll() as $row) {
                 $dayBySales[$row['nama_sales']][] = $row;
+            }
+
+            // 3B. Tambahkan transaksi Penjualan LSI pada tanggal reportDate
+            try {
+                $lsiDayAllStmt = $pdo->prepare('
+                    SELECT id, TRIM(nama_sales) AS nama_sales, nama_barang, qty, jumlah, tier_harga
+                    FROM penjualan_lsi
+                    WHERE tanggal_transaksi = :report_date
+                    ORDER BY nama_sales ASC, id ASC
+                ');
+                $lsiDayAllStmt->execute([':report_date' => $reportDate]);
+                $salesKeyToCanonDay = [];
+                foreach ($salesList as $sn) {
+                    $salesKeyToCanonDay[strtolower($sn)] = $sn;
+                }
+                foreach ($lsiDayAllStmt->fetchAll() as $lr) {
+                    $rawName = trim((string)$lr['nama_sales']);
+                    if ($rawName === '') continue;
+                    $canon = $salesKeyToCanonDay[strtolower($rawName)] ?? $rawName;
+                    if (!isset($salesKeyToCanonDay[strtolower($rawName)])) {
+                        $salesList[] = $canon;
+                        $salesKeyToCanonDay[strtolower($rawName)] = $canon;
+                    }
+                    $dayBySales[$canon][] = [
+                        'id'          => (int)$lr['id'],
+                        'nama_sales'  => $canon,
+                        'no_faktur'   => 'LSI #' . (int)$lr['id'],
+                        'nama_barang' => '[LSI] ' . (string)$lr['nama_barang'],
+                        'qty'         => (int)$lr['qty'],
+                        'jumlah'      => (float)$lr['jumlah'],
+                        'harga_h'     => (string)($lr['tier_harga'] ?? 'LSI'),
+                        'kelompok'    => 'LAP - LAPTOP LSI',
+                        'merk'        => 'LSI',
+                    ];
+                }
+            } catch (Throwable $e) {
+                // Abaikan jika tabel penjualan_lsi belum tersedia
             }
 
             // 4. Google Review per sales

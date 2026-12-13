@@ -287,6 +287,27 @@ try {
             $kpiStmt->execute($params);
             $kpiRow = $kpiStmt->fetch() ?: [];
 
+            // Ringkasan Hari Ini (Revenue LSI Hari Ini & Unit LSI Terjual Hari Ini)
+            $todayDate = date('Y-m-d');
+            $todayConds = ['tanggal_transaksi = :today_date'];
+            $todayParams = [':today_date' => $todayDate];
+            if ($sales !== '' && $sales !== 'ALL') {
+                $todayConds[] = 'nama_sales = :today_sales';
+                $todayParams[':today_sales'] = $sales;
+            }
+            $todayStmt = $pdo->prepare("
+                SELECT
+                    COUNT(*) AS today_transaksi,
+                    COALESCE(SUM(qty), 0) AS today_unit,
+                    COALESCE(SUM(jumlah), 0) AS today_revenue,
+                    COALESCE(SUM(CASE WHEN tier_harga = 'Pricetag' THEN qty ELSE 0 END), 0) AS today_pricetag_qty,
+                    COALESCE(SUM(CASE WHEN tier_harga = 'Nett' THEN qty ELSE 0 END), 0) AS today_nett_qty
+                FROM penjualan_lsi
+                WHERE " . implode(' AND ', $todayConds) . "
+            ");
+            $todayStmt->execute($todayParams);
+            $todayRow = $todayStmt->fetch() ?: [];
+
             $totalRows = (int)($kpiRow['total_transaksi'] ?? 0);
             $page = max(1, (int)($_GET['page'] ?? 1));
             $perPage = min(100, max(5, (int)($_GET['per_page'] ?? 20)));
@@ -334,13 +355,19 @@ try {
             lsiJson([
                 'success' => true,
                 'kpi'     => [
-                    'total_transaksi' => $totalRows,
-                    'total_qty'       => (int)($kpiRow['total_qty'] ?? 0),
-                    'total_jumlah'    => (float)($kpiRow['total_jumlah'] ?? 0),
-                    'pricetag_qty'    => (int)($kpiRow['pricetag_qty'] ?? 0),
-                    'pricetag_jumlah' => (float)($kpiRow['pricetag_jumlah'] ?? 0),
-                    'nett_qty'        => (int)($kpiRow['nett_qty'] ?? 0),
-                    'nett_jumlah'     => (float)($kpiRow['nett_jumlah'] ?? 0),
+                    'total_transaksi'    => $totalRows,
+                    'total_qty'          => (int)($kpiRow['total_qty'] ?? 0),
+                    'total_jumlah'       => (float)($kpiRow['total_jumlah'] ?? 0),
+                    'pricetag_qty'       => (int)($kpiRow['pricetag_qty'] ?? 0),
+                    'pricetag_jumlah'    => (float)($kpiRow['pricetag_jumlah'] ?? 0),
+                    'nett_qty'           => (int)($kpiRow['nett_qty'] ?? 0),
+                    'nett_jumlah'        => (float)($kpiRow['nett_jumlah'] ?? 0),
+                    'today_date'         => $todayDate,
+                    'today_transaksi'    => (int)($todayRow['today_transaksi'] ?? 0),
+                    'today_unit'         => (int)($todayRow['today_unit'] ?? 0),
+                    'today_revenue'      => (float)($todayRow['today_revenue'] ?? 0),
+                    'today_pricetag_qty' => (int)($todayRow['today_pricetag_qty'] ?? 0),
+                    'today_nett_qty'     => (int)($todayRow['today_nett_qty'] ?? 0),
                 ],
                 'sales_options' => lsiFetchSalesOptions($pdo),
                 'data'          => $formattedRows,

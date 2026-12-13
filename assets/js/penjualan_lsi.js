@@ -218,6 +218,29 @@
         const totalJumlah = Number(kpi?.total_jumlah || 0);
         const avgPerUnit = totalQty > 0 ? totalJumlah / totalQty : 0;
 
+        // Kartu Harian LSI: Revenue LSI Hari Ini & Unit LSI Terjual Hari Ini
+        const todayDateEl = $('lsiTodayDatePill');
+        const todayRevEl = $('lsiTodayRevenue');
+        const todayRevMetaEl = $('lsiTodayRevenueMeta');
+        const todayUnitEl = $('lsiTodayUnit');
+        const todayUnitDetailEl = $('lsiTodayUnitDetail');
+
+        if (todayDateEl) {
+            const salesTag = lsiState.filters.sales && lsiState.filters.sales !== 'ALL'
+                ? ` · ${lsiState.filters.sales}`
+                : '';
+            const tDate = kpi?.today_date ? fmtDateID(kpi.today_date) : fmtDateID(getTodayIso());
+            todayDateEl.textContent = `Hari Ini · ${tDate}${salesTag}`;
+        }
+        if (todayRevEl) todayRevEl.textContent = fmtIDR(kpi?.today_revenue || 0);
+        if (todayRevMetaEl) {
+            todayRevMetaEl.textContent = `${fmtNum(kpi?.today_transaksi || 0)} transaksi LSI hari ini`;
+        }
+        if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(kpi?.today_unit || 0)} Unit`;
+        if (todayUnitDetailEl) {
+            todayUnitDetailEl.textContent = `${fmtNum(kpi?.today_pricetag_qty || 0)} Pricetag · ${fmtNum(kpi?.today_nett_qty || 0)} Nett`;
+        }
+
         if ($('lsiKpiOmzet')) $('lsiKpiOmzet').textContent = fmtIDR(totalJumlah);
         if ($('lsiKpiTransaksi')) $('lsiKpiTransaksi').textContent = `${fmtNum(totalTx)} transaksi tercatat`;
 
@@ -451,6 +474,9 @@
             resetLsiForm(false);
             lsiState.pagination.page = 1;
             await loadLsiData();
+            if (typeof window.refreshDashboardAfterLsiChange === 'function') {
+                window.refreshDashboardAfterLsiChange();
+            }
         } catch (err) {
             notify(err.message, 'error');
         } finally {
@@ -475,6 +501,9 @@
                 resetLsiForm(false);
             }
             await loadLsiData();
+            if (typeof window.refreshDashboardAfterLsiChange === 'function') {
+                window.refreshDashboardAfterLsiChange();
+            }
         } catch (err) {
             notify(err.message, 'error');
         }
