@@ -1650,16 +1650,6 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             </div>
                             <h2 class="smr-hero-title">REPORT STORE MANAGER CABANG <?= strtoupper($branchNameEsc) ?></h2>
                             <div class="smr-hero-rule" aria-hidden="true"></div>
-                            <div class="smr-ext-badges" aria-label="Format file yang didukung">
-                                <span class="smr-ext-pill">.XLSX</span>
-                                <span class="smr-ext-pill">.XLSM</span>
-                                <span class="smr-ext-pill">.XLSB</span>
-                                <span class="smr-ext-pill">.XLS</span>
-                                <span class="smr-ext-pill">.CSV</span>
-                                <span class="smr-ext-pill">.XML</span>
-                                <span class="smr-ext-pill">.ODS</span>
-                                <span class="smr-ext-pill">.PDF</span>
-                            </div>
                         </div>
                     </section>
 
