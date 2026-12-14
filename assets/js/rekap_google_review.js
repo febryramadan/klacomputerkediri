@@ -58,6 +58,18 @@
         setTimeout(() => el.remove(), 3400);
     };
 
+    async function readJsonSafe(res) {
+        const text = await res.text();
+        if (!text || !text.trim()) {
+            throw new Error(`Respons server kosong (HTTP ${res.status}). Silakan muat ulang halaman.`);
+        }
+        try {
+            return JSON.parse(text);
+        } catch (_) {
+            throw new Error(`Respons server bukan JSON valid (HTTP ${res.status}).`);
+        }
+    }
+
     function getPeriodLabel() {
         return `${MONTH_NAMES[grState.bulan - 1] || 'Bulan'} ${grState.tahun}`;
     }
@@ -246,7 +258,7 @@
                 window.location.href = 'login.php';
                 return;
             }
-            const data = await res.json();
+            const data = await readJsonSafe(res);
             if (!res.ok || !data.success) {
                 throw new Error(data.message || 'Gagal memuat data Rekap Google Review.');
             }
@@ -306,7 +318,7 @@
                 window.location.href = 'login.php';
                 return;
             }
-            const data = await res.json();
+            const data = await readJsonSafe(res);
             if (!res.ok || !data.success) {
                 throw new Error(data.message || 'Gagal menyimpan Google Review.');
             }
@@ -346,7 +358,7 @@
                 window.location.href = 'login.php';
                 return;
             }
-            const data = await res.json();
+            const data = await readJsonSafe(res);
             if (!res.ok || !data.success) {
                 throw new Error(data.message || 'Gagal menghapus entri.');
             }

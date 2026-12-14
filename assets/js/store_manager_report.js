@@ -48,6 +48,18 @@
         setTimeout(() => el.remove(), 3400);
     };
 
+    async function readJsonSafe(res) {
+        const text = await res.text();
+        if (!text || !text.trim()) {
+            throw new Error(`Respons server kosong (HTTP ${res.status}). Silakan coba beberapa saat lagi.`);
+        }
+        try {
+            return JSON.parse(text);
+        } catch (_) {
+            throw new Error(`Respons server bukan JSON valid (HTTP ${res.status}).`);
+        }
+    }
+
     function formatBytes(bytes) {
         const b = Number(bytes) || 0;
         if (b < 1024) return `${b} B`;
@@ -216,7 +228,7 @@
                 window.location.href = 'login.php';
                 return;
             }
-            const data = await res.json();
+            const data = await readJsonSafe(res);
             if (!res.ok || !data.success) {
                 throw new Error(data.message || 'Gagal memuat daftar file report.');
             }
@@ -283,7 +295,7 @@
                 window.location.href = 'login.php';
                 return;
             }
-            const data = await res.json();
+            const data = await readJsonSafe(res);
             if (data.autosync) {
                 smrState.autosync = data.autosync;
                 renderAutoSyncStatus(data.autosync);

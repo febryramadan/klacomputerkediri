@@ -23,7 +23,15 @@ function grJson(array $payload, int $status = 200): void
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, no-cache, must-revalidate');
     http_response_code($status);
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($json === false) {
+        http_response_code(500);
+        $json = json_encode([
+            'success' => false,
+            'message' => 'Gagal mengonversi respons ke JSON: ' . json_last_error_msg(),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    echo $json;
     exit;
 }
 
@@ -75,11 +83,11 @@ try {
         $salesMap = [];
 
         $userStmt = $pdo->query("
-            SELECT DISTINCT TRIM(nama_sales) AS nama_sales
+            SELECT TRIM(nama_sales) AS nama_sales
             FROM users
             WHERE role = 'sales'
               AND TRIM(COALESCE(nama_sales, '')) <> ''
-            ORDER BY nama_sales ASC
+            ORDER BY 1 ASC
         ");
         foreach ($userStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $nm = trim((string)($row['nama_sales'] ?? ''));
@@ -89,11 +97,12 @@ try {
         }
 
         $penjStmt = $pdo->prepare("
-            SELECT DISTINCT TRIM(nama_sales) AS nama_sales
+            SELECT TRIM(nama_sales) AS nama_sales
             FROM penjualan
             WHERE tanggal_transaksi BETWEEN :start_date AND :end_date
               AND TRIM(COALESCE(nama_sales, '')) <> ''
-            ORDER BY nama_sales ASC
+            GROUP BY TRIM(nama_sales)
+            ORDER BY 1 ASC
         ");
         $penjStmt->execute([':start_date' => $monthStart, ':end_date' => $monthEnd]);
         foreach ($penjStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
