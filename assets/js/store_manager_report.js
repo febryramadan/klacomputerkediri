@@ -155,7 +155,7 @@
 
         if (summary) {
             if (smrState.files.length === 0) {
-                summary.innerHTML = 'Belum ada file laporan di folder <code>report/</code>. Anda juga bisa klik <strong>Preview File Lokal</strong>.';
+                summary.innerHTML = 'Belum ada file laporan di folder <code>report/</code>.';
             } else {
                 const shownNote = filtered.length !== smrState.files.length ? ` (menampilkan ${filtered.length})` : '';
                 summary.innerHTML = `Ditemukan <strong>${smrState.files.length}</strong> dokumen di folder <code>report/</code>${shownNote} — klik file untuk melihat preview.`;
@@ -164,7 +164,7 @@
 
         if (filtered.length === 0) {
             grid.innerHTML = smrState.files.length === 0
-                ? '<div class="smr-empty-inline">Folder <code>report/</code> masih kosong. Tambahkan file (.xlsx, .xlsm, .xlsb, .xls, .csv, .xml, .ods, .pdf) ke folder <code>report/</code> di repository atau gunakan tombol <strong>Preview File Lokal</strong>.</div>'
+                ? '<div class="smr-empty-inline">Folder <code>report/</code> masih kosong. Tambahkan file (.xlsx, .xlsm, .xlsb, .xls, .csv, .xml, .ods, .pdf) ke folder <code>report/</code> atau klik <strong>Sync Report Kasir</strong>.</div>'
                 : '<div class="smr-empty-inline">Tidak ada file yang cocok dengan kata kunci pencarian.</div>';
             return;
         }
@@ -836,22 +836,6 @@
             });
         });
 
-        const fileSearchEl = $('smrFileSearch');
-        if (fileSearchEl) {
-            fileSearchEl.addEventListener('input', (e) => {
-                smrState.fileSearch = e.target.value.trim();
-                renderFileGrid();
-            });
-        }
-
-        const btnRefresh = $('btnSmrRefresh');
-        if (btnRefresh) {
-            btnRefresh.addEventListener('click', () => {
-                loadStoreManagerReportList(false);
-                notify('Daftar file folder report/ diperbarui.', 'success');
-            });
-        }
-
         const syncDateInput = $('smrSyncDateInput');
         if (syncDateInput && !syncDateInput.value) {
             syncDateInput.value = getLocalTodayIso();
@@ -861,19 +845,6 @@
         if (btnSyncKasir) {
             btnSyncKasir.addEventListener('click', () => {
                 syncReportKasirNow();
-            });
-        }
-
-        const btnLocal = $('btnSmrOpenLocal');
-        const localInput = $('smrLocalFileInput');
-        if (btnLocal && localInput) {
-            btnLocal.addEventListener('click', () => localInput.click());
-            localInput.addEventListener('change', (e) => {
-                const file = e.target.files && e.target.files[0];
-                if (file) {
-                    openLocalReportFile(file);
-                    localInput.value = '';
-                }
             });
         }
 

@@ -1691,21 +1691,6 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <h3 class="card-title">Daftar Dokumen Folder <code>report/</code></h3>
                                     <p class="card-desc" id="smrFileListSummary">Memuat daftar file laporan dari repository...</p>
                                 </div>
-                                <div class="card-header-actions smr-toolbar-actions">
-                                    <div class="search-input-wrap smr-file-search-wrap">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                        <input type="text" id="smrFileSearch" class="form-control form-control-sm" placeholder="Cari nama file...">
-                                    </div>
-                                    <input type="file" id="smrLocalFileInput" class="hidden" accept=".xlsx,.xlsm,.xlsb,.xls,.csv,.xml,.ods,.pdf">
-                                    <button type="button" class="btn btn-outline btn-sm" id="btnSmrOpenLocal" title="Preview file dari perangkat Anda tanpa mengunggah ke server">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                        <span>Preview File Lokal</span>
-                                    </button>
-                                    <button type="button" class="btn btn-primary btn-sm" id="btnSmrRefresh" title="Muat ulang daftar file folder report/">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                                        <span>Muat Ulang</span>
-                                    </button>
-                                </div>
                             </div>
 
                             <div class="smr-file-grid" id="smrFileGrid">
