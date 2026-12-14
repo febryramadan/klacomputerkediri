@@ -113,6 +113,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
                             <span>Preview Report Sales</span>
                         </a>
+                        <a href="#rekap-google-review" class="nav-item" data-section="rekap-google-review" id="navRekapGoogleReview">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span>Rekap Google Review</span>
+                        </a>
                         <a href="#penjualan-lsi" class="nav-item" data-section="penjualan-lsi" id="navPenjualanLsi">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                             <span>Penjualan LSI</span>
@@ -1742,6 +1746,171 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </section>
                 </div><!-- /#viewStoreManagerReport -->
+
+                <!-- VIEW KHUSUS SUPER ADMIN: REKAP GOOGLE REVIEW PER SALES -->
+                <div id="viewRekapGoogleReview" class="dashboard-view hidden">
+                    <!-- Header Judul & Filter Periode Bulan / Tahun -->
+                    <section class="filter-card">
+                        <div class="gr-header-bar">
+                            <div>
+                                <div class="gr-breadcrumb">Laporan &amp; Stok &rsaquo; Rekap Google Review</div>
+                                <h2 class="gr-page-title" id="grPageTitle">Rekap Google Review Bulan Berjalan</h2>
+                            </div>
+                            <div class="gr-period-controls">
+                                <select id="grFilterBulan" class="form-control form-control-sm" aria-label="Pilih Bulan">
+                                    <option value="1">Januari</option>
+                                    <option value="2">Februari</option>
+                                    <option value="3">Maret</option>
+                                    <option value="4">April</option>
+                                    <option value="5">Mei</option>
+                                    <option value="6">Juni</option>
+                                    <option value="7">Juli</option>
+                                    <option value="8">Agustus</option>
+                                    <option value="9">September</option>
+                                    <option value="10">Oktober</option>
+                                    <option value="11">November</option>
+                                    <option value="12">Desember</option>
+                                </select>
+                                <select id="grFilterTahun" class="form-control form-control-sm" aria-label="Pilih Tahun"></select>
+                                <button type="button" class="btn btn-outline btn-sm" id="btnGrCurrentMonth">Bulan Ini</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- KPI Ringkasan Google Review -->
+                    <section class="dashboard-section">
+                        <div class="kpi-grid kpi-grid-3">
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Google Review (<span class="gr-period-label">-</span>)</span>
+                                    <span class="kpi-icon icon-purple">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="grKpiTotal">0</div>
+                                <div class="kpi-sub" id="grKpiTodaySub">+0 review hari ini</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Rata-rata per Sales</span>
+                                    <span class="kpi-icon icon-blue">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value" id="grKpiAvg">0</div>
+                                <div class="kpi-sub" id="grKpiSalesCount">Dari 0 sales aktif</div>
+                            </article>
+
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Top Sales Google Review</span>
+                                    <span class="kpi-icon icon-gold">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                                    </span>
+                                </div>
+                                <div class="kpi-value kpi-value-name" id="grKpiTopName">-</div>
+                                <div class="kpi-sub" id="grKpiTopCount">0 Review</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Form Input Google Review per Sales -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Input Google Review per Sales</h3>
+                                    <p class="card-desc">Catat atau perbarui jumlah Google Review harian per sales (otomatis terhubung dengan Report Harian Sales).</p>
+                                </div>
+                            </div>
+                            <form id="grInputForm" class="gr-input-form">
+                                <div class="gr-form-grid">
+                                    <div class="form-group">
+                                        <label for="grInputSales">Nama Sales <span class="req">*</span></label>
+                                        <select id="grInputSales" name="nama_sales" class="form-control" required>
+                                            <option value="">-- Pilih Sales --</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="grInputTanggal">Tanggal <span class="req">*</span></label>
+                                        <input type="date" id="grInputTanggal" name="tanggal" class="form-control" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="grInputCount">Jumlah Google Review <span class="req">*</span></label>
+                                        <div class="gr-stepper-wrap">
+                                            <button type="button" class="btn btn-outline btn-sm gr-step-btn" id="btnGrMinus" aria-label="Kurangi">-</button>
+                                            <input type="number" id="grInputCount" name="review_count" class="form-control num-acct gr-count-input" min="0" step="1" value="1" inputmode="numeric" required>
+                                            <button type="button" class="btn btn-outline btn-sm gr-step-btn" id="btnGrPlus" aria-label="Tambah">+</button>
+                                        </div>
+                                    </div>
+                                    <div class="form-group gr-submit-group">
+                                        <button type="submit" class="btn btn-primary" id="btnGrSave">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                            <span id="btnGrSaveLabel">Simpan Google Review</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <!-- Tabel Rekap & Riwayat Harian Google Review -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="gr-tab-buttons" role="tablist">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnGrTabRekap" role="tab" aria-selected="true">Rekap per Sales</button>
+                                    <button type="button" class="btn btn-outline btn-sm" id="btnGrTabHarian" role="tab" aria-selected="false">Riwayat Harian</button>
+                                </div>
+                                <div class="card-header-actions">
+                                    <div class="search-input-wrap gr-search-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        <input type="text" id="grSearchSales" class="form-control form-control-sm" placeholder="Cari nama sales...">
+                                    </div>
+                                    <button type="button" class="btn btn-outline btn-sm" id="btnGrRefresh" title="Muat ulang data Rekap Google Review">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        <span>Muat Ulang</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="grPanelRekap" class="table-responsive">
+                                <table class="data-table" id="grRekapTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-no">#</th>
+                                            <th>Nama Sales</th>
+                                            <th class="text-right">Hari Ini</th>
+                                            <th class="text-right">Total <span class="gr-period-label">Bulan Ini</span></th>
+                                            <th>Kontribusi</th>
+                                            <th class="text-center col-actions">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="grRekapBody">
+                                        <tr><td colspan="6" class="empty-cell">Memuat rekap Google Review...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div id="grPanelHarian" class="table-responsive hidden">
+                                <table class="data-table" id="grHarianTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Tanggal</th>
+                                            <th>Nama Sales</th>
+                                            <th class="text-right">Jumlah Review</th>
+                                            <th class="text-center col-actions">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="grHarianBody">
+                                        <tr><td colspan="4" class="empty-cell">Memuat riwayat harian...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                </div><!-- /#viewRekapGoogleReview -->
                 <?php endif; ?>
 
                 <footer class="app-footer">
@@ -2353,6 +2522,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/price_list_pdf.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list_pdf.js') ?>"></script>
     <script src="assets/js/price_list.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list.js') ?>"></script>
     <script src="assets/js/store_manager_report.js?v=<?= filemtime(__DIR__ . '/assets/js/store_manager_report.js') ?>"></script>
+    <script src="assets/js/rekap_google_review.js?v=<?= filemtime(__DIR__ . '/assets/js/rekap_google_review.js') ?>"></script>
     <?php endif; ?>
 </body>
 </html>

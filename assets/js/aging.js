@@ -1041,13 +1041,15 @@
                     if (plView) plView.classList.add('hidden');
                     const smrView = $('viewStoreManagerReport');
                     if (smrView) smrView.classList.add('hidden');
+                    const grView = $('viewRekapGoogleReview');
+                    if (grView) grView.classList.add('hidden');
                     const plAct = $('topbarPriceListActions');
                     if (plAct) plAct.classList.add('hidden');
                     setAgingView(true);
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#laptop-aging');
                     }
-                } else if (sec === 'preview-report-sales' || sec === 'penjualan-lsi' || sec === 'target-sales' || sec === 'price-list' || sec === 'report-store-manager') {
+                } else if (sec === 'preview-report-sales' || sec === 'penjualan-lsi' || sec === 'target-sales' || sec === 'price-list' || sec === 'report-store-manager' || sec === 'rekap-google-review') {
                     // Ditangani oleh view handler masing-masing — cukup sembunyikan tampilan aging tanpa membuka mainView
                     agingState.activeView = false;
                     const agingView = $('viewLaptopAging');

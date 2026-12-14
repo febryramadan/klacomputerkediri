@@ -5875,3 +5875,141 @@ body.smr-fullscreen-lock {
         height: calc(100vh - 12px);
     }
 }
+
+/* =========================================================================
+   Rekap Google Review
+   ========================================================================= */
+.gr-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.gr-breadcrumb {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.gr-page-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+
+.gr-period-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.gr-period-controls .form-control-sm {
+    width: auto;
+    min-width: 112px;
+}
+
+.gr-form-grid {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.4fr) minmax(150px, 1fr) minmax(170px, 1fr) auto;
+    gap: 14px;
+    align-items: end;
+}
+
+.gr-stepper-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.gr-step-btn {
+    min-width: 36px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.gr-count-input {
+    text-align: center;
+    font-weight: 700;
+}
+
+.gr-submit-group .btn {
+    height: 38px;
+    white-space: nowrap;
+}
+
+.gr-tab-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.gr-search-wrap {
+    min-width: 200px;
+}
+
+.gr-share-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gr-share-track {
+    width: 96px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(107, 33, 168, 0.12);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.gr-share-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--primary), #a855f7);
+}
+
+.gr-share-pct {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.gr-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+@media (max-width: 900px) {
+    .gr-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .gr-submit-group {
+        grid-column: 1 / -1;
+    }
+    .gr-submit-group .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 600px) {
+    .gr-form-grid {
+        grid-template-columns: 1fr;
+    }
+    .gr-search-wrap {
+        width: 100%;
+        min-width: 0;
+    }
+}
