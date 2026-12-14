@@ -1678,8 +1678,8 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
 
                             <div class="card-header">
                                 <div>
-                                    <h3 class="card-title">Daftar Dokumen Folder <code>report/</code></h3>
-                                    <p class="card-desc" id="smrFileListSummary">Memuat daftar file laporan dari repository...</p>
+                                    <h3 class="card-title">Daftar Dokumen Penjualan Store <?= $branchNameEsc ?></h3>
+                                    <p class="card-desc hidden" id="smrFileListSummary">Memuat daftar file laporan dari repository...</p>
                                 </div>
                             </div>
 

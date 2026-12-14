@@ -328,9 +328,9 @@
         }
         if (nameEl) nameEl.textContent = fileMeta.name || 'Dokumen';
         if (metaEl) {
-            const srcLabel = fileMeta.source === 'local' ? 'File Lokal (Pratinjau Browser)' : `Folder report/${fileMeta.folder ? fileMeta.folder + '/' : ''}`;
-            const timePart = fileMeta.modified_at ? ` · Diperbarui ${formatDateTimeId(fileMeta.modified_at)}` : '';
-            metaEl.textContent = `${srcLabel} · ${fileMeta.size_label || ''}${timePart}`;
+            metaEl.textContent = fileMeta.modified_at
+                ? `Diperbarui ${formatDateTimeId(fileMeta.modified_at)}`
+                : (fileMeta.size_label || '');
         }
 
         const isSheetMode = mode === 'sheet';
