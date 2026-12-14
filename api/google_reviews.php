@@ -257,6 +257,111 @@ try {
         ]);
     }
 
+    if ($action === 'set_total') {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            grJson(['success' => false, 'message' => 'Metode harus POST.'], 405);
+        }
+        $input = grReadJsonBody();
+        $namaSales = trim((string)($input['nama_sales'] ?? ''));
+        $bulan = (int)($input['bulan'] ?? date('n'));
+        $tahun = (int)($input['tahun'] ?? date('Y'));
+        $totalCount = max(0, (int)($input['total_count'] ?? 0));
+
+        if ($namaSales === '') {
+            grJson(['success' => false, 'message' => 'Nama sales tidak valid.'], 422);
+        }
+        if ($bulan < 1 || $bulan > 12 || $tahun < 2020 || $tahun > 2100) {
+            grJson(['success' => false, 'message' => 'Periode bulan/tahun tidak valid.'], 422);
+        }
+
+        $monthStart = sprintf('%04d-%02d-01', $tahun, $bulan);
+        $monthEnd = date('Y-m-t', strtotime($monthStart));
+        $today = date('Y-m-d');
+        $targetDate = ($bulan === (int)date('n') && $tahun === (int)date('Y')) ? $today : $monthEnd;
+
+        $pdo->beginTransaction();
+        try {
+            if ($totalCount === 0) {
+                $delStmt = $pdo->prepare('
+                    DELETE FROM sales_google_reviews
+                    WHERE LOWER(TRIM(nama_sales)) = LOWER(:sales)
+                      AND tanggal BETWEEN :start_date AND :end_date
+                ');
+                $delStmt->execute([
+                    ':sales'      => $namaSales,
+                    ':start_date' => $monthStart,
+                    ':end_date'   => $monthEnd,
+                ]);
+            } else {
+                $otherStmt = $pdo->prepare('
+                    SELECT COALESCE(SUM(review_count), 0) AS other_sum
+                    FROM sales_google_reviews
+                    WHERE LOWER(TRIM(nama_sales)) = LOWER(:sales)
+                      AND tanggal BETWEEN :start_date AND :end_date
+                      AND tanggal <> :target_date
+                ');
+                $otherStmt->execute([
+                    ':sales'       => $namaSales,
+                    ':start_date'  => $monthStart,
+                    ':end_date'    => $monthEnd,
+                    ':target_date' => $targetDate,
+                ]);
+                $otherSum = (int)$otherStmt->fetchColumn();
+
+                if ($totalCount >= $otherSum) {
+                    $newTargetVal = $totalCount - $otherSum;
+                    $upsert = $pdo->prepare('
+                        INSERT INTO sales_google_reviews (nama_sales, tanggal, review_count)
+                        VALUES (:sales, :tanggal, :review_count)
+                        ON DUPLICATE KEY UPDATE review_count = VALUES(review_count)
+                    ');
+                    $upsert->execute([
+                        ':sales'        => $namaSales,
+                        ':tanggal'      => $targetDate,
+                        ':review_count' => $newTargetVal,
+                    ]);
+                } else {
+                    $delStmt = $pdo->prepare('
+                        DELETE FROM sales_google_reviews
+                        WHERE LOWER(TRIM(nama_sales)) = LOWER(:sales)
+                          AND tanggal BETWEEN :start_date AND :end_date
+                    ');
+                    $delStmt->execute([
+                        ':sales'      => $namaSales,
+                        ':start_date' => $monthStart,
+                        ':end_date'   => $monthEnd,
+                    ]);
+                    $ins = $pdo->prepare('
+                        INSERT INTO sales_google_reviews (nama_sales, tanggal, review_count)
+                        VALUES (:sales, :tanggal, :review_count)
+                    ');
+                    $ins->execute([
+                        ':sales'        => $namaSales,
+                        ':tanggal'      => $targetDate,
+                        ':review_count' => $totalCount,
+                    ]);
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $txErr) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $txErr;
+        }
+
+        grJson([
+            'success' => true,
+            'message' => sprintf(
+                'Total Google Review %s (%s %d) berhasil diubah menjadi %d.',
+                $namaSales,
+                grMonthNameId($bulan),
+                $tahun,
+                $totalCount
+            ),
+        ]);
+    }
+
     if ($action === 'delete') {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             grJson(['success' => false, 'message' => 'Metode harus POST.'], 405);

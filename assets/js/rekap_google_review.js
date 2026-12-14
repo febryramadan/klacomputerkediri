@@ -158,9 +158,14 @@
                                     </div>
                                 </td>
                                 <td class="text-center col-actions">
-                                    <button type="button" class="btn btn-outline btn-sm gr-btn-edit" data-gr-sales="${esc(r.nama_sales)}" data-gr-date="${esc(grState.today)}" data-gr-count="${Number(r.today_count) || 0}">
-                                        Input / Edit
-                                    </button>
+                                    <div class="gr-row-actions">
+                                        <button type="button" class="btn btn-outline btn-sm gr-btn-edit" data-gr-sales="${esc(r.nama_sales)}" data-gr-date="${esc(grState.today)}" data-gr-count="${Number(r.today_count) || 0}">
+                                            Input Harian
+                                        </button>
+                                        <button type="button" class="btn btn-primary btn-sm gr-btn-edit-total" data-gr-sales="${esc(r.nama_sales)}" data-gr-total="${Number(r.month_total) || 0}">
+                                            Edit Total
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         `;
@@ -173,6 +178,15 @@
                             btn.getAttribute('data-gr-sales') || '',
                             btn.getAttribute('data-gr-date') || grState.today,
                             Number(btn.getAttribute('data-gr-count') || 0)
+                        );
+                    });
+                });
+
+                rekapBody.querySelectorAll('.gr-btn-edit-total').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        openEditTotalModal(
+                            btn.getAttribute('data-gr-sales') || '',
+                            Number(btn.getAttribute('data-gr-total') || 0)
                         );
                     });
                 });
@@ -223,6 +237,72 @@
                     });
                 });
             }
+        }
+    }
+
+    let editingTotalSales = '';
+
+    function openEditTotalModal(sales, currentTotal) {
+        const modal = $('grEditTotalModal');
+        if (!modal) return;
+        editingTotalSales = sales;
+        if ($('grModalSalesName')) $('grModalSalesName').textContent = sales || '-';
+        if ($('grModalPeriodLabel')) $('grModalPeriodLabel').textContent = getPeriodLabel();
+        const input = $('grModalTotalInput');
+        if (input) {
+            input.value = String(Math.max(0, Number(currentTotal) || 0));
+        }
+        modal.classList.remove('hidden');
+        if (input) {
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 30);
+        }
+    }
+
+    function closeEditTotalModal() {
+        const modal = $('grEditTotalModal');
+        if (modal) modal.classList.add('hidden');
+        editingTotalSales = '';
+    }
+
+    async function saveManualTotal(ev) {
+        ev.preventDefault();
+        if (!editingTotalSales) return;
+        const totalCount = Math.max(0, parseInt($('grModalTotalInput')?.value || '0', 10) || 0);
+        const btn = $('btnGrModalSaveTotal');
+        const label = $('btnGrModalSaveTotalLabel');
+        if (btn) btn.disabled = true;
+        if (label) label.textContent = 'Menyimpan...';
+
+        try {
+            const res = await fetch(`${API_GR}?action=set_total`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nama_sales: editingTotalSales,
+                    bulan: grState.bulan,
+                    tahun: grState.tahun,
+                    total_count: totalCount,
+                }),
+            });
+            if (res.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+            const data = await readJsonSafe(res);
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal menyimpan total Google Review.');
+            }
+            notify(data.message || 'Total Google Review berhasil diperbarui.', 'success');
+            closeEditTotalModal();
+            await loadRekapGoogleReview();
+        } catch (err) {
+            notify(err.message, 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (label) label.textContent = 'Simpan Total';
         }
     }
 
@@ -509,6 +589,15 @@
         });
 
         $('grInputForm')?.addEventListener('submit', saveGoogleReviewEntry);
+        $('grEditTotalForm')?.addEventListener('submit', saveManualTotal);
+        document.querySelectorAll('[data-close-modal="grEditTotalModal"]').forEach((btn) => {
+            btn.addEventListener('click', closeEditTotalModal);
+        });
+        $('grEditTotalModal')?.addEventListener('click', (e) => {
+            if (e.target && e.target.id === 'grEditTotalModal') {
+                closeEditTotalModal();
+            }
+        });
         $('btnGrTabRekap')?.addEventListener('click', () => setActiveTab('rekap'));
         $('btnGrTabHarian')?.addEventListener('click', () => setActiveTab('harian'));
         $('btnGrRefresh')?.addEventListener('click', () => loadRekapGoogleReview());

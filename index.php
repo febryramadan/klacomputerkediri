@@ -1911,6 +1911,35 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </section>
                 </div><!-- /#viewRekapGoogleReview -->
+
+                <!-- Modal Edit Total Manual Google Review per Sales -->
+                <div class="modal-overlay hidden" id="grEditTotalModal" role="dialog" aria-modal="true" aria-labelledby="grEditTotalModalTitle">
+                    <div class="modal modal-sm">
+                        <div class="modal-header">
+                            <h3 id="grEditTotalModalTitle">Edit Total Google Review</h3>
+                            <button type="button" class="modal-close" data-close-modal="grEditTotalModal" aria-label="Tutup">&times;</button>
+                        </div>
+                        <form id="grEditTotalForm">
+                            <div class="modal-body">
+                                <div class="gr-modal-meta">
+                                    <div><span>Sales:</span> <strong id="grModalSalesName">-</strong></div>
+                                    <div><span>Periode:</span> <strong id="grModalPeriodLabel">-</strong></div>
+                                </div>
+                                <div class="form-group" style="margin-top: 12px;">
+                                    <label for="grModalTotalInput">Total Google Review <span class="req">*</span></label>
+                                    <input type="number" id="grModalTotalInput" class="form-control num-acct" min="0" step="1" inputmode="numeric" required>
+                                    <span class="field-help">Total ini otomatis menyesuaikan catatan Google Review sales pada bulan terpilih.</span>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline" data-close-modal="grEditTotalModal">Batal</button>
+                                <button type="submit" class="btn btn-primary" id="btnGrModalSaveTotal">
+                                    <span id="btnGrModalSaveTotalLabel">Simpan Total</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
                 <?php endif; ?>
 
                 <footer class="app-footer">

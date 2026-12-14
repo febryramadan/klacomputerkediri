@@ -5991,6 +5991,22 @@ body.smr-fullscreen-lock {
     gap: 6px;
 }
 
+.gr-modal-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(245, 240, 255, 0.72);
+    border: 1px solid rgba(107, 33, 168, 0.16);
+    font-size: 13px;
+}
+
+.gr-modal-meta span {
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
 @media (max-width: 900px) {
     .gr-form-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
