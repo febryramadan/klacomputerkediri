@@ -105,6 +105,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
                         </a>
+                        <a href="#report-store-manager" class="nav-item" data-section="report-store-manager" id="navStoreManagerReport">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17v-6"/><path d="M13 17v-4"/><path d="M17 17v-8"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                            <span>Report Store Manager</span>
+                        </a>
                         <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
                             <span>Preview Report Sales</span>
@@ -1634,6 +1638,116 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </section>
                 </div><!-- /#viewPriceList -->
+
+                <!-- VIEW KHUSUS SUPER ADMIN: REPORT STORE MANAGER (PREVIEW DATA FOLDER report/) -->
+                <div id="viewStoreManagerReport" class="dashboard-view hidden">
+                    <!-- Hero Judul Profesional Tengah -->
+                    <section class="dashboard-section">
+                        <div class="smr-hero-banner">
+                            <div class="smr-hero-eyebrow">
+                                <span class="smr-hero-dot"></span>
+                                <span><?= strtoupper($brandNameEsc) ?> &middot; EXECUTIVE REPORT VIEWER</span>
+                            </div>
+                            <h2 class="smr-hero-title">REPORT STORE MANAGER CABANG <?= strtoupper($branchNameEsc) ?></h2>
+                            <div class="smr-hero-rule" aria-hidden="true"></div>
+                            <p class="smr-hero-subtitle">Pratinjau dokumen laporan langsung dari folder <code>report/</code> repository maupun file lokal</p>
+                            <div class="smr-ext-badges" aria-label="Format file yang didukung">
+                                <span class="smr-ext-pill">.XLSX</span>
+                                <span class="smr-ext-pill">.XLSM</span>
+                                <span class="smr-ext-pill">.XLSB</span>
+                                <span class="smr-ext-pill">.XLS</span>
+                                <span class="smr-ext-pill">.CSV</span>
+                                <span class="smr-ext-pill">.XML</span>
+                                <span class="smr-ext-pill">.ODS</span>
+                                <span class="smr-ext-pill">.PDF</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Daftar File dari Folder report/ + Preview File Lokal -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Daftar Dokumen Folder <code>report/</code></h3>
+                                    <p class="card-desc" id="smrFileListSummary">Memuat daftar file laporan dari repository...</p>
+                                </div>
+                                <div class="card-header-actions smr-toolbar-actions">
+                                    <div class="search-input-wrap smr-file-search-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        <input type="text" id="smrFileSearch" class="form-control form-control-sm" placeholder="Cari nama file...">
+                                    </div>
+                                    <input type="file" id="smrLocalFileInput" class="hidden" accept=".xlsx,.xlsm,.xlsb,.xls,.csv,.xml,.ods,.pdf">
+                                    <button type="button" class="btn btn-outline btn-sm" id="btnSmrOpenLocal" title="Preview file dari perangkat Anda tanpa mengunggah ke server">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Preview File Lokal</span>
+                                    </button>
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnSmrRefresh" title="Muat ulang daftar file folder report/">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        <span>Muat Ulang</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="smr-file-grid" id="smrFileGrid">
+                                <div class="smr-empty-inline">Memuat daftar file dari folder <code>report/</code>...</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Area Preview Dokumen -->
+                    <section class="dashboard-section">
+                        <div class="card smr-preview-card" id="smrPreviewCard">
+                            <div class="card-header smr-preview-header">
+                                <div class="smr-preview-file-info">
+                                    <div class="smr-preview-title-row">
+                                        <span class="smr-active-ext-badge hidden" id="smrActiveExtBadge">XLSX</span>
+                                        <h3 class="card-title" id="smrActiveFileName">Belum ada dokumen dipilih</h3>
+                                    </div>
+                                    <p class="card-desc" id="smrActiveFileMeta">Pilih salah satu file dari folder <code>report/</code> di atas untuk menampilkan preview data.</p>
+                                </div>
+                                <div class="card-header-actions smr-preview-controls">
+                                    <div class="search-input-wrap smr-sheet-search-wrap hidden" id="smrSheetSearchWrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        <input type="text" id="smrSheetSearchInput" class="form-control form-control-sm" placeholder="Cari isi tabel...">
+                                    </div>
+                                    <select id="smrZoomSelect" class="form-control form-control-sm smr-zoom-select hidden" aria-label="Ukuran tampilan tabel" title="Skala tampilan">
+                                        <option value="0.85">85%</option>
+                                        <option value="1" selected>100%</option>
+                                        <option value="1.15">115%</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline btn-sm hidden" id="btnSmrFullscreen" title="Perbesar / Layar Penuh">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                                        <span id="btnSmrFullscreenLabel">Layar Penuh</span>
+                                    </button>
+                                    <a href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm hidden" id="btnSmrOpenTab" title="Buka di tab baru">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                        <span>Tab Baru</span>
+                                    </a>
+                                    <a href="#" class="btn btn-primary btn-sm hidden" id="btnSmrDownloadFile" title="Unduh dokumen ini">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        <span>Download</span>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Tabs Sheet (Khusus file multi-sheet .xlsx / .xlsm / .xlsb / .xls / .ods) -->
+                            <div class="smr-sheet-tabs-bar hidden" id="smrSheetTabsBar">
+                                <span class="smr-sheet-tabs-label">Sheet:</span>
+                                <div class="smr-sheet-tabs" id="smrSheetTabs" role="tablist"></div>
+                                <span class="smr-sheet-match-info" id="smrSheetMatchInfo"></span>
+                            </div>
+
+                            <!-- Viewport Preview -->
+                            <div class="smr-preview-viewport" id="smrPreviewViewport">
+                                <div class="smr-empty-stage">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    <p>Pilih dokumen di atas untuk melihat pratinjau data.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div><!-- /#viewStoreManagerReport -->
                 <?php endif; ?>
 
                 <footer class="app-footer">
@@ -2244,6 +2358,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/penjualan_lsi.js?v=<?= filemtime(__DIR__ . '/assets/js/penjualan_lsi.js') ?>"></script>
     <script src="assets/js/price_list_pdf.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list_pdf.js') ?>"></script>
     <script src="assets/js/price_list.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list.js') ?>"></script>
+    <script src="assets/js/store_manager_report.js?v=<?= filemtime(__DIR__ . '/assets/js/store_manager_report.js') ?>"></script>
     <?php endif; ?>
 </body>
 </html>

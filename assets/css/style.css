@@ -5290,3 +5290,497 @@ th.sort-desc .sort-icon::after {
         max-width: 260px;
     }
 }
+
+/* =========================================================================
+   Menu: Report Store Manager (Header Profesional Tengah & Preview Dokumen)
+   ========================================================================= */
+
+.smr-hero-banner {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: 34px 28px 28px;
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 18% 15%, rgba(232, 121, 249, 0.24), transparent 44%),
+        radial-gradient(circle at 84% 20%, rgba(253, 224, 71, 0.2), transparent 40%),
+        linear-gradient(135deg, rgba(31, 6, 61, 0.96) 0%, rgba(72, 17, 124, 0.94) 52%, rgba(126, 34, 160, 0.91) 100%);
+    border: 1px solid rgba(253, 224, 71, 0.3);
+    box-shadow:
+        0 18px 42px rgba(42, 8, 78, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
+.smr-hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #fde68a;
+}
+
+.smr-hero-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fde047;
+    box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.28);
+}
+
+.smr-hero-title {
+    margin: 16px auto 0;
+    max-width: 900px;
+    font-size: clamp(22px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.22;
+    color: #ffffff;
+    text-transform: uppercase;
+    text-shadow: 0 4px 20px rgba(18, 4, 42, 0.42);
+}
+
+.smr-hero-rule {
+    width: 96px;
+    height: 3px;
+    margin: 14px auto 12px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #fde047, #f0abfc, transparent);
+}
+
+.smr-hero-subtitle {
+    margin: 0 auto;
+    font-size: 13.5px;
+    color: rgba(243, 232, 255, 0.88);
+    font-weight: 500;
+}
+
+.smr-hero-subtitle code {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fef08a;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 12.5px;
+}
+
+.smr-ext-badges {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.smr-ext-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #f5f3ff;
+}
+
+.smr-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.smr-file-search-wrap {
+    min-width: 210px;
+}
+
+.smr-file-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 12px;
+    padding: 4px 2px 2px;
+}
+
+.smr-file-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.86);
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease, background 0.16s ease;
+}
+
+.smr-file-item:hover {
+    border-color: var(--primary);
+    background: rgba(245, 240, 255, 0.72);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(54, 9, 93, 0.09);
+}
+
+.smr-file-item.is-active {
+    border-color: var(--primary);
+    background: rgba(107, 33, 168, 0.08);
+    box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.12);
+}
+
+.smr-file-ext,
+.smr-active-ext-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+.smr-active-ext-badge {
+    height: 24px;
+    min-width: 42px;
+    border-radius: 7px;
+    font-size: 10.5px;
+}
+
+.smr-ext-excel {
+    background: rgba(16, 185, 129, 0.14);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.34);
+}
+
+.smr-ext-pdf {
+    background: rgba(239, 68, 68, 0.13);
+    color: #b91c1c;
+    border: 1px solid rgba(239, 68, 68, 0.32);
+}
+
+.smr-ext-csv {
+    background: rgba(37, 99, 235, 0.13);
+    color: #1d4ed8;
+    border: 1px solid rgba(37, 99, 235, 0.32);
+}
+
+.smr-ext-xml {
+    background: rgba(245, 158, 11, 0.15);
+    color: #b45309;
+    border: 1px solid rgba(245, 158, 11, 0.36);
+}
+
+.smr-ext-ods {
+    background: rgba(124, 58, 237, 0.13);
+    color: #6d28d9;
+    border: 1px solid rgba(124, 58, 237, 0.32);
+}
+
+.smr-file-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.smr-file-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    word-break: break-word;
+    line-height: 1.35;
+}
+
+.smr-file-folder {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.smr-file-meta {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.smr-file-arrow {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.smr-file-arrow svg {
+    width: 16px;
+    height: 16px;
+}
+
+.smr-empty-inline {
+    grid-column: 1 / -1;
+    padding: 18px 16px;
+    border-radius: 12px;
+    background: rgba(248, 250, 252, 0.9);
+    border: 1px dashed var(--border);
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: center;
+}
+
+.smr-preview-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.smr-preview-card.smr-is-fullscreen {
+    position: fixed;
+    inset: 14px;
+    z-index: 1200;
+    margin: 0;
+    max-width: none;
+    height: calc(100vh - 28px);
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.36);
+}
+
+.smr-preview-card.smr-is-fullscreen .smr-preview-viewport {
+    flex: 1;
+    max-height: none;
+}
+
+body.smr-fullscreen-lock {
+    overflow: hidden;
+}
+
+.smr-preview-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.smr-preview-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.smr-sheet-search-wrap {
+    min-width: 180px;
+}
+
+.smr-zoom-select {
+    width: auto;
+    min-width: 78px;
+}
+
+.smr-sheet-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: rgba(245, 240, 255, 0.72);
+    border: 1px solid var(--primary-border);
+    flex-wrap: wrap;
+}
+
+.smr-sheet-tabs-label {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+}
+
+.smr-sheet-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 2px;
+}
+
+.smr-sheet-tab {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(107, 33, 168, 0.22);
+    background: #ffffff;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+}
+
+.smr-sheet-tab:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: rgba(245, 240, 255, 0.9);
+}
+
+.smr-sheet-tab.is-active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+    box-shadow: 0 3px 10px rgba(72, 17, 124, 0.24);
+}
+
+.smr-sheet-match-info {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.smr-preview-viewport {
+    position: relative;
+    overflow: auto;
+    max-height: 70vh;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.smr-empty-stage {
+    padding: 56px 24px;
+    text-align: center;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.smr-empty-stage svg {
+    width: 42px;
+    height: 42px;
+    opacity: 0.55;
+    color: var(--primary);
+}
+
+.smr-spinner {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 3px solid rgba(107, 33, 168, 0.18);
+    border-top-color: var(--primary);
+    animation: smrSpin 0.8s linear infinite;
+}
+
+@keyframes smrSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.smr-sheet-scale-wrap {
+    width: max-content;
+    min-width: 100%;
+}
+
+.smr-sheet-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #1e293b;
+}
+
+.smr-sheet-table td,
+.smr-sheet-table th {
+    border: 1px solid #e2e8f0;
+    padding: 6px 10px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.smr-sheet-table tr:first-child td,
+.smr-sheet-table tr:first-child th {
+    background: #f5f0ff;
+    color: #36095d;
+    font-weight: 700;
+}
+
+.smr-sheet-table tr:hover td {
+    background: rgba(245, 240, 255, 0.45);
+}
+
+.smr-sheet-table tr.smr-row-total td {
+    background: rgba(254, 249, 195, 0.45);
+    font-weight: 700;
+    color: #1e1b4b;
+}
+
+.smr-sheet-table td.smr-cell-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.smr-sheet-table td.smr-cell-match {
+    background: #fef08a !important;
+    color: #713f12 !important;
+    font-weight: 700;
+    box-shadow: inset 0 0 0 2px #eab308;
+}
+
+.smr-pdf-wrap {
+    width: 100%;
+    height: 72vh;
+    min-height: 460px;
+    background: #334155;
+}
+
+.smr-preview-card.smr-is-fullscreen .smr-pdf-wrap {
+    height: 100%;
+}
+
+.smr-pdf-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+.smr-xml-code {
+    margin: 0;
+    padding: 16px 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #1e293b;
+    background: #f8fafc;
+    overflow: auto;
+    white-space: pre;
+}
+
+@media (max-width: 768px) {
+    .smr-hero-banner {
+        padding: 24px 16px 20px;
+        border-radius: 16px;
+    }
+    .smr-file-grid {
+        grid-template-columns: 1fr;
+    }
+    .smr-file-search-wrap,
+    .smr-sheet-search-wrap {
+        width: 100%;
+        min-width: 0;
+    }
+    .smr-preview-card.smr-is-fullscreen {
+        inset: 6px;
+        height: calc(100vh - 12px);
+    }
+}

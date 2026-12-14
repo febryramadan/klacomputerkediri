@@ -394,6 +394,7 @@
         const lsiView = $('viewPenjualanLsi');
         const targetView = $('viewTargetSales');
         const plView = $('viewPriceList');
+        const smrView = $('viewStoreManagerReport');
         const titleEl = $('mainPageTitle');
         const subEl = $('activePeriodLabel');
         const mainAct = $('topbarMainActions');
@@ -412,6 +413,7 @@
             if (prView) prView.classList.add('hidden');
             if (lsiView) lsiView.classList.add('hidden');
             if (targetView) targetView.classList.add('hidden');
+            if (smrView) smrView.classList.add('hidden');
             if (mainAct) mainAct.classList.add('hidden');
             if (agingAct) agingAct.classList.add('hidden');
             if (plAct) plAct.classList.remove('hidden');
@@ -437,7 +439,7 @@
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#price-list');
                     }
-                } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'penjualan-lsi' && sec !== 'target-sales') {
+                } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'penjualan-lsi' && sec !== 'target-sales' && sec !== 'report-store-manager') {
                     const wasPl = plState.activeView;
                     setPriceListView(false);
                     if (wasPl) {

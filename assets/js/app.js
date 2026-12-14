@@ -656,6 +656,7 @@ function setPenjualanLsiView(show) {
     const prView = document.getElementById('viewPreviewReports');
     const targetView = document.getElementById('viewTargetSales');
     const plView = document.getElementById('viewPriceList');
+    const smrView = document.getElementById('viewStoreManagerReport');
     const lsiView = document.getElementById('viewPenjualanLsi');
     const titleEl = document.getElementById('mainPageTitle');
     const subEl = document.getElementById('activePeriodLabel');
@@ -676,6 +677,7 @@ function setPenjualanLsiView(show) {
         if (prView) prView.classList.add('hidden');
         if (targetView) targetView.classList.add('hidden');
         if (plView) plView.classList.add('hidden');
+        if (smrView) smrView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
         if (plAct) plAct.classList.add('hidden');
@@ -698,6 +700,7 @@ function setTargetSalesView(show) {
     const prView = document.getElementById('viewPreviewReports');
     const lsiView = document.getElementById('viewPenjualanLsi');
     const plView = document.getElementById('viewPriceList');
+    const smrView = document.getElementById('viewStoreManagerReport');
     const targetView = document.getElementById('viewTargetSales');
     const titleEl = document.getElementById('mainPageTitle');
     const subEl = document.getElementById('activePeriodLabel');
@@ -718,6 +721,7 @@ function setTargetSalesView(show) {
         if (prView) prView.classList.add('hidden');
         if (lsiView) lsiView.classList.add('hidden');
         if (plView) plView.classList.add('hidden');
+        if (smrView) smrView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
         if (plAct) plAct.classList.add('hidden');
@@ -2589,7 +2593,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#target-sales');
                 }
-            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list') {
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'report-store-manager') {
                 const wasStandalone = state.lsiActiveView || state.targetActiveView;
                 setPenjualanLsiView(false);
                 setTargetSalesView(false);
