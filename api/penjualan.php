@@ -1533,33 +1533,32 @@ try {
                 $invoices[] = $inv;
             }
 
-            // Google Review bulan berjalan (sebelum tanggal report + pada tanggal report)
-            $grPrevStmt = $pdo->prepare('
+            // Google Review bulan berjalan (total 1 bulan penuh agar selalu sama dengan Rekap Google Review)
+            $monthEnd = date('Y-m-t', $reportTs);
+            $grMonthStmt = $pdo->prepare('
                 SELECT COALESCE(SUM(review_count), 0)
                 FROM sales_google_reviews
-                WHERE LOWER(TRIM(nama_sales)) = LOWER(:sales)
-                  AND tanggal >= :month_start
-                  AND tanggal < :report_date
+                WHERE LOWER(TRIM(nama_sales)) = LOWER(TRIM(:sales))
+                  AND tanggal BETWEEN :month_start AND :month_end
             ');
-            $grPrevStmt->execute([
+            $grMonthStmt->execute([
                 ':sales'       => $salesName,
                 ':month_start' => $monthStart,
-                ':report_date' => $reportDate,
+                ':month_end'   => $monthEnd,
             ]);
-            $googleReviewPrev = (int)$grPrevStmt->fetchColumn();
+            $googleReviewMonthTotal = (int)$grMonthStmt->fetchColumn();
 
             $grTodayStmt = $pdo->prepare('
-                SELECT COALESCE(review_count, 0)
+                SELECT COALESCE(SUM(review_count), 0)
                 FROM sales_google_reviews
-                WHERE LOWER(TRIM(nama_sales)) = LOWER(:sales) AND tanggal = :report_date
-                LIMIT 1
+                WHERE LOWER(TRIM(nama_sales)) = LOWER(TRIM(:sales)) AND tanggal = :report_date
             ');
             $grTodayStmt->execute([
                 ':sales'       => $salesName,
                 ':report_date' => $reportDate,
             ]);
-            $googleReviewTodayRow = $grTodayStmt->fetchColumn();
-            $googleReviewToday = $googleReviewTodayRow !== false ? (int)$googleReviewTodayRow : 0;
+            $googleReviewToday = (int)$grTodayStmt->fetchColumn();
+            $googleReviewPrev = max(0, $googleReviewMonthTotal - $googleReviewToday);
 
             // Sell Out Aging bulan berjalan dari tabel laptop_aging (status Sudah Terjual sesuai Nama Sales)
             $monthNamesId = [
@@ -1801,28 +1800,29 @@ try {
                 // Abaikan jika tabel penjualan_lsi belum tersedia
             }
 
-            // 4. Google Review per sales
+            // 4. Google Review per sales (total 1 bulan penuh agar sinkron dengan Rekap Google Review)
+            $monthEnd = date('Y-m-t', $reportTs);
             $grStmt = $pdo->prepare("
                 SELECT
                     TRIM(nama_sales) AS nama_sales,
-                    COALESCE(SUM(CASE WHEN tanggal >= :ms AND tanggal < :rd1 THEN review_count ELSE 0 END), 0) AS gr_prev,
-                    COALESCE(SUM(CASE WHEN tanggal = :rd2 THEN review_count ELSE 0 END), 0) AS gr_today
+                    COALESCE(SUM(review_count), 0) AS gr_month_total,
+                    COALESCE(SUM(CASE WHEN tanggal = :rd1 THEN review_count ELSE 0 END), 0) AS gr_today
                 FROM sales_google_reviews
-                WHERE tanggal BETWEEN :ms2 AND :rd3
+                WHERE tanggal BETWEEN :ms2 AND :me2
                 GROUP BY TRIM(nama_sales)
             ");
             $grStmt->execute([
-                ':ms'  => $monthStart,
                 ':rd1' => $reportDate,
-                ':rd2' => $reportDate,
                 ':ms2' => $monthStart,
-                ':rd3' => $reportDate,
+                ':me2' => $monthEnd,
             ]);
             $grMap = [];
             foreach ($grStmt->fetchAll() as $g) {
+                $todayCnt = (int)$g['gr_today'];
+                $monthTot = (int)$g['gr_month_total'];
                 $grMap[$g['nama_sales']] = [
-                    'prev'  => (int)$g['gr_prev'],
-                    'today' => (int)$g['gr_today'],
+                    'prev'  => max(0, $monthTot - $todayCnt),
+                    'today' => $todayCnt,
                 ];
             }
 
