@@ -1537,7 +1537,7 @@ try {
             $grPrevStmt = $pdo->prepare('
                 SELECT COALESCE(SUM(review_count), 0)
                 FROM sales_google_reviews
-                WHERE nama_sales = :sales
+                WHERE LOWER(TRIM(nama_sales)) = LOWER(:sales)
                   AND tanggal >= :month_start
                   AND tanggal < :report_date
             ');
@@ -1551,7 +1551,7 @@ try {
             $grTodayStmt = $pdo->prepare('
                 SELECT COALESCE(review_count, 0)
                 FROM sales_google_reviews
-                WHERE nama_sales = :sales AND tanggal = :report_date
+                WHERE LOWER(TRIM(nama_sales)) = LOWER(:sales) AND tanggal = :report_date
                 LIMIT 1
             ');
             $grTodayStmt->execute([

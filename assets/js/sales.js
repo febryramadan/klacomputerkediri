@@ -861,10 +861,11 @@ function buildDailyReportText() {
     const noDealAcc = document.getElementById('repNoDealAcc').value.trim();
     const reasonAcc = document.getElementById('repReasonNoDealAcc').value.trim();
 
-    const grToday = Math.max(0, parseInt(document.getElementById('repGrToday').value || '0', 10) || 0);
-    const grPrev = Math.max(0, parseInt(document.getElementById('repGrPrev').value || '0', 10) || 0);
+    const grToday = Math.max(0, parseInt(document.getElementById('repGrToday')?.value || '0', 10) || 0);
+    const grPrev = Math.max(0, Number(r.google_review_prev || 0));
     const grTotal = grPrev + grToday;
-    document.getElementById('repGrTotal').value = String(grTotal);
+    const grTotalEl = document.getElementById('repGrTotal');
+    if (grTotalEl) grTotalEl.value = String(grTotal);
 
     const laptopInvoices = (r.invoices || []).filter((inv) => inv.has_laptop);
     const accInvoices = (r.invoices || []).filter((inv) => !inv.has_laptop);
@@ -981,7 +982,6 @@ async function loadDailyReport(opts = {}) {
             document.getElementById('repDealAcc').value = String(dealAcc);
             document.getElementById('repLeadsAcc').value = String(dealAcc + noDealAcc);
 
-            document.getElementById('repGrPrev').value = String(r.google_review_prev || 0);
             document.getElementById('repGrToday').value = String(r.google_review_today || 0);
         }
 
@@ -1828,8 +1828,24 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('repLeadsAcc')?.addEventListener('input', buildDailyReportText);
         document.getElementById('repReasonNoDealAcc')?.addEventListener('input', buildDailyReportText);
 
-        document.getElementById('repGrToday')?.addEventListener('input', buildDailyReportText);
-        document.getElementById('repGrPrev')?.addEventListener('input', buildDailyReportText);
+        let grSaveTimer = null;
+        document.getElementById('repGrToday')?.addEventListener('input', () => {
+            buildDailyReportText();
+            if (!dailyReportData) return;
+            clearTimeout(grSaveTimer);
+            grSaveTimer = setTimeout(() => {
+                const grTodayVal = Math.max(0, parseInt(document.getElementById('repGrToday')?.value || '0', 10) || 0);
+                fetchJson(`${API_DASHBOARD}?action=save_google_review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nama_sales: dailyReportData.nama_sales,
+                        tanggal: dailyReportData.report_date,
+                        review_count: grTodayVal,
+                    }),
+                }).catch(() => {});
+            }, 450);
+        });
 
         document.getElementById('btnCopyReport')?.addEventListener('click', handleCopyReportText);
 

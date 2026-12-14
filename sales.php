@@ -608,21 +608,17 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
 
                                 <div class="target-subdivider">Google Review</div>
 
-                                <div class="form-row form-row-3">
+                                <div class="form-row">
                                     <div class="form-group">
                                         <label for="repGrToday">REVIEW HARI INI</label>
                                         <input type="number" id="repGrToday" class="form-control num-acct" min="0" step="1" placeholder="0">
                                     </div>
                                     <div class="form-group">
-                                        <label for="repGrPrev">TOTAL SEBELUMNYA</label>
-                                        <input type="number" id="repGrPrev" class="form-control num-acct" min="0" step="1" placeholder="0">
-                                    </div>
-                                    <div class="form-group">
                                         <label for="repGrTotal">TOTAL GOOGLE REVIEW</label>
-                                        <input type="number" id="repGrTotal" class="form-control num-acct" value="0" readonly tabindex="-1">
+                                        <input type="number" id="repGrTotal" class="form-control num-acct" value="0" readonly disabled tabindex="-1" style="background: rgba(148, 163, 184, 0.14); cursor: not-allowed; font-weight: 700;">
                                     </div>
                                 </div>
-                                <span class="field-help" style="margin-top:-8px">Google Review hari ini otomatis tersimpan saat klik Copy Text agar diakumulasi di hari berikutnya</span>
+                                <span class="field-help" style="margin-top:-8px">Review hari ini otomatis ditambahkan ke Total Google Review di rekap (Total Google Review hanya dapat dilihat).</span>
                             </div>
                         </div>
 
