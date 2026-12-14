@@ -5,6 +5,9 @@ config/config.local.php
 config/.schema_*.ok
 config/.erp_cookie_*.tmp
 config/.erp_pl_cookie_*.tmp
+config/.erp_smr_cookie_*.tmp
+config/.smr_autosync_state.json
+config/.smr_autosync.lock
 config/.auth_secret.key
 config/.sessions/
 

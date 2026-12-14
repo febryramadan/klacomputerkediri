@@ -1664,9 +1664,29 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </section>
 
-                    <!-- Daftar File dari Folder report/ + Preview File Lokal -->
+                    <!-- Daftar File dari Folder report/ + Auto-Sync ERP 22:00 WIB -->
                     <section class="dashboard-section">
                         <div class="card">
+                            <div class="smr-autosync-bar" id="smrAutoSyncBar">
+                                <div class="smr-autosync-info">
+                                    <span class="smr-autosync-badge" id="smrAutoSyncBadge">
+                                        <span class="smr-autosync-dot"></span>
+                                        <span>Auto-Sync 22:00 WIB</span>
+                                    </span>
+                                    <span class="smr-autosync-text" id="smrAutoSyncText">
+                                        ERP Finance &rarr; Report Kasir (<?= $branchLabelEsc ?> &middot; Offline) &middot; Otomatis tambah sheet tanggal setiap hari pukul 22:00 WIB
+                                    </span>
+                                </div>
+                                <div class="smr-autosync-controls">
+                                    <label class="smr-date-label" for="smrSyncDateInput">Tanggal:</label>
+                                    <input type="date" id="smrSyncDateInput" class="form-control form-control-sm smr-date-input" title="Pilih tanggal Report Kasir untuk ditarik dari ERP">
+                                    <button type="button" class="btn btn-primary btn-sm btn-erp-sync" id="btnSmrSyncKasir" title="Tarik data Report Kasir ERP (Offline) dan tambahkan sheet tanggal ini sekarang">
+                                        <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        <span id="btnSmrSyncKasirText">Sync Report Kasir</span>
+                                    </button>
+                                </div>
+                            </div>
+
                             <div class="card-header">
                                 <div>
                                     <h3 class="card-title">Daftar Dokumen Folder <code>report/</code></h3>

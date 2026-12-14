@@ -22,6 +22,8 @@
         sheetSearch: '',
         zoom: 1,
         isFullscreen: false,
+        autosync: null,
+        isSyncingKasir: false,
     };
 
     const esc = (str) =>
@@ -70,13 +72,59 @@
         return 'smr-ext-excel';
     }
 
-    function buildRepoFileUrl(relPath, download = false) {
+    function getLocalTodayIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function buildRepoFileUrl(relPath, download = false, cacheBust = '') {
         const params = new URLSearchParams({
             action: 'file',
             path: relPath,
             download: download ? '1' : '0',
         });
+        if (cacheBust) {
+            params.set('v', String(cacheBust));
+        }
         return `${API_SMR}?${params.toString()}`;
+    }
+
+    function renderAutoSyncStatus(status) {
+        const textEl = $('smrAutoSyncText');
+        const badgeEl = $('smrAutoSyncBadge');
+        const dateEl = $('smrSyncDateInput');
+
+        if (dateEl && !dateEl.value) {
+            dateEl.value = (status && status.today_date) ? status.today_date : getLocalTodayIso();
+        }
+        if (!status || !textEl) return;
+
+        const branchLabel = status.branch_label || APP_CFG.branch_label || 'Cabang Kediri';
+        const sched = `${status.schedule_time || '22:00'} ${status.timezone || 'WIB'}`;
+
+        if (badgeEl) {
+            badgeEl.classList.toggle('is-warning', !status.configured);
+        }
+
+        if (!status.configured) {
+            textEl.innerHTML = `Kredensial ERP belum diatur di <code>config/config.local.php</code>. Jadwal otomatis: setiap ${esc(sched)}.`;
+            return;
+        }
+
+        const parts = [`ERP Finance &rarr; Report Kasir (${esc(branchLabel)} &middot; ${esc(status.status_penjualan || 'Offline')})`];
+        if (status.last_synced_at && status.last_sheet) {
+            const sheetNote = `Sheet <strong>${esc(status.last_sheet)}</strong>`;
+            parts.push(`Terakhir sync: <strong>${esc(formatDateTimeId(status.last_synced_at))}</strong> (${sheetNote})`);
+        } else {
+            parts.push(`Otomatis tambah sheet tanggal setiap hari pukul <strong>${esc(sched)}</strong>`);
+        }
+        if (status.last_error && status.last_error_at) {
+            parts.push(`<span class="smr-autosync-err">Error terakhir: ${esc(status.last_error)}</span>`);
+        }
+        textEl.innerHTML = parts.join(' &middot; ');
     }
 
     function revokeLocalObjectUrl() {
@@ -156,7 +204,7 @@
         });
     }
 
-    async function loadStoreManagerReportList(autoPreviewFirst = true) {
+    async function loadStoreManagerReportList(autoPreviewFirst = true, options = {}) {
         const grid = $('smrFileGrid');
         if (grid && !smrState.loadedListOnce) {
             grid.innerHTML = '<div class="smr-empty-inline">Memuat daftar file dari folder <code>report/</code>...</div>';
@@ -175,7 +223,30 @@
 
             smrState.loadedListOnce = true;
             smrState.files = Array.isArray(data.files) ? data.files : [];
+            if (data.autosync) {
+                smrState.autosync = data.autosync;
+                renderAutoSyncStatus(data.autosync);
+            }
+            if (data.auto_triggered && data.auto_triggered.sheet_name) {
+                notify(
+                    `Auto-Sync 22:00 WIB berhasil memperbarui sheet [${data.auto_triggered.sheet_name}] pada ${data.auto_triggered.file_name}.`,
+                    'success'
+                );
+            }
             renderFileGrid();
+
+            const targetFileName = options.openFileName || (data.auto_triggered && data.auto_triggered.file_name) || '';
+            const targetSheetName = options.preferredSheetName || (data.auto_triggered && data.auto_triggered.sheet_name) || '';
+
+            if (targetFileName) {
+                const match = smrState.files.find(
+                    (f) => String(f.name || '').toLowerCase() === String(targetFileName).toLowerCase()
+                );
+                if (match) {
+                    await openRepoReportFile(match, targetSheetName);
+                    return;
+                }
+            }
 
             if (autoPreviewFirst && smrState.files.length > 0 && !smrState.activeFile) {
                 await openRepoReportFile(smrState.files[0]);
@@ -185,6 +256,58 @@
                 grid.innerHTML = `<div class="smr-empty-inline">Gagal memuat daftar file: ${esc(err.message)}</div>`;
             }
             notify(err.message, 'error');
+        }
+    }
+
+    async function syncReportKasirNow() {
+        if (smrState.isSyncingKasir) return;
+        const btn = $('btnSmrSyncKasir');
+        const label = $('btnSmrSyncKasirText');
+        const dateEl = $('smrSyncDateInput');
+        const targetDate = (dateEl && dateEl.value) ? dateEl.value : getLocalTodayIso();
+
+        smrState.isSyncingKasir = true;
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('is-syncing');
+        }
+        if (label) label.textContent = 'Menarik ERP...';
+
+        try {
+            const res = await fetch(`${API_SMR}?action=sync_kasir`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ date: targetDate }),
+            });
+            if (res.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+            const data = await res.json();
+            if (data.autosync) {
+                smrState.autosync = data.autosync;
+                renderAutoSyncStatus(data.autosync);
+            }
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal sinkronisasi Report Kasir ERP.');
+            }
+
+            notify(data.message || 'Sinkronisasi Report Kasir berhasil.', 'success');
+            const syncedFile = data.result && data.result.file_name ? data.result.file_name : '';
+            const syncedSheet = data.result && data.result.sheet_name ? data.result.sheet_name : '';
+            await loadStoreManagerReportList(false, {
+                openFileName: syncedFile,
+                preferredSheetName: syncedSheet,
+            });
+        } catch (err) {
+            notify(err.message || 'Gagal sinkronisasi Report Kasir.', 'error');
+        } finally {
+            smrState.isSyncingKasir = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('is-syncing');
+            }
+            if (label) label.textContent = 'Sync Report Kasir';
         }
     }
 
@@ -248,10 +371,11 @@
         }
     }
 
-    async function openRepoReportFile(fileObj) {
+    async function openRepoReportFile(fileObj, preferredSheetName = '') {
         revokeLocalObjectUrl();
-        const inlineUrl = buildRepoFileUrl(fileObj.path, false);
-        const downloadUrl = buildRepoFileUrl(fileObj.path, true);
+        const bust = fileObj.modified_ts || Date.now();
+        const inlineUrl = buildRepoFileUrl(fileObj.path, false, bust);
+        const downloadUrl = buildRepoFileUrl(fileObj.path, true, bust);
 
         smrState.activeFile = {
             ...fileObj,
@@ -273,7 +397,7 @@
         }
 
         try {
-            const res = await fetch(inlineUrl);
+            const res = await fetch(inlineUrl, { cache: 'no-store' });
             if (res.status === 401) {
                 window.location.href = 'login.php';
                 return;
@@ -282,7 +406,7 @@
                 throw new Error(`Gagal mengunduh file (HTTP ${res.status}).`);
             }
             const buffer = await res.arrayBuffer();
-            renderBinaryBufferPreview(buffer, smrState.activeFile);
+            renderBinaryBufferPreview(buffer, smrState.activeFile, preferredSheetName);
         } catch (err) {
             const vp = $('smrPreviewViewport');
             if (vp) {
@@ -349,7 +473,21 @@
         `;
     }
 
-    function renderBinaryBufferPreview(arrayBuffer, fileMeta) {
+    function pickInitialSheetName(sheetNames, preferredSheetName = '') {
+        if (!Array.isArray(sheetNames) || sheetNames.length === 0) return '';
+        if (preferredSheetName) {
+            const exact = sheetNames.find((n) => String(n).trim().toLowerCase() === String(preferredSheetName).trim().toLowerCase());
+            if (exact) return exact;
+        }
+        // Jika workbook harian bertanggal angka (1, 2, ..., 14), langsung buka tanggal terbaru di ujung kanan
+        const allNumericDays = sheetNames.every((n) => /^\d{1,2}$/.test(String(n).trim()));
+        if (allNumericDays && sheetNames.length > 1) {
+            return sheetNames[sheetNames.length - 1];
+        }
+        return sheetNames[0];
+    }
+
+    function renderBinaryBufferPreview(arrayBuffer, fileMeta, preferredSheetName = '') {
         const ext = String(fileMeta.ext || '').toLowerCase();
 
         // Untuk file .xml, coba SheetJS terlebih dahulu (SpreadsheetML); jika bukan, tampilkan XML viewer terstruktur
@@ -395,7 +533,7 @@
                 throw new Error('Dokumen tidak memiliki sheet/data yang dapat ditampilkan.');
             }
             smrState.workbook = wb;
-            smrState.activeSheetName = wb.SheetNames[0];
+            smrState.activeSheetName = pickInitialSheetName(wb.SheetNames, preferredSheetName);
             updatePreviewHeaderControls(fileMeta, 'sheet');
             renderSheetTabs();
             renderActiveSheet();
@@ -711,6 +849,18 @@
             btnRefresh.addEventListener('click', () => {
                 loadStoreManagerReportList(false);
                 notify('Daftar file folder report/ diperbarui.', 'success');
+            });
+        }
+
+        const syncDateInput = $('smrSyncDateInput');
+        if (syncDateInput && !syncDateInput.value) {
+            syncDateInput.value = getLocalTodayIso();
+        }
+
+        const btnSyncKasir = $('btnSmrSyncKasir');
+        if (btnSyncKasir) {
+            btnSyncKasir.addEventListener('click', () => {
+                syncReportKasirNow();
             });
         }
 

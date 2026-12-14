@@ -7,13 +7,15 @@
  * Format didukung: .xlsx, .xlsm, .xlsb, .xls, .csv, .xml, .ods, .pdf
  *
  * Endpoint:
- *   GET ?action=list                       -> Daftar seluruh file laporan pada folder `report/`
- *   GET ?action=file&path=<rel>&download=0 -> Stream isi file biner untuk preview / unduh
+ *   GET  ?action=list                       -> Daftar seluruh file laporan pada folder `report/` + status auto-sync 22:00
+ *   GET  ?action=file&path=<rel>&download=0 -> Stream isi file biner untuk preview / unduh
+ *   POST ?action=sync_kasir                 -> Tarik & tambahkan sheet Report Kasir ERP (Finance -> Report Kasir -> Offline)
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/erp_store_manager_sync.php';
 
 $currentUser = requireSuperAdminApi();
 
@@ -95,6 +97,19 @@ $action = trim((string)($_GET['action'] ?? 'list'));
 $rootDir = smrGetReportRoot();
 
 if ($action === 'list') {
+    $autoTriggered = null;
+    try {
+        // Catch-up otomatis bila sudah >= 22:00 WIB dan jadwal hari ini belum sempat berjalan
+        $autoRes = smrMaybeAutoSyncDaily2200('web_auto_2200', true);
+        if (!empty($autoRes['ran']) && !empty($autoRes['result'])) {
+            $autoTriggered = $autoRes['result'];
+        }
+    } catch (Throwable $ignored) {
+        // Jangan blokir tampilan daftar file bila ERP sedang tidak dapat dijangkau
+    }
+
+    // Re-resolve rootDir jaga-jaga folder report/ baru dibuat saat auto-sync
+    $rootDir = smrGetReportRoot();
     $files = [];
     if ($rootDir !== null) {
         $rootPrefixLen = strlen(rtrim($rootDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR);
@@ -152,7 +167,47 @@ if ($action === 'list') {
         'allowed_extensions' => SMR_ALLOWED_EXT,
         'total_files'        => count($files),
         'files'              => $files,
+        'autosync'           => smrGetAutoSyncStatus(),
+        'auto_triggered'     => $autoTriggered,
     ]);
+}
+
+if ($action === 'sync_kasir') {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        smrJson(['success' => false, 'message' => 'Gunakan metode POST untuk sinkronisasi Report Kasir.'], 405);
+    }
+
+    $rawBody = (string)file_get_contents('php://input');
+    $payload = json_decode($rawBody, true);
+    if (!is_array($payload)) {
+        $payload = $_POST;
+    }
+
+    $date = isset($payload['date']) ? trim((string)$payload['date']) : '';
+    if ($date === '') {
+        $date = date('Y-m-d');
+    }
+
+    try {
+        $res = smrSyncReportKasirForDate($date, ['trigger' => 'manual']);
+        $verb = $res['action'] === 'created'
+            ? 'Workbook baru dibuat dengan sheet'
+            : ($res['action'] === 'added' ? 'Berhasil menambahkan sheet baru' : 'Berhasil memperbarui sheet');
+        smrJson([
+            'success'  => true,
+            'message'  => sprintf('%s [%s] pada %s (%d baris data).', $verb, $res['sheet_name'], $res['file_name'], $res['data_rows']),
+            'result'   => $res,
+            'autosync' => smrGetAutoSyncStatus(),
+        ]);
+    } catch (InvalidArgumentException $e) {
+        smrJson(['success' => false, 'message' => $e->getMessage()], 400);
+    } catch (Throwable $e) {
+        smrJson([
+            'success'  => false,
+            'message'  => 'Gagal sinkronisasi Report Kasir dari ERP: ' . $e->getMessage(),
+            'autosync' => smrGetAutoSyncStatus(),
+        ], 500);
+    }
 }
 
 if ($action === 'file') {
@@ -175,7 +230,7 @@ if ($action === 'file') {
     header('Content-Length: ' . (string)filesize($resolved));
     header('Content-Disposition: ' . $disposition . '; filename="' . $safeAsciiName . '"; filename*=UTF-8\'\'' . rawurlencode($fileName));
     header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: private, max-age=60');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
 
     readfile($resolved);
     exit;
