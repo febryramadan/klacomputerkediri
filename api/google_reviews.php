@@ -15,6 +15,7 @@ declare(strict_types=1);
 date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../config/database.php';
 
 $currentUser = requireSuperAdminApi();
 
@@ -62,9 +63,9 @@ function grReadJsonBody(): array
 }
 
 $action = trim((string)($_GET['action'] ?? 'rekap'));
-$pdo = getDbConnection();
 
 try {
+    $pdo = getDbConnection();
     if ($action === 'rekap') {
         $bulan = (int)($_GET['bulan'] ?? date('n'));
         $tahun = (int)($_GET['tahun'] ?? date('Y'));

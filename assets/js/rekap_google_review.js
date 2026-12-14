@@ -434,6 +434,10 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         populatePeriodSelectors();
+        const initDateEl = $('grInputTanggal');
+        if (initDateEl && !initDateEl.value) {
+            initDateEl.value = grState.today;
+        }
 
         document.querySelectorAll('.sidebar-nav a.nav-item').forEach((link) => {
             link.addEventListener('click', (e) => {
