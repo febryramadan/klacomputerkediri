@@ -79,36 +79,28 @@ try {
         $monthStart = sprintf('%04d-%02d-01', $tahun, $bulan);
         $monthEnd = date('Y-m-t', strtotime($monthStart));
 
-        // 1. Kumpulkan daftar sales aktif dari akun sales + data transaksi/review periode tersebut
+        // 1. Kumpulkan seluruh nama sales yang ada di database (penjualan, users, target_sales, penjualan_lsi, sales_google_reviews)
         $salesMap = [];
-
-        $userStmt = $pdo->query("
-            SELECT TRIM(nama_sales) AS nama_sales
-            FROM users
-            WHERE role = 'sales'
-              AND TRIM(COALESCE(nama_sales, '')) <> ''
-            ORDER BY 1 ASC
-        ");
-        foreach ($userStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $nm = trim((string)($row['nama_sales'] ?? ''));
-            if ($nm !== '') {
-                $salesMap[mb_strtolower($nm)] = $nm;
-            }
-        }
-
-        $penjStmt = $pdo->prepare("
-            SELECT TRIM(nama_sales) AS nama_sales
-            FROM penjualan
-            WHERE tanggal_transaksi BETWEEN :start_date AND :end_date
-              AND TRIM(COALESCE(nama_sales, '')) <> ''
-            GROUP BY TRIM(nama_sales)
-            ORDER BY 1 ASC
-        ");
-        $penjStmt->execute([':start_date' => $monthStart, ':end_date' => $monthEnd]);
-        foreach ($penjStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $nm = trim((string)($row['nama_sales'] ?? ''));
-            if ($nm !== '' && !isset($salesMap[mb_strtolower($nm)])) {
-                $salesMap[mb_strtolower($nm)] = $nm;
+        $salesQueries = [
+            "SELECT DISTINCT TRIM(nama_sales) AS nm FROM penjualan WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''",
+            "SELECT DISTINCT TRIM(COALESCE(NULLIF(nama_sales, ''), nama_lengkap)) AS nm FROM users WHERE role = 'sales' AND is_active = 1",
+            "SELECT DISTINCT TRIM(nama_sales) AS nm FROM target_sales WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''",
+            "SELECT DISTINCT TRIM(nama_sales) AS nm FROM penjualan_lsi WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''",
+            "SELECT DISTINCT TRIM(nama_sales) AS nm FROM sales_google_reviews WHERE nama_sales IS NOT NULL AND TRIM(nama_sales) <> ''",
+        ];
+        foreach ($salesQueries as $sql) {
+            try {
+                foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_COLUMN) as $nm) {
+                    $clean = trim((string)$nm);
+                    if ($clean !== '') {
+                        $key = mb_strtolower($clean);
+                        if (!isset($salesMap[$key])) {
+                            $salesMap[$key] = $clean;
+                        }
+                    }
+                }
+            } catch (Throwable $ignored) {
+                // Abaikan jika salah satu tabel pendukung belum ada/kosong
             }
         }
 
