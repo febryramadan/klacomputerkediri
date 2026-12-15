@@ -997,6 +997,45 @@ async function loadDailyReport(opts = {}) {
     }
 }
 
+async function saveDailyGoogleReview(showFeedback = true) {
+    if (!dailyReportData) {
+        if (showFeedback) showToast('Data report harian belum dimuat.', 'error');
+        return;
+    }
+    const grTodayVal = Math.max(0, parseInt(document.getElementById('repGrToday')?.value || '0', 10) || 0);
+    const btn = document.getElementById('btnSaveGrToday');
+    const btnLabel = document.getElementById('btnSaveGrTodayText');
+    if (showFeedback) {
+        if (btn) btn.disabled = true;
+        if (btnLabel) btnLabel.textContent = 'Menyimpan...';
+    }
+    try {
+        const res = await fetchJson(`${API_DASHBOARD}?action=save_google_review`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nama_sales: dailyReportData.nama_sales,
+                tanggal: dailyReportData.report_date,
+                review_count: grTodayVal,
+            }),
+        });
+        dailyReportData.google_review_today = grTodayVal;
+        buildDailyReportText();
+        if (showFeedback) {
+            showToast(res.message || 'Review hari ini berhasil disimpan ke Rekap Google Review.', 'success');
+        }
+    } catch (err) {
+        if (showFeedback) {
+            showToast(err.message || 'Gagal menyimpan Google Review.', 'error');
+        }
+    } finally {
+        if (showFeedback) {
+            if (btn) btn.disabled = false;
+            if (btnLabel) btnLabel.textContent = 'Simpan';
+        }
+    }
+}
+
 async function handleCopyReportText() {
     const textarea = document.getElementById('repOutputText');
     const btnText = document.getElementById('btnCopyReportText');
@@ -1834,17 +1873,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!dailyReportData) return;
             clearTimeout(grSaveTimer);
             grSaveTimer = setTimeout(() => {
-                const grTodayVal = Math.max(0, parseInt(document.getElementById('repGrToday')?.value || '0', 10) || 0);
-                fetchJson(`${API_DASHBOARD}?action=save_google_review`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        nama_sales: dailyReportData.nama_sales,
-                        tanggal: dailyReportData.report_date,
-                        review_count: grTodayVal,
-                    }),
-                }).catch(() => {});
+                saveDailyGoogleReview(false);
             }, 450);
+        });
+        document.getElementById('btnSaveGrToday')?.addEventListener('click', () => {
+            clearTimeout(grSaveTimer);
+            saveDailyGoogleReview(true);
         });
 
         document.getElementById('btnCopyReport')?.addEventListener('click', handleCopyReportText);

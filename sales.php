@@ -611,14 +611,20 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                 <div class="form-row">
                                     <div class="form-group">
                                         <label for="repGrToday">REVIEW HARI INI</label>
-                                        <input type="number" id="repGrToday" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        <div style="display:flex;gap:8px;align-items:center;">
+                                            <input type="number" id="repGrToday" class="form-control num-acct" min="0" step="1" placeholder="0" style="flex:1;min-width:0;">
+                                            <button type="button" class="btn btn-primary btn-sm" id="btnSaveGrToday" title="Simpan Review Hari Ini ke Rekap Google Review" style="height:38px;white-space:nowrap;">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                                <span id="btnSaveGrTodayText">Simpan</span>
+                                            </button>
+                                        </div>
                                     </div>
                                     <div class="form-group">
                                         <label for="repGrTotal">TOTAL GOOGLE REVIEW</label>
                                         <input type="number" id="repGrTotal" class="form-control num-acct" value="0" readonly disabled tabindex="-1" style="background: rgba(148, 163, 184, 0.14); cursor: not-allowed; font-weight: 700;">
                                     </div>
                                 </div>
-                                <span class="field-help" style="margin-top:-8px">Review hari ini otomatis ditambahkan ke Total Google Review di rekap (Total Google Review hanya dapat dilihat).</span>
+                                <span class="field-help" style="margin-top:-8px">Klik <strong>Simpan</strong> untuk menyimpan Review Hari Ini ke Rekap Google Review admin (Total Google Review hanya dapat dilihat).</span>
                             </div>
                         </div>
 
