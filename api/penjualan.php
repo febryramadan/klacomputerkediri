@@ -17,6 +17,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/aging_sync.php';
+require_once __DIR__ . '/../includes/erp_sync.php';
 
 $action = $_GET['action'] ?? $_POST['action'] ?? 'dashboard';
 
@@ -1427,6 +1428,24 @@ try {
             ]);
             $dayRows = $dayStmt->fetchAll();
 
+            // Jika ada faktur hari ini yang SOA-nya belum terisi di DB, tarik otomatis dari ERP Report Penjualan
+            $hasMissingSoa = false;
+            foreach ($dayRows as $drCheck) {
+                if (trim((string)($drCheck['no_faktur'] ?? '')) !== '' && trim((string)($drCheck['soa'] ?? '')) === '') {
+                    $hasMissingSoa = true;
+                    break;
+                }
+            }
+            if ($hasMissingSoa && function_exists('erpSyncMissingSoaForMonth')) {
+                if (erpSyncMissingSoaForMonth($pdo, $reportDate) > 0) {
+                    $dayStmt->execute([
+                        ':sales'       => $salesName,
+                        ':report_date' => $reportDate,
+                    ]);
+                    $dayRows = $dayStmt->fetchAll();
+                }
+            }
+
             // Transaksi Penjualan LSI pada hari reportDate untuk sales ini (tampil di seksi khusus LSI)
             $lsiSalesToday = [];
             $lsiRevenueHariIni = 0.0;
@@ -1765,8 +1784,22 @@ try {
                          jumlah DESC, id ASC
             ");
             $dayStmt->execute([':report_date' => $reportDate]);
+            $allDayRows = $dayStmt->fetchAll();
+            $hasMissingSoaPreview = false;
+            foreach ($allDayRows as $drCheck) {
+                if (trim((string)($drCheck['no_faktur'] ?? '')) !== '' && trim((string)($drCheck['soa'] ?? '')) === '') {
+                    $hasMissingSoaPreview = true;
+                    break;
+                }
+            }
+            if ($hasMissingSoaPreview && function_exists('erpSyncMissingSoaForMonth')) {
+                if (erpSyncMissingSoaForMonth($pdo, $reportDate) > 0) {
+                    $dayStmt->execute([':report_date' => $reportDate]);
+                    $allDayRows = $dayStmt->fetchAll();
+                }
+            }
             $dayBySales = [];
-            foreach ($dayStmt->fetchAll() as $row) {
+            foreach ($allDayRows as $row) {
                 $dayBySales[$row['nama_sales']][] = $row;
             }
 

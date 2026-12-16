@@ -181,6 +181,84 @@ function erpFetchSoaByFaktur(
 }
 
 /**
+ * Backfill otomatis kolom `soa` di tabel `penjualan` untuk bulan berjalan jika masih ada faktur yang kosong.
+ */
+function erpSyncMissingSoaForMonth(PDO $pdo, ?string $refDate = null, int $cooldownSeconds = 120): int
+{
+    $cfg = getErpConfig();
+    if (!$cfg['configured']) {
+        return 0;
+    }
+
+    $ts = $refDate ? strtotime($refDate) : time();
+    if ($ts === false) {
+        $ts = time();
+    }
+    $monthStart = date('Y-m-01', $ts);
+    $monthEnd = date('Y-m-t', $ts);
+
+    $stampFile = __DIR__ . '/../config/.erp_soa_backfill.ts';
+    $stampKey = date('Y-m', $ts);
+    if (is_readable($stampFile)) {
+        $rawStamp = trim((string)@file_get_contents($stampFile));
+        if ($rawStamp !== '' && str_contains($rawStamp, '|')) {
+            [$prevKey, $prevTs] = explode('|', $rawStamp, 2);
+            if ($prevKey === $stampKey && (time() - (int)$prevTs) < $cooldownSeconds) {
+                return 0;
+            }
+        }
+    }
+    @file_put_contents($stampFile, $stampKey . '|' . time());
+
+    $base = $cfg['base_url'];
+    $cookieFile = __DIR__ . '/../config/.erp_soa_cookie_' . getmypid() . '_' . mt_rand(1000, 9999) . '.tmp';
+    try {
+        $loginPage = erpCurlRequest($base . '/', $cookieFile);
+        $csrfLogin = erpExtractCsrf($loginPage['body']);
+        if (!$csrfLogin) {
+            return 0;
+        }
+        $loginRes = erpCurlRequest(
+            $base . '/auth/login',
+            $cookieFile,
+            ['username' => $cfg['username'], 'password' => $cfg['password']],
+            ['X-CSRF-TOKEN: ' . $csrfLogin, 'X-Requested-With: XMLHttpRequest', 'Accept: application/json']
+        );
+        $loginJson = json_decode($loginRes['body'], true);
+        if ($loginRes['code'] !== 200 || !is_array($loginJson) || (int)($loginJson['status'] ?? 0) !== 1) {
+            return 0;
+        }
+
+        $soaMap = erpFetchSoaByFaktur($base, $cookieFile, $csrfLogin, $cfg, $monthStart, $monthEnd);
+        if (empty($soaMap)) {
+            return 0;
+        }
+
+        $updated = 0;
+        $upd = $pdo->prepare("
+            UPDATE penjualan
+            SET soa = :soa
+            WHERE no_faktur = :no_faktur
+              AND (soa IS NULL OR TRIM(soa) = '')
+        ");
+        foreach ($soaMap as $fakturUpper => $soaVal) {
+            $upd->execute([
+                ':soa'       => $soaVal,
+                ':no_faktur' => $fakturUpper,
+            ]);
+            $updated += $upd->rowCount();
+        }
+        return $updated;
+    } catch (Throwable $ignored) {
+        return 0;
+    } finally {
+        if (is_file($cookieFile)) {
+            @unlink($cookieFile);
+        }
+    }
+}
+
+/**
  * Menarik data dari ERP KLA dan menyinkronkannya ke tabel `penjualan`.
  *
  * @param PDO   $pdo
