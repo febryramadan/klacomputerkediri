@@ -1307,6 +1307,14 @@ try {
         }
 
         case 'daily_report': {
+            $reqDateForSync = trim((string)($_GET['date'] ?? ''));
+            $realtimeSyncDate = ($reqDateForSync !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDateForSync))
+                ? $reqDateForSync
+                : date('Y-m-d');
+            if (function_exists('erpRealtimeSyncForReport')) {
+                erpRealtimeSyncForReport($pdo, $realtimeSyncDate, 10);
+            }
+
             $salesList = $pdo->query("SELECT DISTINCT nama_sales FROM penjualan ORDER BY nama_sales ASC")->fetchAll(PDO::FETCH_COLUMN);
 
             $isSalesRole = ($authUser['role'] ?? '') !== 'super_admin';
@@ -1673,6 +1681,13 @@ try {
 
         case 'daily_report_all': {
             $reqDate = trim((string)($_GET['date'] ?? ''));
+            $realtimeSyncDateAll = ($reqDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate))
+                ? $reqDate
+                : date('Y-m-d');
+            if (function_exists('erpRealtimeSyncForReport')) {
+                erpRealtimeSyncForReport($pdo, $realtimeSyncDateAll, 10);
+            }
+
             if ($reqDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate)) {
                 $reportDate = $reqDate;
             } else {
