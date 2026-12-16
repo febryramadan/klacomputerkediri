@@ -120,7 +120,8 @@
             sorted.forEach((it, idx) => {
                 const label = formatItemName(it);
                 const prefix = idx === 0 ? '' : '+ ';
-                blockLines.push(`${prefix}${it.qty} Unit ${label} / ${it.harga_h || '-'}`);
+                const itemSoa = String(it.soa || '').trim() || 'SOA';
+                blockLines.push(`${prefix}${it.qty} Unit ${label} / ${it.harga_h || '-'} / [${itemSoa}]`);
             });
             blocks.push(blockLines.join('\n'));
         });
