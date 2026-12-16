@@ -259,6 +259,73 @@ function erpSyncMissingSoaForMonth(PDO $pdo, ?string $refDate = null, int $coold
 }
 
 /**
+ * Sinkronisasi realtime 1 hari dari ERP saat halaman Report Harian / Preview Report Sales dibuka
+ * agar transaksi & SOA terbaru langsung muncul tanpa menunggu cron 10 menit.
+ */
+function erpRealtimeSyncForReport(PDO $pdo, string $targetDate, int $cooldownSeconds = 10): ?array
+{
+    $cfg = getErpConfig();
+    if (!$cfg['configured']) {
+        return null;
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $targetDate)) {
+        $targetDate = date('Y-m-d');
+    }
+    $today = date('Y-m-d');
+    if ($targetDate > $today) {
+        return null;
+    }
+
+    $stampFile = __DIR__ . '/../config/.erp_realtime_report.ts';
+    $lockFile = __DIR__ . '/../config/.erp_realtime_report.lock';
+
+    if (is_readable($stampFile)) {
+        $raw = trim((string)@file_get_contents($stampFile));
+        if ($raw !== '' && str_contains($raw, '|')) {
+            [$prevDate, $prevTs] = explode('|', $raw, 2);
+            if ($prevDate === $targetDate && (time() - (int)$prevTs) < $cooldownSeconds) {
+                return null;
+            }
+        }
+    }
+
+    $fp = @fopen($lockFile, 'c+');
+    if ($fp === false) {
+        return null;
+    }
+
+    try {
+        if (!@flock($fp, LOCK_EX | LOCK_NB)) {
+            return null;
+        }
+
+        // Re-check setelah mendapatkan lock
+        if (is_readable($stampFile)) {
+            $raw = trim((string)@file_get_contents($stampFile));
+            if ($raw !== '' && str_contains($raw, '|')) {
+                [$prevDate, $prevTs] = explode('|', $raw, 2);
+                if ($prevDate === $targetDate && (time() - (int)$prevTs) < $cooldownSeconds) {
+                    return null;
+                }
+            }
+        }
+
+        $res = erpSyncPenjualan($pdo, [
+            'date_from' => $targetDate,
+            'date_to'   => $targetDate,
+            'trigger'   => 'erp_auto',
+        ]);
+        @file_put_contents($stampFile, $targetDate . '|' . time());
+        return $res;
+    } catch (Throwable $ignored) {
+        return null;
+    } finally {
+        @flock($fp, LOCK_UN);
+        @fclose($fp);
+    }
+}
+
+/**
  * Menarik data dari ERP KLA dan menyinkronkannya ke tabel `penjualan`.
  *
  * @param PDO   $pdo

@@ -8,6 +8,8 @@ config/.erp_pl_cookie_*.tmp
 config/.erp_smr_cookie_*.tmp
 config/.erp_soa_cookie_*.tmp
 config/.erp_soa_backfill.ts
+config/.erp_realtime_report.ts
+config/.erp_realtime_report.lock
 config/.smr_autosync_state.json
 config/.smr_autosync.lock
 config/.auth_secret.key
