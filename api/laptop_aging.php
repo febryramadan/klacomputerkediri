@@ -341,24 +341,55 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
     }
     $bestStmt = $pdo->prepare("
         SELECT
-            UPPER(TRIM(sales)) AS sales_key,
-            MIN(TRIM(sales)) AS nama_sales,
-            COUNT(*) AS total_unit,
-            COALESCE(SUM(harga), 0) AS total_nilai,
-            COALESCE(MAX(umur_hari), 0) AS max_umur
+            TRIM(sales) AS nama_sales,
+            COALESCE(harga, 0) AS harga,
+            COALESCE(umur_hari, 0) AS umur_hari
         FROM laptop_aging
         WHERE " . implode(' AND ', $bestWhere) . "
-        GROUP BY UPPER(TRIM(sales))
-        ORDER BY total_unit DESC, total_nilai DESC, max_umur DESC, sales_key ASC
-        LIMIT 1
     ");
     $bestStmt->execute($bestParams);
-    $bestRow = $bestStmt->fetch();
-    $bestSellOut = $bestRow ? [
-        'nama_sales'  => (string)$bestRow['nama_sales'],
-        'total_unit'  => (int)$bestRow['total_unit'],
-        'total_nilai' => (float)$bestRow['total_nilai'],
-    ] : null;
+    $bestAgg = [];
+    foreach ($bestStmt->fetchAll() as $bRow) {
+        $rawSales = trim((string)($bRow['nama_sales'] ?? ''));
+        $cleanSales = trim((string)preg_replace('/\s*-\s*promotor$/i', '', $rawSales));
+        if ($cleanSales === '' || strtoupper($cleanSales) === 'MARKETPLACE') {
+            continue;
+        }
+        $key = strtoupper($cleanSales);
+        if (!isset($bestAgg[$key])) {
+            $bestAgg[$key] = [
+                'nama_sales'  => $cleanSales,
+                'total_unit'  => 0,
+                'total_nilai' => 0.0,
+                'max_umur'    => 0,
+            ];
+        }
+        $bestAgg[$key]['total_unit']++;
+        $bestAgg[$key]['total_nilai'] += (float)$bRow['harga'];
+        $bestAgg[$key]['max_umur'] = max($bestAgg[$key]['max_umur'], (int)$bRow['umur_hari']);
+    }
+    $bestSellOut = null;
+    if (!empty($bestAgg)) {
+        $bestList = array_values($bestAgg);
+        usort($bestList, static function (array $a, array $b): int {
+            if ($b['total_unit'] !== $a['total_unit']) {
+                return $b['total_unit'] <=> $a['total_unit'];
+            }
+            if ($b['total_nilai'] !== $a['total_nilai']) {
+                return $b['total_nilai'] <=> $a['total_nilai'];
+            }
+            if ($b['max_umur'] !== $a['max_umur']) {
+                return $b['max_umur'] <=> $a['max_umur'];
+            }
+            return strnatcasecmp($a['nama_sales'], $b['nama_sales']);
+        });
+        $top = $bestList[0];
+        $bestSellOut = [
+            'nama_sales'  => $top['nama_sales'],
+            'total_unit'  => $top['total_unit'],
+            'total_nilai' => $top['total_nilai'],
+        ];
+    }
 
     // Sorting & Pagination
     $allowedSort = [
@@ -831,46 +862,45 @@ if ($method === 'POST' && $action === 'delete_periode') {
 // POST ?action=sync_sn : Sinkronisasi manual SN List Laptop Aging dengan Data Transaksi
 // =========================================================================
 if ($method === 'POST' && $action === 'sync_sn') {
-    $snSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+    require_once __DIR__ . '/../includes/erp_sync.php';
 
-    // Jika kolom SN pada tabel penjualan belum terisi sama sekali & ERP dikonfigurasi,
-    // tarik data bulan berjalan dari ERP terlebih dahulu agar SN langsung terisi.
+    // Selalu tarik transaksi terbaru bulan berjalan dari ERP terlebih dahulu (jika ERP dikonfigurasi)
+    // agar SN penjualan terbaru langsung masuk sebelum mencocokkan List Laptop Aging.
     $erpTriggered = false;
-    if (empty($snSync['ran']) && ($snSync['reason'] ?? '') === 'no_sn_in_penjualan') {
-        require_once __DIR__ . '/../includes/erp_sync.php';
-        $erpCfg = getErpConfig();
-        if (!empty($erpCfg['configured'])) {
-            try {
-                erpSyncPenjualan($pdo, [
-                    'date_from' => date('Y-m-01'),
-                    'date_to'   => date('Y-m-d'),
-                    'trigger'   => 'erp_manual',
-                ]);
-                $erpTriggered = true;
-                $snSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
-            } catch (Throwable $e) {
-                agingJson([
-                    'success' => false,
-                    'message' => 'Data transaksi belum memiliki SN dan gagal menarik dari ERP: ' . $e->getMessage(),
-                ], 500);
-            }
+    $erpErrorMsg = null;
+    $erpCfg = getErpConfig();
+    if (!empty($erpCfg['configured'])) {
+        try {
+            erpSyncPenjualan($pdo, [
+                'date_from' => date('Y-m-01'),
+                'date_to'   => date('Y-m-d'),
+                'trigger'   => 'erp_manual',
+            ]);
+            $erpTriggered = true;
+        } catch (Throwable $e) {
+            $erpErrorMsg = $e->getMessage();
         }
     }
 
+    $snSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
+
     if (empty($snSync['ran'])) {
+        $errDetail = $erpErrorMsg ? (' Detail ERP: ' . $erpErrorMsg) : '';
         agingJson([
             'success' => false,
-            'message' => 'Belum ada data transaksi dengan nomor SN di database. Jalankan "Sync ERP Sekarang" terlebih dahulu agar SN transaksi terisi.',
+            'message' => 'Belum ada data transaksi dengan nomor SN di database.' . $errDetail,
             'sn_sync' => $snSync,
         ], 422);
     }
 
+    $erpNote = $erpTriggered ? ' (data transaksi & SN terbaru sudah ditarik dari ERP)' : '';
     agingJson([
         'success'       => true,
         'erp_triggered' => $erpTriggered,
         'sn_sync'       => $snSync,
         'message'       => sprintf(
-            'Sinkronisasi SN selesai (%d SN match): %d baru ditandai Terjual, %d diselaraskan sales/tanggal, %d terjual tanpa transaksi dikoreksi menjadi Stok Aging.',
+            'Sinkronisasi SN selesai%s — %d SN cocok: %d baru ditandai Terjual, %d diselaraskan sales/tanggal, %d tanpa transaksi dikoreksi menjadi Stok Aging.',
+            $erpNote,
             (int)($snSync['total_matched'] ?? 0),
             (int)($snSync['marked_sold'] ?? 0),
             (int)($snSync['updated_match'] ?? 0),

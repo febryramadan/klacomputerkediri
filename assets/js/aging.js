@@ -1211,9 +1211,15 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({}),
                     });
-                    const data = await res.json();
-                    if (!res.ok || !data.success) {
-                        throw new Error(data.message || 'Gagal menyinkronkan SN Laptop Aging.');
+                    const rawText = await res.text();
+                    let data = null;
+                    try {
+                        data = rawText ? JSON.parse(rawText) : null;
+                    } catch (_) {
+                        throw new Error(`Respons server bukan JSON valid (HTTP ${res.status}).`);
+                    }
+                    if (!res.ok || !data || !data.success) {
+                        throw new Error((data && data.message) || `Gagal menyinkronkan SN Laptop Aging (HTTP ${res.status}).`);
                     }
                     notify(data.message, 'success');
                     await loadAgingData();

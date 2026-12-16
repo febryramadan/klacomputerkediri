@@ -22,8 +22,37 @@ function agingNormalizeSnKey(?string $sn): string
     if ($clean === '' || $clean === '-' || $clean === 'NAN') {
         return '';
     }
-    $compact = preg_replace('/\s+/', '', $clean);
+    $compact = preg_replace('/[^A-Z0-9]/', '', $clean);
     return is_string($compact) ? $compact : $clean;
+}
+
+/**
+ * Menghasilkan daftar kunci SN (termasuk multi-SN dan suffix 8 karakter untuk barcode Lenovo 1S...).
+ * @return string[]
+ */
+function agingExtractSnKeys(?string $rawSn): array
+{
+    $raw = trim((string)$rawSn);
+    if ($raw === '' || $raw === '-' || strtoupper($raw) === 'NAN') {
+        return [];
+    }
+    $parts = preg_split('/[\r\n,;\/|]+/', $raw) ?: [$raw];
+    $keys = [];
+    foreach ($parts as $part) {
+        $norm = agingNormalizeSnKey($part);
+        if ($norm === '' || strlen($norm) < 4) {
+            continue;
+        }
+        $keys[$norm] = $norm;
+        // Barcode Lenovo sering diawali "1S" + 10 char MTM + 8 char SN (total >= 18 char)
+        if (str_starts_with($norm, '1S') && strlen($norm) >= 18) {
+            $short = substr($norm, -8);
+            if ($short !== '' && strlen($short) === 8) {
+                $keys[$short] = $short;
+            }
+        }
+    }
+    return array_values($keys);
 }
 
 function agingPeriodeToYearMonth(string $periode): ?string
@@ -109,8 +138,8 @@ function syncLaptopAgingWithPenjualan(PDO $pdo, array $opts = []): array
         $minTxDate = null;
 
         foreach ($txStmt->fetchAll() as $tx) {
-            $snKey = agingNormalizeSnKey($tx['sn'] ?? '');
-            if ($snKey === '') {
+            $snKeys = agingExtractSnKeys($tx['sn'] ?? '');
+            if (empty($snKeys)) {
                 continue;
             }
             $tgl = trim((string)($tx['tanggal_transaksi'] ?? ''));
@@ -120,11 +149,15 @@ function syncLaptopAgingWithPenjualan(PDO $pdo, array $opts = []): array
                     $minTxDate = $tgl;
                 }
             }
-            if (!isset($soldBySn[$snKey])) {
-                $soldBySn[$snKey] = [
-                    'nama_sales'        => trim((string)($tx['nama_sales'] ?? '')),
-                    'tanggal_transaksi' => $tgl !== '' ? $tgl : null,
-                ];
+            foreach ($snKeys as $idx => $snKey) {
+                // Key pertama adalah SN penuh (prioritas utama); key berikutnya alias (mis. 8 char Lenovo)
+                if (!isset($soldBySn[$snKey])) {
+                    $soldBySn[$snKey] = [
+                        'nama_sales'        => trim((string)($tx['nama_sales'] ?? '')),
+                        'tanggal_transaksi' => $tgl !== '' ? $tgl : null,
+                        'is_primary'        => ($idx === 0),
+                    ];
+                }
             }
         }
 
@@ -162,19 +195,27 @@ function syncLaptopAgingWithPenjualan(PDO $pdo, array $opts = []): array
         ');
 
         foreach ($agingRows as $row) {
-            $snKey = agingNormalizeSnKey($row['sn'] ?? '');
-            if ($snKey === '') {
+            $rowSnKeys = agingExtractSnKeys($row['sn'] ?? '');
+            if (empty($rowSnKeys)) {
                 continue;
+            }
+
+            $matchedTx = null;
+            foreach ($rowSnKeys as $rk) {
+                if (isset($soldBySn[$rk])) {
+                    $matchedTx = $soldBySn[$rk];
+                    break;
+                }
             }
 
             $curSales = trim((string)($row['sales'] ?? ''));
             $curTgl = !empty($row['tanggal_terjual']) ? trim((string)$row['tanggal_terjual']) : '';
             $isCurrentlySold = ($curSales !== '' || $curTgl !== '');
 
-            if (isset($soldBySn[$snKey])) {
+            if ($matchedTx !== null) {
                 $result['total_matched']++;
-                $txSales = $soldBySn[$snKey]['nama_sales'];
-                $txTgl = $soldBySn[$snKey]['tanggal_transaksi'];
+                $txSales = $matchedTx['nama_sales'];
+                $txTgl = $matchedTx['tanggal_transaksi'];
 
                 if (!$isCurrentlySold) {
                     $markStmt->execute([
