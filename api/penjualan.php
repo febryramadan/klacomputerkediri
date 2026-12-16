@@ -1412,7 +1412,7 @@ try {
 
             // Transaksi pada hari reportDate
             $dayStmt = $pdo->prepare("
-                SELECT id, no_faktur, nama_barang, qty, jumlah, harga_h, kelompok, merk, nama_customer
+                SELECT id, no_faktur, nama_barang, qty, jumlah, harga_h, kelompok, merk, nama_customer, COALESCE(soa, '') AS soa
                 FROM penjualan
                 WHERE nama_sales = :sales
                   AND tanggal_transaksi = :report_date
@@ -1486,12 +1486,16 @@ try {
                 if ($fakturKey === '') {
                     $fakturKey = 'TANPA FAKTUR #' . $row['id'];
                 }
+                $rowSoa = trim((string)($row['soa'] ?? ''));
                 if (!isset($invoicesMap[$fakturKey])) {
                     $invoicesMap[$fakturKey] = [
                         'no_faktur'  => $fakturKey,
+                        'soa'        => $rowSoa,
                         'has_laptop' => false,
                         'items'      => [],
                     ];
+                } elseif ($invoicesMap[$fakturKey]['soa'] === '' && $rowSoa !== '') {
+                    $invoicesMap[$fakturKey]['soa'] = $rowSoa;
                 }
                 if ($isLaptop) {
                     $invoicesMap[$fakturKey]['has_laptop'] = true;
@@ -1505,6 +1509,7 @@ try {
                     'jumlah'      => $jumlah,
                     'kelompok'    => $row['kelompok'] ?? '',
                     'is_laptop'   => $isLaptop,
+                    'soa'         => $rowSoa,
                 ];
             }
 
@@ -1752,7 +1757,7 @@ try {
 
             // 3. Semua transaksi pada tanggal reportDate
             $dayStmt = $pdo->prepare("
-                SELECT id, TRIM(nama_sales) AS nama_sales, no_faktur, nama_barang, qty, jumlah, harga_h, kelompok, merk
+                SELECT id, TRIM(nama_sales) AS nama_sales, no_faktur, nama_barang, qty, jumlah, harga_h, kelompok, merk, COALESCE(soa, '') AS soa
                 FROM penjualan
                 WHERE tanggal_transaksi = :report_date
                 ORDER BY nama_sales ASC, no_faktur ASC,
@@ -1885,12 +1890,16 @@ try {
 
                     $fakturKey = trim((string)($row['no_faktur'] ?? ''));
                     if ($fakturKey === '') $fakturKey = 'TANPA FAKTUR #' . $row['id'];
+                    $rowSoa = trim((string)($row['soa'] ?? ''));
                     if (!isset($invoicesMap[$fakturKey])) {
                         $invoicesMap[$fakturKey] = [
                             'no_faktur'  => $fakturKey,
+                            'soa'        => $rowSoa,
                             'has_laptop' => false,
                             'items'      => [],
                         ];
+                    } elseif ($invoicesMap[$fakturKey]['soa'] === '' && $rowSoa !== '') {
+                        $invoicesMap[$fakturKey]['soa'] = $rowSoa;
                     }
                     if ($isLaptop) $invoicesMap[$fakturKey]['has_laptop'] = true;
                     $invoicesMap[$fakturKey]['items'][] = [
@@ -1901,6 +1910,7 @@ try {
                         'jumlah'      => $jumlah,
                         'kelompok'    => $row['kelompok'] ?? '',
                         'is_laptop'   => $isLaptop,
+                        'soa'         => $rowSoa,
                     ];
                 }
 

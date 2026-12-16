@@ -831,6 +831,10 @@ function renderSoaInputs(invoices) {
     }
     wrap.innerHTML = '';
     list.forEach((inv) => {
+        const dbSoa = String(inv.soa || '').trim();
+        if (dbSoa && !soaPerFaktur[inv.no_faktur]) {
+            soaPerFaktur[inv.no_faktur] = dbSoa;
+        }
         const row = document.createElement('div');
         row.style.cssText = 'display:grid;grid-template-columns:minmax(130px,auto) 1fr;gap:8px;align-items:center;';
 

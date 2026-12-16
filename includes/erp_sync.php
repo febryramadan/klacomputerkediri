@@ -125,6 +125,61 @@ function erpParseAmount($val): float
     return $num < 0 ? 0.0 : round($num, 2);
 }
 
+function erpFetchSoaByFaktur(
+    string $base,
+    string $cookieFile,
+    string $csrfFallback,
+    array $cfg,
+    string $monthStart,
+    string $monthEnd
+): array {
+    $rpPage = erpCurlRequest($base . '/dashboard/report/penjualan', $cookieFile);
+    $rpCsrf = ($rpPage['code'] === 200 ? erpExtractCsrf($rpPage['body']) : null) ?: $csrfFallback;
+
+    $res = erpCurlRequest(
+        $base . '/dashboard/report/ajax-datatable-report-penjualan',
+        $cookieFile,
+        [
+            'tanggal_start'    => $monthStart,
+            'tanggal_end'      => $monthEnd,
+            'kode_sales'       => '',
+            'kode_cabang'      => $cfg['kode_cabang'],
+            'kode_soa'         => '',
+            'kode_marketplace' => $cfg['kode_marketplace'],
+        ],
+        [
+            'X-CSRF-TOKEN: ' . $rpCsrf,
+            'X-Requested-With: XMLHttpRequest',
+            'Accept: application/json',
+        ]
+    );
+
+    if ($res['code'] !== 200) {
+        return [];
+    }
+    $json = json_decode($res['body'], true);
+    if (!is_array($json) || !isset($json['data']) || !is_array($json['data'])) {
+        return [];
+    }
+
+    $map = [];
+    foreach ($json['data'] as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $faktur = erpCleanCell($row[1] ?? '');
+        $soa = erpCleanCell($row[8] ?? '');
+        if ($faktur === '' || $soa === '' || $soa === '-') {
+            continue;
+        }
+        $key = strtoupper($faktur);
+        if (!isset($map[$key])) {
+            $map[$key] = mb_substr($soa, 0, 120);
+        }
+    }
+    return $map;
+}
+
 /**
  * Menarik data dari ERP KLA dan menyinkronkannya ke tabel `penjualan`.
  *
@@ -226,6 +281,16 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
             throw new RuntimeException('Format respon JSON ERP tidak valid (key `data` tidak ditemukan).');
         }
 
+        // 4B. Tarik mapping SOA (Source of Acquisition) per Nomor Faktur dari Report Penjualan bulan berjalan
+        $soaByFaktur = [];
+        try {
+            $soaMonthStart = date('Y-m-01', strtotime($dateFrom));
+            $soaMonthEnd = date('Y-m-t', strtotime($dateTo));
+            $soaByFaktur = erpFetchSoaByFaktur($base, $cookieFile, $csrfReport, $cfg, $soaMonthStart, $soaMonthEnd);
+        } catch (Throwable $ignored) {
+            $soaByFaktur = [];
+        }
+
         $rawRows = $dtJson['data'];
         $records = [];
         $fakturSet = [];
@@ -290,6 +355,9 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
                 'kelompok'          => $kelompok !== '' ? $kelompok : null,
                 'merk'              => $merk !== '' ? $merk : null,
                 'sn'                => $sn !== '' ? mb_substr($sn, 0, 120) : null,
+                'soa'               => ($noFaktur !== '' && isset($soaByFaktur[strtoupper($noFaktur)]))
+                    ? $soaByFaktur[strtoupper($noFaktur)]
+                    : null,
             ];
         }
 
@@ -327,9 +395,9 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
 
             $ins = $pdo->prepare("
                 INSERT INTO penjualan
-                    (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk, sn)
+                    (nama_sales, tanggal_transaksi, nama_barang, qty, jumlah, harga_h, no_faktur, nama_customer, kelompok, merk, sn, soa)
                 VALUES
-                    (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk, :sn)
+                    (:nama_sales, :tanggal_transaksi, :nama_barang, :qty, :jumlah, :harga_h, :no_faktur, :nama_customer, :kelompok, :merk, :sn, :soa)
             ");
 
             foreach ($records as $r) {
@@ -345,7 +413,24 @@ function erpSyncPenjualan(PDO $pdo, array $opts = []): array
                     ':kelompok'          => $r['kelompok'],
                     ':merk'              => $r['merk'],
                     ':sn'                => $r['sn'],
+                    ':soa'               => $r['soa'],
                 ]);
+            }
+
+            if (!empty($soaByFaktur)) {
+                $updSoa = $pdo->prepare("
+                    UPDATE penjualan
+                    SET soa = :soa
+                    WHERE no_faktur = :no_faktur
+                      AND (soa IS NULL OR soa <> :soa2)
+                ");
+                foreach ($soaByFaktur as $fakUpper => $soaVal) {
+                    $updSoa->execute([
+                        ':soa'       => $soaVal,
+                        ':soa2'      => $soaVal,
+                        ':no_faktur' => $fakUpper,
+                    ]);
+                }
             }
 
             $rowsInserted = count($records);

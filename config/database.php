@@ -141,6 +141,7 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
               `kelompok` VARCHAR(100) DEFAULT NULL,
               `merk` VARCHAR(100) DEFAULT NULL,
               `sn` VARCHAR(120) DEFAULT NULL,
+              `soa` VARCHAR(120) DEFAULT NULL,
               `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
               PRIMARY KEY (`id`),
               KEY `idx_tanggal` (`tanggal_transaksi`),
@@ -160,6 +161,9 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
         $penjualanCols = $pdo->query("SHOW COLUMNS FROM `penjualan`")->fetchAll(PDO::FETCH_COLUMN);
         if (!in_array('sn', $penjualanCols, true)) {
             $pdo->exec("ALTER TABLE `penjualan` ADD COLUMN `sn` VARCHAR(120) DEFAULT NULL AFTER `merk`");
+        }
+        if (!in_array('soa', $penjualanCols, true)) {
+            $pdo->exec("ALTER TABLE `penjualan` ADD COLUMN `soa` VARCHAR(120) DEFAULT NULL AFTER `sn`");
         }
         $snIdxCheck = $pdo->query("SHOW INDEX FROM `penjualan` WHERE Key_name = 'idx_sn'")->fetch();
         if ($snIdxCheck === false) {
