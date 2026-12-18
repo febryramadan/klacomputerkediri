@@ -105,13 +105,13 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
                         </a>
-                        <a href="#report-store-manager" class="nav-item" data-section="report-store-manager" id="navStoreManagerReport">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17v-6"/><path d="M13 17v-4"/><path d="M17 17v-8"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-                            <span>Report Store Manager</span>
-                        </a>
                         <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
                             <span>Preview Report Sales</span>
+                        </a>
+                        <a href="#convertion-leads" class="nav-item" data-section="convertion-leads" id="navConvertionLeads">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                            <span>Convertion Leads Sales</span>
                         </a>
                         <a href="#rekap-google-review" class="nav-item" data-section="rekap-google-review" id="navRekapGoogleReview">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1643,109 +1643,191 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </section>
                 </div><!-- /#viewPriceList -->
 
-                <!-- VIEW KHUSUS SUPER ADMIN: REPORT STORE MANAGER (PREVIEW DATA FOLDER report/) -->
-                <div id="viewStoreManagerReport" class="dashboard-view hidden">
-                    <!-- Hero Judul Profesional Tengah -->
+                <!-- VIEW KHUSUS SUPER ADMIN: CONVERTION LEADS SALES -->
+                <div id="viewConvertionLeads" class="dashboard-view hidden">
+                    <!-- Header Judul Tengah & Filter Periode -->
                     <section class="dashboard-section">
-                        <div class="smr-hero-banner">
-                            <div class="smr-hero-eyebrow">
-                                <span class="smr-hero-dot"></span>
-                                <span><?= strtoupper($brandNameEsc) ?> &middot; EXECUTIVE REPORT VIEWER</span>
+                        <div class="cl-hero-banner">
+                            <div class="cl-hero-eyebrow">
+                                <span class="cl-hero-dot"></span>
+                                <span><?= strtoupper($brandNameEsc) ?> &middot; SALES CONVERSION ANALYTICS</span>
                             </div>
-                            <h2 class="smr-hero-title">REPORT STORE MANAGER CABANG <?= strtoupper($branchNameEsc) ?></h2>
-                            <div class="smr-hero-rule" aria-hidden="true"></div>
+                            <h2 class="cl-hero-title">Convertion Leads Sales Store <?= $branchNameEsc ?></h2>
+                            <div class="cl-hero-rule" aria-hidden="true"></div>
+                            <div class="cl-period-bar">
+                                <select id="clFilterBulan" class="form-control form-control-sm cl-period-select" aria-label="Pilih Bulan">
+                                    <option value="1">Januari</option>
+                                    <option value="2">Februari</option>
+                                    <option value="3">Maret</option>
+                                    <option value="4">April</option>
+                                    <option value="5">Mei</option>
+                                    <option value="6">Juni</option>
+                                    <option value="7">Juli</option>
+                                    <option value="8">Agustus</option>
+                                    <option value="9">September</option>
+                                    <option value="10">Oktober</option>
+                                    <option value="11">November</option>
+                                    <option value="12">Desember</option>
+                                    <option value="ALL">Semua Bulan</option>
+                                </select>
+                                <select id="clFilterTahun" class="form-control form-control-sm cl-period-select" aria-label="Pilih Tahun"></select>
+                                <button type="button" class="btn btn-sm cl-btn-current" id="btnClCurrentMonth">Bulan Ini</button>
+                                <span class="cl-team-pill" id="clTeamSummaryPill">Tim: 0 Leads &middot; 0 Deal &middot; 0 Loss (0.0%)</span>
+                            </div>
                         </div>
                     </section>
 
-                    <!-- Daftar File dari Folder report/ + Auto-Sync ERP 22:00 WIB -->
+                    <!-- Rekap Convertion Semua Sales (Glassmorphism Cards) -->
+                    <section class="dashboard-section">
+                        <div class="cl-section-head">
+                            <div>
+                                <h3 class="section-heading">Rekap Convertion Deal &amp; Loss per Sales</h3>
+                                <p class="card-desc">Persentase dihitung otomatis: <code>(Total Deal / Total Leads) &times; 100%</code></p>
+                            </div>
+                        </div>
+                        <div class="cl-glass-grid" id="clSalesCardsGrid">
+                            <div class="cl-empty-card">Memuat rekap convertion leads sales...</div>
+                        </div>
+                    </section>
+
+                    <!-- Form Input Rekap Convertion Leads (Loss) -->
                     <section class="dashboard-section">
                         <div class="card">
-                            <div class="smr-autosync-bar" id="smrAutoSyncBar">
-                                <div class="smr-autosync-info">
-                                    <span class="smr-autosync-badge" id="smrAutoSyncBadge">
-                                        <span class="smr-autosync-dot"></span>
-                                        <span>Auto-Sync 22:00 WIB</span>
-                                    </span>
-                                    <span class="smr-autosync-text" id="smrAutoSyncText">
-                                        ERP Finance &rarr; Report Kasir (<?= $branchLabelEsc ?> &middot; Offline) &middot; Otomatis tambah sheet tanggal setiap hari pukul 22:00 WIB
-                                    </span>
-                                </div>
-                                <div class="smr-autosync-controls">
-                                    <label class="smr-date-label" for="smrSyncDateInput">Tanggal:</label>
-                                    <input type="date" id="smrSyncDateInput" class="form-control form-control-sm smr-date-input" title="Pilih tanggal Report Kasir untuk ditarik dari ERP">
-                                    <button type="button" class="btn btn-primary btn-sm btn-erp-sync" id="btnSmrSyncKasir" title="Tarik data Report Kasir ERP (Offline) dan tambahkan sheet tanggal ini sekarang">
-                                        <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                                        <span id="btnSmrSyncKasirText">Sync Report Kasir</span>
-                                    </button>
-                                </div>
-                            </div>
-
                             <div class="card-header">
                                 <div>
-                                    <h3 class="card-title">Daftar Dokumen Penjualan Store <?= $branchNameEsc ?></h3>
-                                    <p class="card-desc hidden" id="smrFileListSummary">Memuat daftar file laporan dari repository...</p>
+                                    <h3 class="card-title">Input Rekap Convertion Leads (Loss)</h3>
+                                    <p class="card-desc">Catat leads yang belum closing (Loss) per sales beserta kategori dan keterangan tambahan</p>
                                 </div>
                             </div>
-
-                            <div class="smr-file-grid" id="smrFileGrid">
-                                <div class="smr-empty-inline">Memuat daftar file dari folder <code>report/</code>...</div>
-                            </div>
+                            <form id="clInputForm">
+                                <div class="cl-form-grid">
+                                    <div class="form-group">
+                                        <label for="clInputTanggal">Tanggal <span class="req">*</span></label>
+                                        <input type="date" id="clInputTanggal" name="tanggal" class="form-control" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="clInputSales">Nama Sales <span class="req">*</span></label>
+                                        <select id="clInputSales" name="nama_sales" class="form-control" required>
+                                            <option value="">-- Pilih Nama Sales --</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="clInputJenisLoss">Jenis Loss <span class="req">*</span></label>
+                                        <select id="clInputJenisLoss" name="jenis_loss" class="form-control" required>
+                                            <option value="">-- Pilih Jenis Loss --</option>
+                                            <option value="No stock / Tidak ada unit yang di cari">No stock / Tidak ada unit yang di cari</option>
+                                            <option value="Discontinue / EOL">Discontinue / EOL</option>
+                                            <option value="Reject lising / Cicilan mahal">Reject lising / Cicilan mahal</option>
+                                            <option value="Budgeting">Budgeting</option>
+                                            <option value="Survey / Pikir-pikir">Survey / Pikir-pikir</option>
+                                            <option value="Cari second">Cari second</option>
+                                            <option value="Tukar tambah tidak cocok">Tukar tambah tidak cocok</option>
+                                            <option value="Lainnya">Lainnya</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="clInputKeterangan">Keterangan</label>
+                                        <input type="text" id="clInputKeterangan" name="keterangan" class="form-control" placeholder="Informasi tambahan (mis: tipe unit, budget, catatan)...">
+                                    </div>
+                                    <div class="form-group cl-submit-wrap">
+                                        <button type="submit" class="btn btn-primary" id="btnClSaveLoss">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                            <span id="btnClSaveLossLabel">Simpan Loss</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
                         </div>
                     </section>
 
-                    <!-- Area Preview Dokumen -->
+                    <!-- 3 Kartu Analitik: Line Graph (Loss per Sales), Bar Graph (Loss per Jenis), & Tabel Ranking Jenis Loss -->
                     <section class="dashboard-section">
-                        <div class="card smr-preview-card" id="smrPreviewCard">
-                            <div class="card-header smr-preview-header">
-                                <div class="smr-preview-file-info">
-                                    <div class="smr-preview-title-row">
-                                        <span class="smr-active-ext-badge hidden" id="smrActiveExtBadge">XLSX</span>
-                                        <h3 class="card-title" id="smrActiveFileName">Belum ada dokumen dipilih</h3>
+                        <div class="cl-analytics-grid">
+                            <article class="card cl-chart-card">
+                                <div class="card-header">
+                                    <div>
+                                        <h3 class="card-title">Total Loss per Sales</h3>
+                                        <p class="card-desc">Grafik garis perbandingan jumlah Loss masing-masing sales</p>
                                     </div>
-                                    <p class="card-desc" id="smrActiveFileMeta">Pilih salah satu file dari folder <code>report/</code> di atas untuk menampilkan preview data.</p>
                                 </div>
-                                <div class="card-header-actions smr-preview-controls">
-                                    <div class="search-input-wrap smr-sheet-search-wrap hidden" id="smrSheetSearchWrap">
+                                <div class="cl-chart-box">
+                                    <canvas id="clChartLossBySales"></canvas>
+                                </div>
+                            </article>
+
+                            <article class="card cl-chart-card">
+                                <div class="card-header">
+                                    <div>
+                                        <h3 class="card-title">Total Loss per Jenis</h3>
+                                        <p class="card-desc">Grafik batang distribusi Loss berdasarkan 8 kategori</p>
+                                    </div>
+                                </div>
+                                <div class="cl-chart-box">
+                                    <canvas id="clChartLossByJenis"></canvas>
+                                </div>
+                            </article>
+
+                            <article class="card cl-ranking-card">
+                                <div class="card-header">
+                                    <div>
+                                        <h3 class="card-title">Jenis Loss Terbanyak &amp; Porsi Tim</h3>
+                                        <p class="card-desc">Persentase kontribusi tiap jenis Loss terhadap total Loss seluruh tim</p>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table cl-modern-table" id="clRankingTable">
+                                        <thead>
+                                            <tr>
+                                                <th class="col-no">#</th>
+                                                <th>Jenis Loss</th>
+                                                <th class="text-right">Loss</th>
+                                                <th>Porsi Tim</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="clRankingBody">
+                                            <tr><td colspan="4" class="empty-cell">Memuat data jenis loss...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Riwayat Catatan Loss -->
+                    <section class="dashboard-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Riwayat Input Loss Leads</h3>
+                                    <p class="card-desc" id="clEntriesSummary">Daftar catatan Loss pada periode aktif</p>
+                                </div>
+                                <div class="card-header-actions">
+                                    <div class="search-input-wrap gr-search-wrap">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                        <input type="text" id="smrSheetSearchInput" class="form-control form-control-sm" placeholder="Cari isi tabel...">
+                                        <input type="text" id="clSearchEntries" class="form-control form-control-sm" placeholder="Cari sales / jenis / keterangan...">
                                     </div>
-                                    <select id="smrZoomSelect" class="form-control form-control-sm smr-zoom-select hidden" aria-label="Ukuran tampilan tabel" title="Skala tampilan">
-                                        <option value="0.85">85%</option>
-                                        <option value="1" selected>100%</option>
-                                        <option value="1.15">115%</option>
-                                    </select>
-                                    <button type="button" class="btn btn-outline btn-sm hidden" id="btnSmrFullscreen" title="Perbesar / Layar Penuh">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                                        <span id="btnSmrFullscreenLabel">Layar Penuh</span>
-                                    </button>
-                                    <a href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm hidden" id="btnSmrOpenTab" title="Buka di tab baru">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                        <span>Tab Baru</span>
-                                    </a>
-                                    <a href="#" class="btn btn-primary btn-sm hidden" id="btnSmrDownloadFile" title="Unduh dokumen ini">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                        <span>Download</span>
-                                    </a>
                                 </div>
                             </div>
-
-                            <!-- Tabs Sheet (Khusus file multi-sheet .xlsx / .xlsm / .xlsb / .xls / .ods) -->
-                            <div class="smr-sheet-tabs-bar hidden" id="smrSheetTabsBar">
-                                <span class="smr-sheet-tabs-label">Sheet:</span>
-                                <div class="smr-sheet-tabs" id="smrSheetTabs" role="tablist"></div>
-                                <span class="smr-sheet-match-info" id="smrSheetMatchInfo"></span>
-                            </div>
-
-                            <!-- Viewport Preview -->
-                            <div class="smr-preview-viewport" id="smrPreviewViewport">
-                                <div class="smr-empty-stage">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                                    <p>Pilih dokumen di atas untuk melihat pratinjau data.</p>
-                                </div>
+                            <div class="table-responsive">
+                                <table class="data-table" id="clEntriesTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-no">#</th>
+                                            <th>Tanggal</th>
+                                            <th>Nama Sales</th>
+                                            <th>Jenis Loss</th>
+                                            <th>Keterangan</th>
+                                            <th class="text-center col-actions">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="clEntriesBody">
+                                        <tr><td colspan="6" class="empty-cell">Belum ada catatan Loss pada periode ini.</td></tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </section>
-                </div><!-- /#viewStoreManagerReport -->
+                </div><!-- /#viewConvertionLeads -->
 
                 <!-- VIEW KHUSUS SUPER ADMIN: REKAP GOOGLE REVIEW PER SALES -->
                 <div id="viewRekapGoogleReview" class="dashboard-view hidden">
@@ -2550,8 +2632,8 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/penjualan_lsi.js?v=<?= filemtime(__DIR__ . '/assets/js/penjualan_lsi.js') ?>"></script>
     <script src="assets/js/price_list_pdf.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list_pdf.js') ?>"></script>
     <script src="assets/js/price_list.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list.js') ?>"></script>
-    <script src="assets/js/store_manager_report.js?v=<?= filemtime(__DIR__ . '/assets/js/store_manager_report.js') ?>"></script>
     <script src="assets/js/rekap_google_review.js?v=<?= filemtime(__DIR__ . '/assets/js/rekap_google_review.js') ?>"></script>
+    <script src="assets/js/convertion_leads.js?v=<?= filemtime(__DIR__ . '/assets/js/convertion_leads.js') ?>"></script>
     <?php endif; ?>
 </body>
 </html>

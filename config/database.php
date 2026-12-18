@@ -90,7 +90,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v10_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v11_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -299,6 +299,23 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
           PRIMARY KEY (`id`),
           UNIQUE KEY `uniq_sales_tanggal` (`nama_sales`, `tanggal`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Tabel Convertion Leads Sales (catatan Loss per sales & jenis loss)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `convertion_leads_loss` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `tanggal` DATE NOT NULL,
+          `nama_sales` VARCHAR(150) NOT NULL,
+          `jenis_loss` VARCHAR(150) NOT NULL,
+          `keterangan` TEXT DEFAULT NULL,
+          `created_by` VARCHAR(100) DEFAULT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          KEY `idx_cll_tanggal` (`tanggal`),
+          KEY `idx_cll_sales` (`nama_sales`),
+          KEY `idx_cll_jenis` (`jenis_loss`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 

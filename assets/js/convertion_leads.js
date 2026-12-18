@@ -1,0 +1,595 @@
+/**
+ * Convertion Leads Sales — KLA Computer Kediri
+ * Mengukur persentase Deal & Loss per sales, grafik Line (Loss per Sales),
+ * grafik Bar (Loss per Jenis), tabel ranking jenis loss & porsi terhadap total tim.
+ */
+
+(() => {
+    const API_CL = 'api/convertion_leads.php';
+    const APP_CFG = window.APP_CONFIG || { branch_name: 'Kediri', branch_label: 'Cabang Kediri' };
+    const $ = (id) => document.getElementById(id);
+
+    const now = new Date();
+    const clState = {
+        activeView: false,
+        savedMainSubtitle: '',
+        bulan: String(now.getMonth() + 1),
+        tahun: now.getFullYear(),
+        today: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+        salesDropdown: [],
+        salesCards: [],
+        lineChartData: { labels: [], values: [] },
+        barChartData: { labels: [], values: [] },
+        lossRanking: [],
+        entries: [],
+        teamSummary: { total_leads: 0, total_deal: 0, total_loss: 0, convertion_pct: 0 },
+        search: '',
+        lineChartObj: null,
+        barChartObj: null,
+        isSaving: false,
+    };
+
+    const esc = (str) =>
+        String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+
+    const notify = (msg, type = 'success') => {
+        if (typeof showToast === 'function') {
+            showToast(msg, type);
+            return;
+        }
+        const container = $('toastContainer');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 3400);
+    };
+
+    async function readJsonSafe(res) {
+        const text = await res.text();
+        if (!text || !text.trim()) {
+            throw new Error(`Respons server kosong (HTTP ${res.status}).`);
+        }
+        try {
+            return JSON.parse(text);
+        } catch (_) {
+            throw new Error(`Respons server bukan JSON valid (HTTP ${res.status}).`);
+        }
+    }
+
+    function formatDateId(dateStr) {
+        const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return dateStr || '-';
+        const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        return `${parseInt(m[3], 10)} ${shortMonths[parseInt(m[2], 10) - 1] || m[2]} ${m[1]}`;
+    }
+
+    function populatePeriodControls() {
+        const bEl = $('clFilterBulan');
+        const tEl = $('clFilterTahun');
+        if (bEl) bEl.value = String(clState.bulan);
+        if (tEl) {
+            const cy = new Date().getFullYear();
+            const years = [];
+            for (let y = cy + 1; y >= Math.min(2024, cy - 2); y--) {
+                years.push(y);
+            }
+            tEl.innerHTML = years
+                .map((y) => `<option value="${y}" ${y === clState.tahun ? 'selected' : ''}>${y}</option>`)
+                .join('');
+        }
+    }
+
+    function populateSalesDropdown() {
+        const sel = $('clInputSales');
+        if (!sel) return;
+        const prev = sel.value;
+        const opts = ['<option value="">-- Pilih Nama Sales --</option>'];
+        clState.salesDropdown.forEach((name) => {
+            opts.push(`<option value="${esc(name)}">${esc(name)}</option>`);
+        });
+        sel.innerHTML = opts.join('');
+        if (prev && clState.salesDropdown.includes(prev)) {
+            sel.value = prev;
+        }
+    }
+
+    function renderGlassSalesCards() {
+        const grid = $('clSalesCardsGrid');
+        const pill = $('clTeamSummaryPill');
+        const ts = clState.teamSummary || {};
+
+        if (pill) {
+            const pctStr = (Number(ts.convertion_pct) || 0).toFixed(1);
+            pill.textContent = `Tim: ${ts.total_leads || 0} Leads · ${ts.total_deal || 0} Deal · ${ts.total_loss || 0} Loss (${pctStr}%)`;
+        }
+
+        if (!grid) return;
+        if (!clState.salesCards || clState.salesCards.length === 0) {
+            grid.innerHTML = '<div class="cl-empty-card">Belum ada akun sales aktif di database.</div>';
+            return;
+        }
+
+        grid.innerHTML = clState.salesCards
+            .map((c) => {
+                const pct = Number(c.convertion_pct) || 0;
+                const pctLabel = `${pct.toFixed(1)}%`;
+                const barWidth = Math.max(0, Math.min(100, pct));
+                const toneClass = pct >= 70 ? 'is-high' : pct >= 40 ? 'is-mid' : 'is-low';
+                return `
+                    <article class="cl-glass-card ${toneClass}">
+                        <div class="cl-glass-top">
+                            <div class="cl-sales-name">${esc(c.nama_sales)}</div>
+                            <span class="cl-conv-badge">${pctLabel}</span>
+                        </div>
+                        <div class="cl-glass-metrics">
+                            <div class="cl-metric">
+                                <span class="cl-metric-lbl">Total Leads</span>
+                                <strong class="cl-metric-val">${Number(c.total_leads) || 0}</strong>
+                            </div>
+                            <div class="cl-metric">
+                                <span class="cl-metric-lbl">Total Deal</span>
+                                <strong class="cl-metric-val is-deal">${Number(c.total_deal) || 0}</strong>
+                            </div>
+                            <div class="cl-metric">
+                                <span class="cl-metric-lbl">Total Loss</span>
+                                <strong class="cl-metric-val is-loss">${Number(c.total_loss) || 0}</strong>
+                            </div>
+                        </div>
+                        <div class="cl-glass-foot">
+                            <div class="cl-conv-row">
+                                <span>% Convertion Deal</span>
+                                <strong>${pctLabel}</strong>
+                            </div>
+                            <div class="cl-progress-track">
+                                <div class="cl-progress-fill" style="width:${barWidth}%"></div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            })
+            .join('');
+    }
+
+    function renderCharts() {
+        if (typeof Chart === 'undefined') return;
+
+        // 1. Line Graph: Total Loss per Sales
+        const lineCanvas = $('clChartLossBySales');
+        if (lineCanvas) {
+            if (clState.lineChartObj) {
+                clState.lineChartObj.destroy();
+            }
+            const labels = clState.lineChartData.labels || [];
+            const values = clState.lineChartData.values || [];
+            clState.lineChartObj = new Chart(lineCanvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Total Loss',
+                            data: values,
+                            borderColor: '#7c3aed',
+                            backgroundColor: 'rgba(124, 58, 237, 0.16)',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#7c3aed',
+                            pointBorderWidth: 2,
+                            pointRadius: 4.5,
+                            pointHoverRadius: 6,
+                            tension: 0.32,
+                            fill: true,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 },
+                            grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                        },
+                        x: {
+                            grid: { display: false },
+                        },
+                    },
+                },
+            });
+        }
+
+        // 2. Bar Graph: Total Loss per Jenis
+        const barCanvas = $('clChartLossByJenis');
+        if (barCanvas) {
+            if (clState.barChartObj) {
+                clState.barChartObj.destroy();
+            }
+            const rawLabels = clState.barChartData.labels || [];
+            const shortLabels = rawLabels.map((lbl) => (lbl.length > 20 ? `${lbl.slice(0, 18)}…` : lbl));
+            const values = clState.barChartData.values || [];
+            clState.barChartObj = new Chart(barCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: shortLabels,
+                    datasets: [
+                        {
+                            label: 'Jumlah Loss',
+                            data: values,
+                            backgroundColor: [
+                                'rgba(107, 33, 168, 0.85)',
+                                'rgba(124, 58, 237, 0.82)',
+                                'rgba(219, 39, 119, 0.82)',
+                                'rgba(234, 88, 12, 0.82)',
+                                'rgba(245, 158, 11, 0.82)',
+                                'rgba(14, 165, 233, 0.82)',
+                                'rgba(16, 185, 129, 0.82)',
+                                'rgba(100, 116, 139, 0.82)',
+                            ],
+                            borderRadius: 8,
+                            maxBarThickness: 38,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const idx = items && items[0] ? items[0].dataIndex : 0;
+                                    return rawLabels[idx] || '';
+                                },
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 },
+                            grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 10.5 } },
+                        },
+                    },
+                },
+            });
+        }
+    }
+
+    function renderRankingTable() {
+        const tbody = $('clRankingBody');
+        if (!tbody) return;
+        const rows = clState.lossRanking || [];
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Belum ada data Loss.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows
+            .map((r, idx) => {
+                const share = Number(r.share_pct) || 0;
+                const shareStr = `${share.toFixed(1)}%`;
+                const rankBadge = idx === 0 && r.total_loss > 0 ? 'is-top' : '';
+                return `
+                    <tr>
+                        <td class="col-no"><span class="cl-rank-num ${rankBadge}">${idx + 1}</span></td>
+                        <td><strong>${esc(r.jenis_loss)}</strong></td>
+                        <td class="text-right num-acct"><strong>${Number(r.total_loss) || 0}</strong></td>
+                        <td>
+                            <div class="cl-share-wrap">
+                                <div class="cl-share-track"><div class="cl-share-fill" style="width:${Math.min(100, share)}%"></div></div>
+                                <span class="cl-share-pct">${shareStr}</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            })
+            .join('');
+    }
+
+    function renderEntriesTable() {
+        const tbody = $('clEntriesBody');
+        const summary = $('clEntriesSummary');
+        if (!tbody) return;
+
+        const q = clState.search.trim().toLowerCase();
+        const filtered = (clState.entries || []).filter((e) => {
+            if (!q) return true;
+            return (
+                String(e.nama_sales || '').toLowerCase().includes(q) ||
+                String(e.jenis_loss || '').toLowerCase().includes(q) ||
+                String(e.keterangan || '').toLowerCase().includes(q)
+            );
+        });
+
+        if (summary) {
+            summary.textContent = `Menampilkan ${filtered.length} dari ${(clState.entries || []).length} catatan Loss`;
+        }
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">Belum ada catatan Loss yang sesuai pada periode ini.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered
+            .map(
+                (e, idx) => `
+                <tr>
+                    <td class="col-no">${idx + 1}</td>
+                    <td>${esc(formatDateId(e.tanggal))}</td>
+                    <td><strong>${esc(e.nama_sales)}</strong></td>
+                    <td><span class="cl-loss-chip">${esc(e.jenis_loss)}</span></td>
+                    <td>${e.keterangan ? esc(e.keterangan) : '<span class="text-muted">-</span>'}</td>
+                    <td class="text-center col-actions">
+                        <button type="button" class="btn btn-ghost btn-sm cl-btn-del" data-cl-id="${Number(e.id)}" data-cl-sales="${esc(e.nama_sales)}">Hapus</button>
+                    </td>
+                </tr>
+            `
+            )
+            .join('');
+
+        tbody.querySelectorAll('.cl-btn-del').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                deleteLossEntry(Number(btn.getAttribute('data-cl-id') || 0), btn.getAttribute('data-cl-sales') || '');
+            });
+        });
+    }
+
+    async function loadConvertionLeadsData() {
+        try {
+            const params = new URLSearchParams({
+                action: 'rekap',
+                bulan: String(clState.bulan),
+                tahun: String(clState.tahun),
+            });
+            const res = await fetch(`${API_CL}?${params.toString()}`);
+            if (res.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+            const data = await readJsonSafe(res);
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal memuat data Convertion Leads Sales.');
+            }
+
+            clState.today = data.today || clState.today;
+            clState.salesDropdown = Array.isArray(data.sales_dropdown) ? data.sales_dropdown : [];
+            clState.salesCards = Array.isArray(data.sales_cards) ? data.sales_cards : [];
+            clState.lineChartData = data.line_chart || { labels: [], values: [] };
+            clState.barChartData = data.bar_chart || { labels: [], values: [] };
+            clState.lossRanking = Array.isArray(data.loss_ranking) ? data.loss_ranking : [];
+            clState.entries = Array.isArray(data.entries) ? data.entries : [];
+            clState.teamSummary = data.team_summary || clState.teamSummary;
+
+            const dateEl = $('clInputTanggal');
+            if (dateEl && !dateEl.value) {
+                dateEl.value = clState.today;
+            }
+
+            populateSalesDropdown();
+            renderGlassSalesCards();
+            renderCharts();
+            renderRankingTable();
+            renderEntriesTable();
+        } catch (err) {
+            notify(err.message, 'error');
+        }
+    }
+
+    async function handleSaveLoss(ev) {
+        ev.preventDefault();
+        if (clState.isSaving) return;
+
+        const tanggal = ($('clInputTanggal')?.value || '').trim();
+        const namaSales = ($('clInputSales')?.value || '').trim();
+        const jenisLoss = ($('clInputJenisLoss')?.value || '').trim();
+        const keterangan = ($('clInputKeterangan')?.value || '').trim();
+
+        if (!tanggal || !namaSales || !jenisLoss) {
+            notify('Lengkapi Tanggal, Nama Sales, dan Jenis Loss.', 'error');
+            return;
+        }
+
+        const btn = $('btnClSaveLoss');
+        const lbl = $('btnClSaveLossLabel');
+        clState.isSaving = true;
+        if (btn) btn.disabled = true;
+        if (lbl) lbl.textContent = 'Menyimpan...';
+
+        try {
+            const res = await fetch(`${API_CL}?action=create`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tanggal, nama_sales: namaSales, jenis_loss: jenisLoss, keterangan }),
+            });
+            if (res.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+            const data = await readJsonSafe(res);
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal menyimpan catatan Loss.');
+            }
+            notify(data.message || 'Catatan Loss berhasil disimpan.', 'success');
+            if ($('clInputKeterangan')) $('clInputKeterangan').value = '';
+
+            // Sesuaikan periode filter ke bulan tanggal yang diinput agar langsung terlihat
+            const m = tanggal.match(/^(\d{4})-(\d{2})-\d{2}$/);
+            if (m && clState.bulan !== 'ALL') {
+                clState.tahun = parseInt(m[1], 10);
+                clState.bulan = String(parseInt(m[2], 10));
+                populatePeriodControls();
+            }
+            await loadConvertionLeadsData();
+        } catch (err) {
+            notify(err.message, 'error');
+        } finally {
+            clState.isSaving = false;
+            if (btn) btn.disabled = false;
+            if (lbl) lbl.textContent = 'Simpan Loss';
+        }
+    }
+
+    async function deleteLossEntry(id, salesName) {
+        if (!id) return;
+        if (!window.confirm(`Hapus catatan Loss untuk ${salesName || 'sales ini'}?`)) {
+            return;
+        }
+        try {
+            const res = await fetch(`${API_CL}?action=delete`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id }),
+            });
+            if (res.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+            const data = await readJsonSafe(res);
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal menghapus catatan Loss.');
+            }
+            notify(data.message || 'Catatan Loss dihapus.', 'success');
+            await loadConvertionLeadsData();
+        } catch (err) {
+            notify(err.message, 'error');
+        }
+    }
+
+    function setConvertionLeadsView(show) {
+        const mainView = $('viewMainDashboard');
+        const agingView = $('viewLaptopAging');
+        const prView = $('viewPreviewReports');
+        const lsiView = $('viewPenjualanLsi');
+        const targetView = $('viewTargetSales');
+        const plView = $('viewPriceList');
+        const grView = $('viewRekapGoogleReview');
+        const clView = $('viewConvertionLeads');
+        const titleEl = $('mainPageTitle');
+        const subEl = $('activePeriodLabel');
+        const mainAct = $('topbarMainActions');
+        const agingAct = $('topbarAgingActions');
+        const plAct = $('topbarPriceListActions');
+
+        if (!clView) return;
+
+        if (show) {
+            if (!clState.activeView && subEl && mainView && !mainView.classList.contains('hidden')) {
+                clState.savedMainSubtitle = subEl.textContent;
+            }
+            clState.activeView = true;
+            if (mainView) mainView.classList.add('hidden');
+            if (agingView) agingView.classList.add('hidden');
+            if (prView) prView.classList.add('hidden');
+            if (lsiView) lsiView.classList.add('hidden');
+            if (targetView) targetView.classList.add('hidden');
+            if (plView) plView.classList.add('hidden');
+            if (grView) grView.classList.add('hidden');
+            if (mainAct) mainAct.classList.add('hidden');
+            if (agingAct) agingAct.classList.add('hidden');
+            if (plAct) plAct.classList.add('hidden');
+            clView.classList.remove('hidden');
+            if (titleEl) titleEl.textContent = 'Convertion Leads Sales';
+            if (subEl) subEl.textContent = `Convertion Leads Sales Store ${APP_CFG.branch_name || 'Kediri'} · Deal & Loss Analytics`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            loadConvertionLeadsData();
+        } else if (clState.activeView) {
+            clState.activeView = false;
+            clView.classList.add('hidden');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        populatePeriodControls();
+        const initDateEl = $('clInputTanggal');
+        if (initDateEl && !initDateEl.value) {
+            initDateEl.value = clState.today;
+        }
+
+        document.querySelectorAll('.sidebar-nav a.nav-item').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                const sec = link.getAttribute('data-section');
+                if (sec === 'convertion-leads') {
+                    e.preventDefault();
+                    setConvertionLeadsView(true);
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState(null, '', '#convertion-leads');
+                    }
+                } else if (
+                    sec !== 'laptop-aging' &&
+                    sec !== 'preview-report-sales' &&
+                    sec !== 'penjualan-lsi' &&
+                    sec !== 'target-sales' &&
+                    sec !== 'price-list' &&
+                    sec !== 'rekap-google-review'
+                ) {
+                    const wasCl = clState.activeView;
+                    setConvertionLeadsView(false);
+                    if (wasCl) {
+                        const mainView = $('viewMainDashboard');
+                        const mainAct = $('topbarMainActions');
+                        const titleEl = $('mainPageTitle');
+                        const subEl = $('activePeriodLabel');
+                        if (mainView) mainView.classList.remove('hidden');
+                        if (mainAct) mainAct.classList.remove('hidden');
+                        if (titleEl) titleEl.textContent = 'Dashboard Penjualan';
+                        if (subEl && clState.savedMainSubtitle) subEl.textContent = clState.savedMainSubtitle;
+
+                        const href = link.getAttribute('href');
+                        if (href && href.startsWith('#')) {
+                            const target = document.querySelector(href);
+                            if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 30);
+                        }
+                    }
+                } else {
+                    setConvertionLeadsView(false);
+                }
+            });
+        });
+
+        $('clFilterBulan')?.addEventListener('change', (e) => {
+            clState.bulan = e.target.value || clState.bulan;
+            loadConvertionLeadsData();
+        });
+
+        $('clFilterTahun')?.addEventListener('change', (e) => {
+            clState.tahun = parseInt(e.target.value, 10) || clState.tahun;
+            loadConvertionLeadsData();
+        });
+
+        $('btnClCurrentMonth')?.addEventListener('click', () => {
+            const d = new Date();
+            clState.bulan = String(d.getMonth() + 1);
+            clState.tahun = d.getFullYear();
+            populatePeriodControls();
+            loadConvertionLeadsData();
+        });
+
+        $('clInputForm')?.addEventListener('submit', handleSaveLoss);
+        $('clSearchEntries')?.addEventListener('input', (e) => {
+            clState.search = e.target.value || '';
+            renderEntriesTable();
+        });
+
+        if (window.location.hash === '#convertion-leads') {
+            document.querySelectorAll('.sidebar-nav .nav-item').forEach((n) => n.classList.remove('active'));
+            const navCl = $('navConvertionLeads');
+            if (navCl) navCl.classList.add('active');
+            setConvertionLeadsView(true);
+        }
+    });
+})();

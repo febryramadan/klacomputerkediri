@@ -476,7 +476,7 @@
         const lsiView = $('viewPenjualanLsi');
         const targetView = $('viewTargetSales');
         const plView = $('viewPriceList');
-        const smrView = $('viewStoreManagerReport');
+        const clView = $('viewConvertionLeads');
         const grView = $('viewRekapGoogleReview');
         const titleEl = $('mainPageTitle');
         const subEl = $('activePeriodLabel');
@@ -497,7 +497,7 @@
             if (lsiView) lsiView.classList.add('hidden');
             if (targetView) targetView.classList.add('hidden');
             if (plView) plView.classList.add('hidden');
-            if (smrView) smrView.classList.add('hidden');
+            if (clView) clView.classList.add('hidden');
             if (mainAct) mainAct.classList.add('hidden');
             if (agingAct) agingAct.classList.add('hidden');
             if (plAct) plAct.classList.add('hidden');
@@ -534,7 +534,7 @@
                     sec !== 'penjualan-lsi' &&
                     sec !== 'target-sales' &&
                     sec !== 'price-list' &&
-                    sec !== 'report-store-manager'
+                    sec !== 'convertion-leads'
                 ) {
                     const wasGr = grState.activeView;
                     setRekapGoogleReviewView(false);

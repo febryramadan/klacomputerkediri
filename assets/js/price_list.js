@@ -394,7 +394,7 @@
         const lsiView = $('viewPenjualanLsi');
         const targetView = $('viewTargetSales');
         const plView = $('viewPriceList');
-        const smrView = $('viewStoreManagerReport');
+        const clView = $('viewConvertionLeads');
         const grView = $('viewRekapGoogleReview');
         const titleEl = $('mainPageTitle');
         const subEl = $('activePeriodLabel');
@@ -414,7 +414,7 @@
             if (prView) prView.classList.add('hidden');
             if (lsiView) lsiView.classList.add('hidden');
             if (targetView) targetView.classList.add('hidden');
-            if (smrView) smrView.classList.add('hidden');
+            if (clView) clView.classList.add('hidden');
             if (grView) grView.classList.add('hidden');
             if (mainAct) mainAct.classList.add('hidden');
             if (agingAct) agingAct.classList.add('hidden');
@@ -441,7 +441,7 @@
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#price-list');
                     }
-                } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'penjualan-lsi' && sec !== 'target-sales' && sec !== 'report-store-manager' && sec !== 'rekap-google-review') {
+                } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'penjualan-lsi' && sec !== 'target-sales' && sec !== 'convertion-leads' && sec !== 'rekap-google-review') {
                     const wasPl = plState.activeView;
                     setPriceListView(false);
                     if (wasPl) {

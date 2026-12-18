@@ -656,7 +656,7 @@ function setPenjualanLsiView(show) {
     const prView = document.getElementById('viewPreviewReports');
     const targetView = document.getElementById('viewTargetSales');
     const plView = document.getElementById('viewPriceList');
-    const smrView = document.getElementById('viewStoreManagerReport');
+    const clView = document.getElementById('viewConvertionLeads');
     const grView = document.getElementById('viewRekapGoogleReview');
     const lsiView = document.getElementById('viewPenjualanLsi');
     const titleEl = document.getElementById('mainPageTitle');
@@ -678,7 +678,7 @@ function setPenjualanLsiView(show) {
         if (prView) prView.classList.add('hidden');
         if (targetView) targetView.classList.add('hidden');
         if (plView) plView.classList.add('hidden');
-        if (smrView) smrView.classList.add('hidden');
+        if (clView) clView.classList.add('hidden');
         if (grView) grView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
@@ -702,7 +702,7 @@ function setTargetSalesView(show) {
     const prView = document.getElementById('viewPreviewReports');
     const lsiView = document.getElementById('viewPenjualanLsi');
     const plView = document.getElementById('viewPriceList');
-    const smrView = document.getElementById('viewStoreManagerReport');
+    const clView = document.getElementById('viewConvertionLeads');
     const grView = document.getElementById('viewRekapGoogleReview');
     const targetView = document.getElementById('viewTargetSales');
     const titleEl = document.getElementById('mainPageTitle');
@@ -724,7 +724,7 @@ function setTargetSalesView(show) {
         if (prView) prView.classList.add('hidden');
         if (lsiView) lsiView.classList.add('hidden');
         if (plView) plView.classList.add('hidden');
-        if (smrView) smrView.classList.add('hidden');
+        if (clView) clView.classList.add('hidden');
         if (grView) grView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
@@ -2597,7 +2597,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#target-sales');
                 }
-            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'report-store-manager' && sec !== 'rekap-google-review') {
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'convertion-leads' && sec !== 'rekap-google-review') {
                 const wasStandalone = state.lsiActiveView || state.targetActiveView;
                 setPenjualanLsiView(false);
                 setTargetSalesView(false);
