@@ -1799,6 +1799,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                         <tbody id="clRankingBody">
                                             <tr><td colspan="4" class="empty-cell">Memuat data jenis loss...</td></tr>
                                         </tbody>
+                                        <tfoot id="clRankingFoot"></tfoot>
                                     </table>
                                 </div>
                             </article>

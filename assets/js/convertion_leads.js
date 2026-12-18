@@ -273,22 +273,27 @@
 
     function renderRankingTable() {
         const tbody = $('clRankingBody');
+        const tfoot = $('clRankingFoot');
         if (!tbody) return;
         const rows = clState.lossRanking || [];
         if (rows.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Belum ada data Loss.</td></tr>';
+            if (tfoot) tfoot.innerHTML = '';
             return;
         }
+        let sumLoss = 0;
         tbody.innerHTML = rows
             .map((r, idx) => {
+                const cnt = Number(r.total_loss) || 0;
+                sumLoss += cnt;
                 const share = Number(r.share_pct) || 0;
                 const shareStr = `${share.toFixed(1)}%`;
-                const rankBadge = idx === 0 && r.total_loss > 0 ? 'is-top' : '';
+                const rankBadge = idx === 0 && cnt > 0 ? 'is-top' : '';
                 return `
                     <tr>
                         <td class="col-no"><span class="cl-rank-num ${rankBadge}">${idx + 1}</span></td>
                         <td><strong>${esc(r.jenis_loss)}</strong></td>
-                        <td class="text-right num-acct"><strong>${Number(r.total_loss) || 0}</strong></td>
+                        <td class="text-right num-acct"><strong>${cnt}</strong></td>
                         <td>
                             <div class="cl-share-wrap">
                                 <div class="cl-share-track"><div class="cl-share-fill" style="width:${Math.min(100, share)}%"></div></div>
@@ -299,6 +304,24 @@
                 `;
             })
             .join('');
+
+        if (tfoot) {
+            const totalPct = sumLoss > 0 ? '100.0%' : '0.0%';
+            const activeSalesCount = (clState.salesCards || []).length;
+            tfoot.innerHTML = `
+                <tr class="table-total-row">
+                    <td class="col-no"><strong>&Sigma;</strong></td>
+                    <td><strong>Total Jenis Loss (${activeSalesCount} Sales Aktif)</strong></td>
+                    <td class="text-right num-acct"><strong>${sumLoss}</strong></td>
+                    <td>
+                        <div class="cl-share-wrap">
+                            <div class="cl-share-track"><div class="cl-share-fill" style="width:${sumLoss > 0 ? 100 : 0}%"></div></div>
+                            <span class="cl-share-pct"><strong>${totalPct}</strong></span>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
     }
 
     function renderEntriesTable() {
