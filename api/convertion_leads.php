@@ -1,14 +1,14 @@
 <?php
 /**
  * REST API Convertion Leads Sales — KLA Computer Kediri
- * Mengukur persentase Deal dan Loss per sales, grafik Line (Loss per Sales),
- * grafik Bar (Loss per Jenis), tabel ranking jenis loss terbanyak & porsi terhadap total tim,
- * serta input/hapus catatan Loss harian per sales.
+ * Semua angka (Total Leads, Total Deal, Total Loss, % Convertion Deal)
+ * dihitung murni dari input manual pada menu Convertion Leads Sales.
  *
  * Endpoint (Super Admin):
- *   GET  ?action=rekap&bulan=<1..12|ALL>&tahun=<YYYY> -> Rekap convertion, grafik, ranking & riwayat loss
- *   POST ?action=create                               -> Simpan catatan Loss baru
- *   POST ?action=delete                               -> Hapus catatan Loss berdasarkan id
+ *   GET  ?action=rekap&bulan=<1..12|ALL>&tahun=<YYYY> -> Rekap convertion, grafik, ranking & riwayat
+ *   POST ?action=create                               -> Simpan catatan Deal atau Loss
+ *   POST ?action=delete                               -> Hapus catatan berdasarkan id
+ *   POST ?action=reset_period                         -> Reset seluruh angka periode terpilih menjadi 0
  */
 
 declare(strict_types=1);
@@ -74,36 +74,47 @@ function clReadBody(): array
     return is_array($decoded) ? $decoded : $_POST;
 }
 
+function clResolveDateRange(string $bulanRaw, int $tahun): array
+{
+    if ($tahun < 2020 || $tahun > 2100) {
+        $tahun = (int)date('Y');
+    }
+    if (strtoupper(trim($bulanRaw)) === 'ALL') {
+        return [
+            'bulan'        => 'ALL',
+            'tahun'        => $tahun,
+            'date_start'   => sprintf('%04d-01-01', $tahun),
+            'date_end'     => sprintf('%04d-12-31', $tahun),
+            'period_label' => 'Tahun ' . $tahun,
+        ];
+    }
+    $bulanInt = (int)$bulanRaw;
+    if ($bulanInt < 1 || $bulanInt > 12) {
+        $bulanInt = (int)date('n');
+    }
+    $dateStart = sprintf('%04d-%02d-01', $tahun, $bulanInt);
+    return [
+        'bulan'        => $bulanInt,
+        'tahun'        => $tahun,
+        'date_start'   => $dateStart,
+        'date_end'     => date('Y-m-t', strtotime($dateStart)),
+        'period_label' => clMonthNameId($bulanInt) . ' ' . $tahun,
+    ];
+}
+
 $action = trim((string)($_GET['action'] ?? 'rekap'));
 
 try {
     $pdo = getDbConnection();
 
     if ($action === 'rekap') {
-        $bulanRaw = strtoupper(trim((string)($_GET['bulan'] ?? (string)date('n'))));
-        $tahun = (int)($_GET['tahun'] ?? date('Y'));
-        if ($tahun < 2020 || $tahun > 2100) {
-            $tahun = (int)date('Y');
-        }
-
-        if ($bulanRaw === 'ALL') {
-            $bulan = 'ALL';
-            $dateStart = sprintf('%04d-01-01', $tahun);
-            $dateEnd = sprintf('%04d-12-31', $tahun);
-            $periodLabel = 'Tahun ' . $tahun;
-        } else {
-            $bulanInt = (int)$bulanRaw;
-            if ($bulanInt < 1 || $bulanInt > 12) {
-                $bulanInt = (int)date('n');
-            }
-            $bulan = $bulanInt;
-            $dateStart = sprintf('%04d-%02d-01', $tahun, $bulanInt);
-            $dateEnd = date('Y-m-t', strtotime($dateStart));
-            $periodLabel = clMonthNameId($bulanInt) . ' ' . $tahun;
-        }
+        $period = clResolveDateRange(
+            (string)($_GET['bulan'] ?? (string)date('n')),
+            (int)($_GET['tahun'] ?? date('Y'))
+        );
 
         // 1. Ambil daftar nama sales dari tabel `users` dengan role = 'sales'
-        $salesMap = []; // key lowercase => canonical name
+        $salesMap = [];
         $userStmt = $pdo->query("
             SELECT TRIM(COALESCE(NULLIF(nama_sales, ''), nama_lengkap)) AS nm
             FROM users
@@ -121,87 +132,64 @@ try {
             }
         }
 
-        // 2. Hitung Total Deal per sales dari transaksi berbayar (`penjualan` + `penjualan_lsi`)
-        $dealBySales = [];
-        $penjStmt = $pdo->prepare("
-            SELECT
-                LOWER(TRIM(nama_sales)) AS skey,
-                TRIM(nama_sales) AS sname,
-                COUNT(DISTINCT COALESCE(NULLIF(TRIM(no_faktur), ''), CONCAT('#', id))) AS deal_cnt
-            FROM penjualan
-            WHERE tanggal_transaksi BETWEEN :d1 AND :d2
-              AND jumlah > 0
-              AND TRIM(COALESCE(nama_sales, '')) <> ''
-            GROUP BY LOWER(TRIM(nama_sales)), TRIM(nama_sales)
-        ");
-        $penjStmt->execute([':d1' => $dateStart, ':d2' => $dateEnd]);
-        foreach ($penjStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $skey = (string)$row['skey'];
-            $dealBySales[$skey] = ($dealBySales[$skey] ?? 0) + (int)$row['deal_cnt'];
-        }
-
-        try {
-            $lsiStmt = $pdo->prepare("
-                SELECT
-                    LOWER(TRIM(nama_sales)) AS skey,
-                    COUNT(*) AS deal_cnt
-                FROM penjualan_lsi
-                WHERE tanggal_transaksi BETWEEN :d1 AND :d2
-                  AND jumlah > 0
-                  AND TRIM(COALESCE(nama_sales, '')) <> ''
-                GROUP BY LOWER(TRIM(nama_sales))
-            ");
-            $lsiStmt->execute([':d1' => $dateStart, ':d2' => $dateEnd]);
-            foreach ($lsiStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-                $skey = (string)$row['skey'];
-                $dealBySales[$skey] = ($dealBySales[$skey] ?? 0) + (int)$row['deal_cnt'];
-            }
-        } catch (Throwable $ignored) {
-            // Abaikan jika tabel penjualan_lsi belum ada
-        }
-
-        // 3. Ambil seluruh catatan Loss pada periode terpilih
-        $lossStmt = $pdo->prepare("
-            SELECT id, tanggal, TRIM(nama_sales) AS nama_sales, jenis_loss, keterangan, created_by, created_at
+        // 2. Ambil seluruh catatan input manual (Deal & Loss) pada periode terpilih
+        $stmt = $pdo->prepare("
+            SELECT id, tanggal, TRIM(nama_sales) AS nama_sales,
+                   COALESCE(NULLIF(TRIM(status), ''), 'Loss') AS status,
+                   COALESCE(qty, 1) AS qty,
+                   jenis_loss, keterangan, created_by, created_at
             FROM convertion_leads_loss
             WHERE tanggal BETWEEN :d1 AND :d2
             ORDER BY tanggal DESC, id DESC
         ");
-        $lossStmt->execute([':d1' => $dateStart, ':d2' => $dateEnd]);
+        $stmt->execute([':d1' => $period['date_start'], ':d2' => $period['date_end']]);
+
         $entries = [];
+        $dealBySales = [];
         $lossBySales = [];
         $lossByJenis = [];
         foreach (CL_LOSS_CATEGORIES as $cat) {
             $lossByJenis[$cat] = 0;
         }
 
-        foreach ($lossStmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $sname = trim((string)($r['nama_sales'] ?? ''));
             $skey = mb_strtolower($sname);
             if ($sname !== '' && !isset($salesMap[$skey])) {
                 $salesMap[$skey] = $sname;
             }
             $canonicalSales = $salesMap[$skey] ?? $sname;
-            $jenis = trim((string)($r['jenis_loss'] ?? 'Lainnya'));
-            if (!array_key_exists($jenis, $lossByJenis)) {
-                $lossByJenis[$jenis] = 0;
-            }
+            $status = strcasecmp(trim((string)($r['status'] ?? 'Loss')), 'Deal') === 0 ? 'Deal' : 'Loss';
+            $qty = max(1, (int)($r['qty'] ?? 1));
+            $jenis = trim((string)($r['jenis_loss'] ?? ''));
 
-            $lossBySales[$skey] = ($lossBySales[$skey] ?? 0) + 1;
-            $lossByJenis[$jenis]++;
+            if ($status === 'Deal') {
+                $dealBySales[$skey] = ($dealBySales[$skey] ?? 0) + $qty;
+            } else {
+                if ($jenis === '') {
+                    $jenis = 'Lainnya';
+                }
+                if (!array_key_exists($jenis, $lossByJenis)) {
+                    $lossByJenis[$jenis] = 0;
+                }
+                $lossBySales[$skey] = ($lossBySales[$skey] ?? 0) + $qty;
+                $lossByJenis[$jenis] += $qty;
+            }
 
             $entries[] = [
                 'id'         => (int)$r['id'],
                 'tanggal'    => (string)$r['tanggal'],
                 'nama_sales' => $canonicalSales,
-                'jenis_loss' => $jenis,
+                'status'     => $status,
+                'qty'        => $qty,
+                'jenis_loss' => $status === 'Deal' ? '-' : $jenis,
                 'keterangan' => (string)($r['keterangan'] ?? ''),
                 'created_by' => (string)($r['created_by'] ?? ''),
                 'created_at' => (string)($r['created_at'] ?? ''),
             ];
         }
 
-        // 4. Susun rekap per sales (Total Leads = Total Deal + Total Loss, % Convertion Deal = (Deal / Leads) * 100)
+        // 3. Susun rekap per sales (semua angka mulai dari 0 sampai diinput user)
         $salesCards = [];
         $teamDeal = 0;
         $teamLoss = 0;
@@ -236,7 +224,7 @@ try {
         $teamLeads = $teamDeal + $teamLoss;
         $teamConvPct = $teamLeads > 0 ? round(($teamDeal / $teamLeads) * 100, 1) : 0.0;
 
-        // 5. Data Grafik Line (Total Loss per Sales) - diurutkan alfabetis atau jumlah
+        // 4. Grafik Line: Total Loss per Sales
         $lineCards = $salesCards;
         usort($lineCards, static fn(array $a, array $b): int => strnatcasecmp($a['nama_sales'], $b['nama_sales']));
         $lineChart = [
@@ -244,13 +232,13 @@ try {
             'values' => array_map(static fn(array $c): int => (int)$c['total_loss'], $lineCards),
         ];
 
-        // 6. Data Grafik Bar (Total Loss per Jenis)
+        // 5. Grafik Bar: Total Loss per Jenis
         $barChart = [
             'labels' => array_keys($lossByJenis),
             'values' => array_values($lossByJenis),
         ];
 
-        // 7. Tabel Ranking Jenis Loss Terbanyak & Persentase Porsi Terhadap Total Tim
+        // 6. Tabel Ranking Jenis Loss Terbanyak & Persentase Porsi Terhadap Total Tim
         $lossRanking = [];
         foreach ($lossByJenis as $jenis => $cnt) {
             $sharePct = $teamLoss > 0 ? round(($cnt / $teamLoss) * 100, 1) : 0.0;
@@ -267,7 +255,7 @@ try {
             return strnatcasecmp($a['jenis_loss'], $b['jenis_loss']);
         });
 
-        // Daftar sales khusus dropdown (hanya dari role = 'sales' aktif)
+        // Daftar sales khusus dropdown (role = 'sales' aktif)
         $salesDropdown = [];
         $ddStmt = $pdo->query("
             SELECT DISTINCT TRIM(COALESCE(NULLIF(nama_sales, ''), nama_lengkap)) AS nm
@@ -287,9 +275,9 @@ try {
 
         clJson([
             'success'         => true,
-            'bulan'           => $bulan,
-            'tahun'           => $tahun,
-            'period_label'    => $periodLabel,
+            'bulan'           => $period['bulan'],
+            'tahun'           => $period['tahun'],
+            'period_label'    => $period['period_label'],
             'today'           => date('Y-m-d'),
             'loss_categories' => CL_LOSS_CATEGORIES,
             'sales_dropdown'  => $salesDropdown,
@@ -314,6 +302,9 @@ try {
         $input = clReadBody();
         $tanggal = trim((string)($input['tanggal'] ?? ''));
         $namaSales = trim((string)($input['nama_sales'] ?? ''));
+        $statusRaw = trim((string)($input['status'] ?? 'Loss'));
+        $status = strcasecmp($statusRaw, 'Deal') === 0 ? 'Deal' : 'Loss';
+        $qty = max(1, (int)($input['qty'] ?? 1));
         $jenisLoss = trim((string)($input['jenis_loss'] ?? ''));
         $keterangan = trim((string)($input['keterangan'] ?? ''));
 
@@ -323,25 +314,27 @@ try {
         if ($namaSales === '') {
             clJson(['success' => false, 'message' => 'Nama Sales wajib dipilih.'], 422);
         }
-        if (!in_array($jenisLoss, CL_LOSS_CATEGORIES, true)) {
-            clJson(['success' => false, 'message' => 'Kategori Jenis Loss tidak valid.'], 422);
+        if ($status === 'Loss' && !in_array($jenisLoss, CL_LOSS_CATEGORIES, true)) {
+            clJson(['success' => false, 'message' => 'Kategori Jenis Loss wajib dipilih.'], 422);
         }
 
         $stmt = $pdo->prepare("
-            INSERT INTO convertion_leads_loss (tanggal, nama_sales, jenis_loss, keterangan, created_by)
-            VALUES (:tanggal, :nama_sales, :jenis_loss, :keterangan, :created_by)
+            INSERT INTO convertion_leads_loss (tanggal, nama_sales, status, qty, jenis_loss, keterangan, created_by)
+            VALUES (:tanggal, :nama_sales, :status, :qty, :jenis_loss, :keterangan, :created_by)
         ");
         $stmt->execute([
             ':tanggal'    => $tanggal,
             ':nama_sales' => $namaSales,
-            ':jenis_loss' => $jenisLoss,
+            ':status'     => $status,
+            ':qty'        => $qty,
+            ':jenis_loss' => $status === 'Deal' ? null : $jenisLoss,
             ':keterangan' => $keterangan !== '' ? $keterangan : null,
             ':created_by' => (string)($currentUser['username'] ?? 'admin'),
         ]);
 
         clJson([
             'success' => true,
-            'message' => sprintf('Catatan Loss %s (%s) berhasil disimpan.', $namaSales, $jenisLoss),
+            'message' => sprintf('Data %s (%d) untuk %s berhasil disimpan.', $status, $qty, $namaSales),
         ]);
     }
 
@@ -360,7 +353,26 @@ try {
 
         clJson([
             'success' => true,
-            'message' => 'Catatan Loss berhasil dihapus.',
+            'message' => 'Catatan berhasil dihapus.',
+        ]);
+    }
+
+    if ($action === 'reset_period') {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            clJson(['success' => false, 'message' => 'Metode harus POST.'], 405);
+        }
+        $input = clReadBody();
+        $period = clResolveDateRange(
+            (string)($input['bulan'] ?? (string)date('n')),
+            (int)($input['tahun'] ?? date('Y'))
+        );
+
+        $stmt = $pdo->prepare('DELETE FROM convertion_leads_loss WHERE tanggal BETWEEN :d1 AND :d2');
+        $stmt->execute([':d1' => $period['date_start'], ':d2' => $period['date_end']]);
+
+        clJson([
+            'success' => true,
+            'message' => sprintf('Seluruh angka Convertion Leads (%s) berhasil di-reset ke 0.', $period['period_label']),
         ]);
     }
 

@@ -317,29 +317,38 @@
         });
 
         if (summary) {
-            summary.textContent = `Menampilkan ${filtered.length} dari ${(clState.entries || []).length} catatan Loss`;
+            summary.textContent = `Menampilkan ${filtered.length} dari ${(clState.entries || []).length} catatan`;
         }
 
         if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">Belum ada catatan Loss yang sesuai pada periode ini.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">Belum ada catatan Deal/Loss pada periode ini.</td></tr>';
             return;
         }
 
         tbody.innerHTML = filtered
-            .map(
-                (e, idx) => `
+            .map((e, idx) => {
+                const isDeal = String(e.status || '').toLowerCase() === 'deal';
+                const statusBadge = isDeal
+                    ? '<span class="cl-status-deal">Deal</span>'
+                    : '<span class="cl-loss-chip">Loss</span>';
+                const jenisCell = isDeal
+                    ? '<span class="text-muted">-</span>'
+                    : `<span class="cl-loss-chip">${esc(e.jenis_loss)}</span>`;
+                return `
                 <tr>
                     <td class="col-no">${idx + 1}</td>
                     <td>${esc(formatDateId(e.tanggal))}</td>
                     <td><strong>${esc(e.nama_sales)}</strong></td>
-                    <td><span class="cl-loss-chip">${esc(e.jenis_loss)}</span></td>
+                    <td>${statusBadge}</td>
+                    <td class="text-right num-acct"><strong>${Number(e.qty) || 1}</strong></td>
+                    <td>${jenisCell}</td>
                     <td>${e.keterangan ? esc(e.keterangan) : '<span class="text-muted">-</span>'}</td>
                     <td class="text-center col-actions">
                         <button type="button" class="btn btn-ghost btn-sm cl-btn-del" data-cl-id="${Number(e.id)}" data-cl-sales="${esc(e.nama_sales)}">Hapus</button>
                     </td>
                 </tr>
-            `
-            )
+            `;
+            })
             .join('');
 
         tbody.querySelectorAll('.cl-btn-del').forEach((btn) => {
@@ -390,17 +399,38 @@
         }
     }
 
+    function toggleJenisLossField() {
+        const status = ($('clInputStatus')?.value || 'Loss').trim();
+        const jenisSel = $('clInputJenisLoss');
+        const jenisGroup = $('clJenisLossGroup');
+        const isDeal = status === 'Deal';
+        if (jenisSel) {
+            jenisSel.required = !isDeal;
+            jenisSel.disabled = isDeal;
+            if (isDeal) jenisSel.value = '';
+        }
+        if (jenisGroup) {
+            jenisGroup.style.opacity = isDeal ? '0.55' : '1';
+        }
+    }
+
     async function handleSaveLoss(ev) {
         ev.preventDefault();
         if (clState.isSaving) return;
 
         const tanggal = ($('clInputTanggal')?.value || '').trim();
         const namaSales = ($('clInputSales')?.value || '').trim();
+        const status = ($('clInputStatus')?.value || 'Loss').trim();
+        const qty = Math.max(1, parseInt($('clInputQty')?.value || '1', 10) || 1);
         const jenisLoss = ($('clInputJenisLoss')?.value || '').trim();
         const keterangan = ($('clInputKeterangan')?.value || '').trim();
 
-        if (!tanggal || !namaSales || !jenisLoss) {
-            notify('Lengkapi Tanggal, Nama Sales, dan Jenis Loss.', 'error');
+        if (!tanggal || !namaSales) {
+            notify('Lengkapi Tanggal dan Nama Sales.', 'error');
+            return;
+        }
+        if (status === 'Loss' && !jenisLoss) {
+            notify('Pilih Jenis Loss terlebih dahulu.', 'error');
             return;
         }
 
@@ -414,7 +444,7 @@
             const res = await fetch(`${API_CL}?action=create`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tanggal, nama_sales: namaSales, jenis_loss: jenisLoss, keterangan }),
+                body: JSON.stringify({ tanggal, nama_sales: namaSales, status, qty, jenis_loss: jenisLoss, keterangan }),
             });
             if (res.status === 401) {
                 window.location.href = 'login.php';
@@ -422,10 +452,11 @@
             }
             const data = await readJsonSafe(res);
             if (!res.ok || !data.success) {
-                throw new Error(data.message || 'Gagal menyimpan catatan Loss.');
+                throw new Error(data.message || 'Gagal menyimpan data.');
             }
-            notify(data.message || 'Catatan Loss berhasil disimpan.', 'success');
+            notify(data.message || 'Data berhasil disimpan.', 'success');
             if ($('clInputKeterangan')) $('clInputKeterangan').value = '';
+            if ($('clInputQty')) $('clInputQty').value = '1';
 
             // Sesuaikan periode filter ke bulan tanggal yang diinput agar langsung terlihat
             const m = tanggal.match(/^(\d{4})-(\d{2})-\d{2}$/);
@@ -440,7 +471,32 @@
         } finally {
             clState.isSaving = false;
             if (btn) btn.disabled = false;
-            if (lbl) lbl.textContent = 'Simpan Loss';
+            if (lbl) lbl.textContent = 'Simpan';
+        }
+    }
+
+    async function handleResetPeriod() {
+        if (!window.confirm('Reset seluruh angka Deal & Loss pada periode ini menjadi 0?')) {
+            return;
+        }
+        try {
+            const res = await fetch(`${API_CL}?action=reset_period`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ bulan: clState.bulan, tahun: clState.tahun }),
+            });
+            if (res.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+            const data = await readJsonSafe(res);
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal mereset data.');
+            }
+            notify(data.message || 'Seluruh angka berhasil di-reset ke 0.', 'success');
+            await loadConvertionLeadsData();
+        } catch (err) {
+            notify(err.message, 'error');
         }
     }
 
@@ -579,7 +635,10 @@
             loadConvertionLeadsData();
         });
 
+        $('clInputStatus')?.addEventListener('change', toggleJenisLossField);
+        toggleJenisLossField();
         $('clInputForm')?.addEventListener('submit', handleSaveLoss);
+        $('btnClResetPeriod')?.addEventListener('click', handleResetPeriod);
         $('clSearchEntries')?.addEventListener('input', (e) => {
             clState.search = e.target.value || '';
             renderEntriesTable();

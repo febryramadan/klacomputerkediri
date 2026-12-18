@@ -90,7 +90,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v11_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v12_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -302,22 +302,33 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    // Tabel Convertion Leads Sales (catatan Loss per sales & jenis loss)
+    // Tabel Convertion Leads Sales (catatan Deal & Loss per sales)
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `convertion_leads_loss` (
           `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
           `tanggal` DATE NOT NULL,
           `nama_sales` VARCHAR(150) NOT NULL,
-          `jenis_loss` VARCHAR(150) NOT NULL,
+          `status` VARCHAR(10) NOT NULL DEFAULT 'Loss',
+          `qty` INT UNSIGNED NOT NULL DEFAULT 1,
+          `jenis_loss` VARCHAR(150) DEFAULT NULL,
           `keterangan` TEXT DEFAULT NULL,
           `created_by` VARCHAR(100) DEFAULT NULL,
           `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
           PRIMARY KEY (`id`),
           KEY `idx_cll_tanggal` (`tanggal`),
           KEY `idx_cll_sales` (`nama_sales`),
+          KEY `idx_cll_status` (`status`),
           KEY `idx_cll_jenis` (`jenis_loss`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
+    $cllCols = $pdo->query("SHOW COLUMNS FROM `convertion_leads_loss`")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('status', $cllCols, true)) {
+        $pdo->exec("ALTER TABLE `convertion_leads_loss` ADD COLUMN `status` VARCHAR(10) NOT NULL DEFAULT 'Loss' AFTER `nama_sales`");
+    }
+    if (!in_array('qty', $cllCols, true)) {
+        $pdo->exec("ALTER TABLE `convertion_leads_loss` ADD COLUMN `qty` INT UNSIGNED NOT NULL DEFAULT 1 AFTER `status`");
+    }
+    $pdo->exec("ALTER TABLE `convertion_leads_loss` MODIFY COLUMN `jenis_loss` VARCHAR(150) DEFAULT NULL");
 
     // Tabel terpisah khusus List Laptop Aging (tidak tergabung dengan data penjualan utama)
     $pdo->exec("

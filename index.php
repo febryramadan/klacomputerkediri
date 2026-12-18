@@ -1672,6 +1672,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                 </select>
                                 <select id="clFilterTahun" class="form-control form-control-sm cl-period-select" aria-label="Pilih Tahun"></select>
                                 <button type="button" class="btn btn-sm cl-btn-current" id="btnClCurrentMonth">Bulan Ini</button>
+                                <button type="button" class="btn btn-sm cl-btn-reset" id="btnClResetPeriod" title="Reset seluruh angka Deal & Loss periode ini menjadi 0">Reset Angka</button>
                                 <span class="cl-team-pill" id="clTeamSummaryPill">Tim: 0 Leads &middot; 0 Deal &middot; 0 Loss (0.0%)</span>
                             </div>
                         </div>
@@ -1695,8 +1696,8 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <div class="card">
                             <div class="card-header">
                                 <div>
-                                    <h3 class="card-title">Input Rekap Convertion Leads (Loss)</h3>
-                                    <p class="card-desc">Catat leads yang belum closing (Loss) per sales beserta kategori dan keterangan tambahan</p>
+                                    <h3 class="card-title">Input Rekap Convertion Leads</h3>
+                                    <p class="card-desc">Input data Deal atau Loss per sales (seluruh angka rekap dihitung dari input Anda)</p>
                                 </div>
                             </div>
                             <form id="clInputForm">
@@ -1712,6 +1713,17 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                         </select>
                                     </div>
                                     <div class="form-group">
+                                        <label for="clInputStatus">Status Leads <span class="req">*</span></label>
+                                        <select id="clInputStatus" name="status" class="form-control" required>
+                                            <option value="Loss" selected>Loss</option>
+                                            <option value="Deal">Deal</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="clInputQty">Jumlah <span class="req">*</span></label>
+                                        <input type="number" id="clInputQty" name="qty" class="form-control num-acct" min="1" step="1" value="1" inputmode="numeric" required>
+                                    </div>
+                                    <div class="form-group" id="clJenisLossGroup">
                                         <label for="clInputJenisLoss">Jenis Loss <span class="req">*</span></label>
                                         <select id="clInputJenisLoss" name="jenis_loss" class="form-control" required>
                                             <option value="">-- Pilih Jenis Loss --</option>
@@ -1732,7 +1744,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <div class="form-group cl-submit-wrap">
                                         <button type="submit" class="btn btn-primary" id="btnClSaveLoss">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                            <span id="btnClSaveLossLabel">Simpan Loss</span>
+                                            <span id="btnClSaveLossLabel">Simpan</span>
                                         </button>
                                     </div>
                                 </div>
@@ -1815,13 +1827,15 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                             <th class="col-no">#</th>
                                             <th>Tanggal</th>
                                             <th>Nama Sales</th>
+                                            <th>Status</th>
+                                            <th class="text-right">Qty</th>
                                             <th>Jenis Loss</th>
                                             <th>Keterangan</th>
                                             <th class="text-center col-actions">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody id="clEntriesBody">
-                                        <tr><td colspan="6" class="empty-cell">Belum ada catatan Loss pada periode ini.</td></tr>
+                                        <tr><td colspan="8" class="empty-cell">Belum ada catatan pada periode ini.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
