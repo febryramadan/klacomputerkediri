@@ -1624,6 +1624,7 @@ try {
 
             $normFullSales = mb_strtolower(trim((string)preg_replace('/\s*-\s*promotor$/i', '', $salesName)));
             $sellOutAging = [];
+            $seenAgingKeys = [];
             foreach ($agingCandidates as $ag) {
                 $agSalesRaw = trim((string)($ag['sales'] ?? ''));
                 if ($agSalesRaw === '') {
@@ -1635,6 +1636,17 @@ try {
                     || (mb_strlen($normFullSales) >= 3 && str_contains($normAgSales, $normFullSales));
 
                 if ($matched) {
+                    $snNorm = function_exists('agingNormalizeSnKey')
+                        ? agingNormalizeSnKey((string)($ag['sn'] ?? ''))
+                        : strtoupper(preg_replace('/[^A-Z0-9]/', '', trim((string)($ag['sn'] ?? ''))));
+                    $dedupKey = $snNorm !== ''
+                        ? ('SN:' . $snNorm)
+                        : ('ITEM:' . mb_strtolower(trim((string)$ag['nama_barang'])) . '|' . (string)($ag['tanggal_terjual'] ?? ''));
+                    if (isset($seenAgingKeys[$dedupKey])) {
+                        continue;
+                    }
+                    $seenAgingKeys[$dedupKey] = true;
+
                     $sellOutAging[] = [
                         'id'              => (int)$ag['id'],
                         'nama_barang'     => (string)$ag['nama_barang'],
@@ -1982,6 +1994,7 @@ try {
 
                 $normFull = mb_strtolower(trim((string)preg_replace('/\s*-\s*promotor$/i', '', $sName)));
                 $sellOutAging = [];
+                $seenAgingKeys = [];
                 foreach ($agingCandidates as $ag) {
                     $agSalesRaw = trim((string)($ag['sales'] ?? ''));
                     if ($agSalesRaw === '') continue;
@@ -1990,6 +2003,17 @@ try {
                         || (mb_strlen($normAg) >= 3 && str_contains($normFull, $normAg))
                         || (mb_strlen($normFull) >= 3 && str_contains($normAg, $normFull));
                     if ($matched) {
+                        $snNorm = function_exists('agingNormalizeSnKey')
+                            ? agingNormalizeSnKey((string)($ag['sn'] ?? ''))
+                            : strtoupper(preg_replace('/[^A-Z0-9]/', '', trim((string)($ag['sn'] ?? ''))));
+                        $dedupKey = $snNorm !== ''
+                            ? ('SN:' . $snNorm)
+                            : ('ITEM:' . mb_strtolower(trim((string)$ag['nama_barang'])) . '|' . (string)($ag['tanggal_terjual'] ?? ''));
+                        if (isset($seenAgingKeys[$dedupKey])) {
+                            continue;
+                        }
+                        $seenAgingKeys[$dedupKey] = true;
+
                         $sellOutAging[] = [
                             'id'              => (int)$ag['id'],
                             'nama_barang'     => (string)$ag['nama_barang'],
