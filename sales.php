@@ -606,22 +606,6 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                     <textarea id="repReasonNoDealAcc" class="form-control report-reason-input" rows="3" placeholder="- Contoh: Aksesoris yang dicari sedang kosong"></textarea>
                                 </div>
 
-                                <div class="target-subdivider">SOA per Faktur Hari Ini</div>
-                                <datalist id="repSoaPresets">
-                                    <option value="Tiktok"></option>
-                                    <option value="Instagram"></option>
-                                    <option value="Facebook"></option>
-                                    <option value="Google Maps"></option>
-                                    <option value="WhatsApp"></option>
-                                    <option value="Walk-in"></option>
-                                    <option value="Shopee"></option>
-                                    <option value="Tokopedia"></option>
-                                    <option value="Referensi"></option>
-                                </datalist>
-                                <div id="repSoaList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:4px;">
-                                    <span class="field-help">Daftar faktur hari ini akan muncul di sini untuk memilih SOA (mis: Tiktok, Instagram).</span>
-                                </div>
-
                                 <div class="target-subdivider">Google Review</div>
 
                                 <div class="form-row">

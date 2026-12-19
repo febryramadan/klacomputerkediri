@@ -819,46 +819,6 @@ function formatItemNameForReport(item) {
     return name;
 }
 
-let soaPerFaktur = {};
-
-function renderSoaInputs(invoices) {
-    const wrap = document.getElementById('repSoaList');
-    if (!wrap) return;
-    const list = (invoices || []).filter((inv) => inv && inv.no_faktur && inv.no_faktur !== '-');
-    if (list.length === 0) {
-        wrap.innerHTML = '<span class="field-help">Belum ada faktur pada tanggal ini.</span>';
-        return;
-    }
-    wrap.innerHTML = '';
-    list.forEach((inv) => {
-        const dbSoa = String(inv.soa || '').trim();
-        if (dbSoa && !soaPerFaktur[inv.no_faktur]) {
-            soaPerFaktur[inv.no_faktur] = dbSoa;
-        }
-        const row = document.createElement('div');
-        row.style.cssText = 'display:grid;grid-template-columns:minmax(130px,auto) 1fr;gap:8px;align-items:center;';
-
-        const lbl = document.createElement('span');
-        lbl.style.cssText = 'font-size:12px;font-weight:700;color:var(--text-secondary);white-space:nowrap;';
-        lbl.textContent = inv.no_faktur;
-
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.className = 'form-control form-control-sm';
-        inp.setAttribute('list', 'repSoaPresets');
-        inp.placeholder = 'SOA (mis: Tiktok, Instagram)';
-        inp.value = soaPerFaktur[inv.no_faktur] || '';
-        inp.addEventListener('input', () => {
-            soaPerFaktur[inv.no_faktur] = inp.value.trim();
-            buildDailyReportText();
-        });
-
-        row.appendChild(lbl);
-        row.appendChild(inp);
-        wrap.appendChild(row);
-    });
-}
-
 function formatInvoiceBlocks(invoices, includeBonus) {
     const blocks = [];
     (invoices || []).forEach((inv) => {
@@ -873,12 +833,12 @@ function formatInvoiceBlocks(invoices, includeBonus) {
             return b.jumlah - a.jumlah;
         });
 
-        const soaVal = String(soaPerFaktur[inv.no_faktur] || '').trim() || 'SOA';
+        const invSoa = String(inv.soa || '').trim() || 'SOA';
         const blockLines = [inv.no_faktur];
         sorted.forEach((it, idx) => {
             const label = formatItemNameForReport(it);
             const prefix = idx === 0 ? '' : '+ ';
-            const itemSoa = String(it.soa || '').trim() || soaVal;
+            const itemSoa = String(it.soa || '').trim() || invSoa;
             blockLines.push(`${prefix}${it.qty} Unit ${label} / ${it.harga_h || '-'} / [${itemSoa}]`);
         });
         blocks.push(blockLines.join('\n'));
@@ -1033,7 +993,6 @@ async function loadDailyReport(opts = {}) {
         infoEl.textContent =
             `${fmtDateFullID(r.report_date)} · ${paidInvoiceCount} faktur berbayar · Estimasi ${r.hari_berjalan}/${r.total_hari_bulan} hari`;
 
-        renderSoaInputs(r.invoices || []);
         buildDailyReportText();
     } catch (err) {
         showToast(err.message, 'error');
