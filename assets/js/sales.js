@@ -248,7 +248,7 @@ function renderSalesTodayLuxuryCard(kpi) {
     if (sTodayUnitEl) sTodayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
     if (sTodayUnitDetailEl) {
         const lsiUnitNote = (kpi.today_lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.today_lsi_qty)} LSI)` : '';
-        sTodayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
+        sTodayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor · ${fmtNum(kpi.today_qty_pc_aio || 0)} PC/AIO`;
     }
 }
 

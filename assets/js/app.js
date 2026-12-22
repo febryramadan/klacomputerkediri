@@ -535,7 +535,7 @@ function renderKPI(kpi, filters) {
     if (todayUnitEl) todayUnitEl.textContent = `${fmtNum(kpi.today_unit_laptop_tablet || 0)} Unit`;
     if (todayUnitDetailEl) {
         const lsiUnitNote = (kpi.today_lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.today_lsi_qty)} LSI)` : '';
-        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor`;
+        todayUnitDetailEl.textContent = `${fmtNum(kpi.today_qty_laptop || 0)} Laptop${lsiUnitNote} · ${fmtNum(kpi.today_qty_tablet || 0)} Tablet · ${fmtNum(kpi.today_qty_prosesor || 0)} Prosesor · ${fmtNum(kpi.today_qty_pc_aio || 0)} PC/AIO`;
     }
 
     document.getElementById('kpiTotalOmzet').textContent = fmtIDR(kpi.total_omzet);
@@ -547,7 +547,7 @@ function renderKPI(kpi, filters) {
     document.getElementById('kpiTotalQty').textContent = fmtNum(kpi.qty_laptop_tablet) + ' Unit';
     const totalLsiNote = (kpi.lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.lsi_qty)} LSI)` : '';
     document.getElementById('kpiQtyDetail').textContent =
-        `${fmtNum(kpi.qty_laptop)} Laptop${totalLsiNote} · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
+        `${fmtNum(kpi.qty_laptop)} Laptop${totalLsiNote} · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor · ${fmtNum(kpi.qty_pc_aio || 0)} PC/AIO (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
 
     document.getElementById('kpiKlaServiceQty').textContent = fmtNum(kpi.kla_service_qty) + ' Unit';
     document.getElementById('kpiKlaServiceDetail').textContent =
@@ -831,7 +831,7 @@ function renderDailyTrendChart(dailyTrend) {
                 },
                 {
                     type: 'line',
-                    label: 'Qty Laptop, Tablet & Prosesor',
+                    label: 'Qty Laptop, Tablet, Prosesor & PC/AIO',
                     data: qtyLaptopTabletData,
                     borderColor: '#059669',
                     backgroundColor: '#059669',
@@ -854,7 +854,7 @@ function renderDailyTrendChart(dailyTrend) {
                         label: (ctxItem) =>
                             ctxItem.dataset.yAxisID === 'y'
                                 ? ` Omzet: ${fmtIDR(ctxItem.raw)}`
-                                : ` Qty Laptop, Tablet & Prosesor: ${fmtNum(ctxItem.raw)} unit`,
+                                : ` Qty Laptop, Tablet, Prosesor & PC/AIO: ${fmtNum(ctxItem.raw)} unit`,
                     },
                 },
             },
@@ -2079,7 +2079,7 @@ function renderSyncPreview(p, sampleRows) {
             <div class="sync-stat-sub">Cocokkan dengan total di Excel</div>
         </div>
         <div class="sync-stat-box">
-            <div class="sync-stat-label">Qty Laptop, Tablet &amp; Prosesor</div>
+            <div class="sync-stat-label">Qty Laptop, Tablet, Prosesor &amp; PC/AIO</div>
             <div class="sync-stat-value">${fmtNum(p.qty_laptop_tablet)} Unit</div>
             <div class="sync-stat-sub">Total semua item: ${fmtNum(p.total_qty_all)} qty</div>
         </div>

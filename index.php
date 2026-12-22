@@ -335,7 +335,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                 </span>
                             </div>
                             <div class="today-luxury-unit" id="kpiTodayUnit">0 Unit</div>
-                            <div class="today-luxury-meta" id="kpiTodayUnitDetail">0 Laptop · 0 Tablet · 0 Prosesor</div>
+                            <div class="today-luxury-meta" id="kpiTodayUnitDetail">0 Laptop · 0 Tablet · 0 Prosesor · 0 PC/AIO</div>
                         </div>
                     </article>
 
@@ -449,13 +449,13 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
 
                         <article class="kpi-card">
                             <div class="kpi-head">
-                                <span class="kpi-label">Total Qty Terjual (Laptop, Tablet &amp; Prosesor)</span>
+                                <span class="kpi-label">Total Qty Terjual (Laptop, Tablet, Prosesor &amp; PC/AIO)</span>
                                 <span class="kpi-icon icon-emerald">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                                 </span>
                             </div>
                             <div class="kpi-value" id="kpiTotalQty">0 Unit</div>
-                            <div class="kpi-sub" id="kpiQtyDetail">0 Laptop · 0 Tablet · 0 Prosesor</div>
+                            <div class="kpi-sub" id="kpiQtyDetail">0 Laptop · 0 Tablet · 0 Prosesor · 0 PC/AIO</div>
                         </article>
 
                         <article class="kpi-card">
@@ -487,7 +487,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <div class="card-header">
                                 <div>
                                     <h3 class="card-title">Tren Penjualan Harian</h3>
-                                    <p class="card-desc">Total Jumlah (Rp) dan Qty Laptop, Tablet &amp; Prosesor terjual per Tanggal Transaksi</p>
+                                    <p class="card-desc">Total Jumlah (Rp) dan Qty Laptop, Tablet, Prosesor &amp; PC/AIO terjual per Tanggal Transaksi</p>
                                 </div>
                             </div>
                             <div class="chart-box chart-box-lg">
@@ -561,7 +561,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <div class="card-header">
                             <div>
                                 <h3 class="card-title">Rekapitulasi H2 Rate Laptop</h3>
-                                <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet &amp; Prosesor per Nama Sales</p>
+                                <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet, Prosesor &amp; PC/AIO per Nama Sales</p>
                             </div>
                             <div class="card-header-actions">
                                 <div class="card-date-filter" data-recap-card="h2_rate">
@@ -1429,7 +1429,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <div class="form-group">
                                         <label for="targetQtyLaptop">Target Qty Laptop (Unit)</label>
                                         <input type="number" id="targetQtyLaptop" name="target_qty_laptop" class="form-control num-acct" min="0" step="1" placeholder="0">
-                                        <span class="field-help">Target jumlah unit Laptop, Tablet &amp; Prosesor terjual pada periode terpilih (ditampilkan di Performa Sales)</span>
+                                        <span class="field-help">Target jumlah unit Laptop, Tablet, Prosesor &amp; PC/AIO terjual pada periode terpilih (ditampilkan di Performa Sales)</span>
                                     </div>
 
                                     <div class="target-subdivider">Target Komitmen Cross-Selling (Unit / Qty)</div>
@@ -2107,6 +2107,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <datalist id="kelompokDatalist">
                                 <option value="LAP - LAPTOP"></option>
                                 <option value="TAB - TABLET"></option>
+                                <option value="PC/AIO - PC/AIO"></option>
                                 <option value="PRN - PRINTER"></option>
                                 <option value="ACC - AKSESORIS LAPTOP"></option>
                                 <option value="SG - SCREENGUARD"></option>

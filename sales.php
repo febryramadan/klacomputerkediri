@@ -190,7 +190,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                     </span>
                                 </div>
                                 <div class="today-luxury-unit" id="salesTodayUnit">0 Unit</div>
-                                <div class="today-luxury-meta" id="salesTodayUnitDetail">0 Laptop · 0 Tablet · 0 Prosesor</div>
+                                <div class="today-luxury-meta" id="salesTodayUnitDetail">0 Laptop · 0 Tablet · 0 Prosesor · 0 PC/AIO</div>
                             </div>
                         </article>
                     </section>
@@ -367,7 +367,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                             <div class="card-header">
                                 <div>
                                     <h3 class="card-title">Rekapitulasi H2 Rate Laptop</h3>
-                                    <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet &amp; Prosesor per Nama Sales</p>
+                                    <p class="card-desc">Sebaran kuantiti dan persentase HD (termasuk &lt; HD), H1, dan H2 kategori Laptop, Tablet, Prosesor &amp; PC/AIO per Nama Sales</p>
                                 </div>
                                 <div class="card-header-actions">
                                     <div class="card-date-filter" data-recap-card="h2_rate">

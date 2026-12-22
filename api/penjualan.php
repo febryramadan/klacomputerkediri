@@ -282,6 +282,23 @@ function isProcessorCategory(?string $kelompok): bool
         || str_contains($u, 'PROSESOR');
 }
 
+function isPcAioCategory(?string $kelompok): bool
+{
+    $u = strtoupper(trim((string)$kelompok));
+    if ($u === '') {
+        return false;
+    }
+    if (str_contains($u, 'AKSESORIS') || str_contains($u, 'BONUS')) {
+        return false;
+    }
+    return str_starts_with($u, 'PC/AIO -')
+        || str_starts_with($u, 'PC/AIO')
+        || str_starts_with($u, 'PC / AIO')
+        || str_contains($u, 'PC/AIO')
+        || str_contains($u, 'PC / AIO')
+        || str_contains($u, 'PC AIO');
+}
+
 function isLaptopTabletCategory(?string $kelompok): bool
 {
     $u = strtoupper(trim((string)$kelompok));
@@ -301,7 +318,21 @@ function isLaptopTabletCategory(?string $kelompok): bool
     ) {
         return true;
     }
-    return isProcessorCategory($u);
+    return isProcessorCategory($u) || isPcAioCategory($u);
+}
+
+function getPcAioSqlCond(): string
+{
+    return "(
+        (
+            UPPER(COALESCE(kelompok, '')) LIKE 'PC/AIO -%'
+            OR UPPER(COALESCE(kelompok, '')) LIKE '%PC/AIO%'
+            OR UPPER(COALESCE(kelompok, '')) LIKE '%PC / AIO%'
+            OR UPPER(COALESCE(kelompok, '')) LIKE '%PC AIO%'
+        )
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%AKSESORIS%'
+        AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
+    )";
 }
 
 function getProcessorSqlCond(): string
@@ -324,6 +355,7 @@ function getProcessorSqlCond(): string
 function getPrimaryUnitSqlCond(): string
 {
     $processorCond = getProcessorSqlCond();
+    $pcAioCond = getPcAioSqlCond();
     return "(
         (
             (
@@ -338,6 +370,7 @@ function getPrimaryUnitSqlCond(): string
             AND UPPER(COALESCE(kelompok, '')) NOT LIKE '%BONUS%'
         )
         OR {$processorCond}
+        OR {$pcAioCond}
     )";
 }
 
@@ -575,9 +608,10 @@ try {
         case 'dashboard': {
             [$where, $params] = buildFilterWhere($_GET);
 
-            // Kondisi kategori Laptop, Tablet & Prosesor (mengecualikan aksesoris/bonus/fan)
+            // Kondisi kategori Laptop, Tablet, Prosesor & PC/AIO (mengecualikan aksesoris/bonus/fan)
             $laptopTabletCond = getPrimaryUnitSqlCond();
             $processorCond = getProcessorSqlCond();
+            $pcAioCond = getPcAioSqlCond();
 
             // Kondisi KLA Care & KLA Protect Berbayar (Jumlah > 0)
             $klaServicePaidCond = "(
@@ -595,6 +629,7 @@ try {
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS qty_laptop,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBLT -%') THEN qty ELSE 0 END), 0) AS qty_tablet,
                     COALESCE(SUM(CASE WHEN {$processorCond} THEN qty ELSE 0 END), 0) AS qty_prosesor,
+                    COALESCE(SUM(CASE WHEN {$pcAioCond} THEN qty ELSE 0 END), 0) AS qty_pc_aio,
                     COALESCE(SUM(CASE WHEN {$klaServicePaidCond} THEN jumlah ELSE 0 END), 0) AS kla_service_omzet,
                     COALESCE(SUM(CASE WHEN {$klaServicePaidCond} THEN qty ELSE 0 END), 0) AS kla_service_qty,
                     COALESCE(SUM(CASE WHEN UPPER(COALESCE(nama_barang, '')) LIKE '%KLA CARE%' AND jumlah > 0 THEN qty ELSE 0 END), 0) AS kla_care_qty,
@@ -651,6 +686,7 @@ try {
             $kpi['qty_laptop'] = (int)$kpi['qty_laptop'] + $lsiTotalQty;
             $kpi['qty_tablet'] = (int)$kpi['qty_tablet'];
             $kpi['qty_prosesor'] = (int)$kpi['qty_prosesor'];
+            $kpi['qty_pc_aio'] = (int)$kpi['qty_pc_aio'];
             $kpi['lsi_transaksi'] = $lsiTotalTx;
             $kpi['lsi_qty'] = $lsiTotalQty;
             $kpi['lsi_omzet'] = $lsiTotalOmzet;
@@ -719,6 +755,7 @@ try {
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS today_qty_laptop,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBLT -%') THEN qty ELSE 0 END), 0) AS today_qty_tablet,
                     COALESCE(SUM(CASE WHEN {$processorCond} THEN qty ELSE 0 END), 0) AS today_qty_prosesor,
+                    COALESCE(SUM(CASE WHEN {$pcAioCond} THEN qty ELSE 0 END), 0) AS today_qty_pc_aio,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h IN ('HD', '< HD') THEN qty ELSE 0 END), 0) AS today_hd_qty,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h = 'H1' THEN qty ELSE 0 END), 0) AS today_h1_qty,
                     COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h = 'H2' THEN qty ELSE 0 END), 0) AS today_h2_qty,
@@ -771,6 +808,7 @@ try {
             $kpi['today_qty_laptop'] = (int)($todayRow['today_qty_laptop'] ?? 0) + $todayLsiQty;
             $kpi['today_qty_tablet'] = (int)($todayRow['today_qty_tablet'] ?? 0);
             $kpi['today_qty_prosesor'] = (int)($todayRow['today_qty_prosesor'] ?? 0);
+            $kpi['today_qty_pc_aio'] = (int)($todayRow['today_qty_pc_aio'] ?? 0);
             $kpi['today_lsi_revenue'] = $todayLsiRevenue;
             $kpi['today_lsi_qty'] = $todayLsiQty;
             $kpi['today_lsi_tx'] = $todayLsiTx;
@@ -1196,6 +1234,7 @@ try {
                         'today_qty_laptop'         => $kpi['today_qty_laptop'],
                         'today_qty_tablet'         => $kpi['today_qty_tablet'],
                         'today_qty_prosesor'       => $kpi['today_qty_prosesor'],
+                        'today_qty_pc_aio'         => $kpi['today_qty_pc_aio'],
                         'today_lsi_revenue'        => $kpi['today_lsi_revenue'],
                         'today_lsi_qty'            => $kpi['today_lsi_qty'],
                         'today_lsi_tx'             => $kpi['today_lsi_tx'],
@@ -1257,6 +1296,7 @@ try {
                         'today_qty_laptop'                 => $kpi['today_qty_laptop'],
                         'today_qty_tablet'                 => $kpi['today_qty_tablet'],
                         'today_qty_prosesor'               => $kpi['today_qty_prosesor'],
+                        'today_qty_pc_aio'                 => $kpi['today_qty_pc_aio'],
                         'today_lsi_revenue'                => $kpi['today_lsi_revenue'],
                         'today_lsi_qty'                    => $kpi['today_lsi_qty'],
                         'today_lsi_tx'                     => $kpi['today_lsi_tx'],
