@@ -6405,3 +6405,431 @@ body.smr-fullscreen-lock {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Serah Terima Setoran Shift (Portal CS)
+   ========================================================================== */
+
+.sh-workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.sh-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.sh-shift-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+}
+
+.sh-edit-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+    color: #92400e;
+    font-size: 13px;
+}
+
+.sh-form {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sh-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    margin-bottom: 8px;
+}
+
+.sh-section-label {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary);
+    margin: 12px 0 8px;
+}
+
+.sh-section-head .sh-section-label {
+    margin: 0;
+}
+
+.sh-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sh-denom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+
+.sh-denom-group {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+}
+
+.sh-denom-group-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.sh-denom-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.sh-denom-table th {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 4px 6px 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+.sh-denom-table td {
+    padding: 5px 6px;
+    border-bottom: 1px dashed rgba(203, 188, 229, 0.45);
+    vertical-align: middle;
+}
+
+.sh-denom-table tr:last-child td {
+    border-bottom: none;
+}
+
+.sh-denom-label {
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.sh-denom-qty {
+    width: 78px;
+    padding: 5px 8px;
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--text-primary);
+}
+
+.sh-denom-qty:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.12);
+}
+
+.sh-denom-sub {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.sh-denom-sub.has-val {
+    color: var(--primary);
+}
+
+.sh-total-fisik-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, #4c1d95 0%, #6b21a8 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.sh-total-fisik-box span {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.92;
+}
+
+.sh-total-fisik-box strong {
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.sh-recon-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sh-currency-input {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.sh-diff-panel {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--emerald-border);
+    background: var(--emerald-soft);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.sh-diff-panel.is-lebih {
+    border-color: var(--amber-border);
+    background: var(--amber-soft);
+}
+
+.sh-diff-panel.is-kurang {
+    border-color: var(--rose-border);
+    background: var(--rose-soft);
+}
+
+.sh-diff-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.sh-diff-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.sh-diff-col strong {
+    font-size: 15.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.sh-diff-val-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sh-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.sh-status-badge.is-klop {
+    background: #059669;
+    color: #fff;
+}
+
+.sh-status-badge.is-lebih {
+    background: #d97706;
+    color: #fff;
+}
+
+.sh-status-badge.is-kurang {
+    background: #dc2626;
+    color: #fff;
+}
+
+.sh-confirm-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.sh-confirm-pill.is-confirmed {
+    background: var(--emerald-soft);
+    color: #047857;
+    border: 1px solid var(--emerald-border);
+}
+
+.sh-confirm-pill.is-pending {
+    background: var(--amber-soft);
+    color: #b45309;
+    border: 1px solid var(--amber-border);
+}
+
+.sh-confirm-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.sh-confirm-check input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+}
+
+.sh-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.sh-preview-card {
+    position: sticky;
+    top: 84px;
+}
+
+.sh-wa-preview {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background: #1b132b;
+    color: #f3ecff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.2px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 520px;
+    overflow-y: auto;
+    border: 1px solid rgba(168, 85, 247, 0.25);
+}
+
+.sh-preview-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.sh-history-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sh-table-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sh-ba-code {
+    font-weight: 800;
+    color: var(--primary);
+    font-size: 13px;
+}
+
+.sh-ba-time {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.sh-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.sh-detail-item {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+}
+
+.sh-detail-item span {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.sh-detail-item strong {
+    font-size: 13.5px;
+    color: var(--text-primary);
+}
+
+.modal-card-md {
+    max-width: 680px;
+    width: 94%;
+}
+
+@media (max-width: 1180px) {
+    .sh-workspace-grid {
+        grid-template-columns: 1fr;
+    }
+    .sh-preview-card {
+        position: static;
+    }
+}
+
+@media (max-width: 780px) {
+    .sh-denom-grid,
+    .sh-meta-grid,
+    .sh-recon-inputs,
+    .sh-diff-panel,
+    .sh-detail-grid {
+        grid-template-columns: 1fr;
+    }
+    .sh-form-actions .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}

@@ -90,7 +90,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v12_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v13_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -432,6 +432,36 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           `synced_by` VARCHAR(100) DEFAULT NULL,
           `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
           PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Tabel Serah Terima Setoran Shift (CS Shift Pagi -> Shift Siang)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `shift_cash_handovers` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `no_berita_acara` VARCHAR(40) NOT NULL,
+          `tanggal` DATE NOT NULL,
+          `waktu_serah_terima` TIME NOT NULL,
+          `shift_asal` VARCHAR(40) NOT NULL DEFAULT 'Shift Pagi',
+          `shift_tujuan` VARCHAR(40) NOT NULL DEFAULT 'Shift Siang',
+          `cs_penyerah` VARCHAR(150) NOT NULL,
+          `cs_penerima` VARCHAR(150) NOT NULL,
+          `pecahan_json` TEXT NOT NULL,
+          `total_fisik` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `saldo_sistem` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `modal_kasir` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `selisih` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `status_konfirmasi` ENUM('pending', 'confirmed') NOT NULL DEFAULT 'pending',
+          `confirmed_at` DATETIME DEFAULT NULL,
+          `confirmed_by` VARCHAR(150) DEFAULT NULL,
+          `catatan` TEXT DEFAULT NULL,
+          `created_by` VARCHAR(100) DEFAULT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uniq_no_ba` (`no_berita_acara`),
+          KEY `idx_sch_tanggal` (`tanggal`),
+          KEY `idx_sch_status` (`status_konfirmasi`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 

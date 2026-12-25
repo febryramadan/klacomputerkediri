@@ -1565,7 +1565,10 @@ async function handleConfirmSalesDownloadPlPdf() {
 }
 
 function switchSalesView(viewName) {
-    if (IS_CS_USER && !['pencapaian', 'aging', 'pricelist'].includes(viewName)) {
+    if (IS_CS_USER && !['pencapaian', 'aging', 'pricelist', 'shift-handover'].includes(viewName)) {
+        viewName = 'pencapaian';
+    }
+    if (!IS_CS_USER && viewName === 'shift-handover') {
         viewName = 'pencapaian';
     }
 
@@ -1573,11 +1576,13 @@ function switchSalesView(viewName) {
     const viewReport = document.getElementById('viewReport');
     const viewAging = document.getElementById('viewAging');
     const viewPriceList = document.getElementById('viewSalesPriceList');
+    const viewShiftHandover = document.getElementById('viewShiftHandover');
     const viewProfil = document.getElementById('viewProfil');
     const navPencapaian = document.getElementById('navPencapaian');
     const navReport = document.getElementById('navReport');
     const navAging = document.getElementById('navAging');
     const navPriceList = document.getElementById('navSalesPriceList');
+    const navShiftHandover = document.getElementById('navShiftHandover');
     const navProfil = document.getElementById('navProfil');
     const pageTitle = document.getElementById('salesPageTitle');
 
@@ -1585,12 +1590,14 @@ function switchSalesView(viewName) {
     if (viewReport) viewReport.classList.toggle('hidden', viewName !== 'report');
     if (viewAging) viewAging.classList.toggle('hidden', viewName !== 'aging');
     if (viewPriceList) viewPriceList.classList.toggle('hidden', viewName !== 'pricelist');
+    if (viewShiftHandover) viewShiftHandover.classList.toggle('hidden', viewName !== 'shift-handover');
     if (viewProfil) viewProfil.classList.toggle('hidden', viewName !== 'profil');
 
     if (navPencapaian) navPencapaian.classList.toggle('active', viewName === 'pencapaian');
     if (navReport) navReport.classList.toggle('active', viewName === 'report');
     if (navAging) navAging.classList.toggle('active', viewName === 'aging');
     if (navPriceList) navPriceList.classList.toggle('active', viewName === 'pricelist');
+    if (navShiftHandover) navShiftHandover.classList.toggle('active', viewName === 'shift-handover');
     if (navProfil) navProfil.classList.toggle('active', viewName === 'profil');
 
     const globalLsiWrap = document.getElementById('salesGlobalLsiWrap');
@@ -1601,6 +1608,7 @@ function switchSalesView(viewName) {
         report: 'Report Harian',
         aging: 'List Laptop Aging',
         pricelist: 'Price List',
+        'shift-handover': 'Serah Terima Setoran Shift',
         profil: 'Edit Profil',
     };
     if (pageTitle) pageTitle.textContent = titles[viewName] || (IS_CS_USER ? 'Dashboard Store' : 'Pencapaian Sales');
@@ -1613,6 +1621,9 @@ function switchSalesView(viewName) {
     }
     if (viewName === 'pricelist') {
         loadSalesPriceList();
+    }
+    if (viewName === 'shift-handover' && IS_CS_USER && typeof window.initShiftHandoverView === 'function') {
+        window.initShiftHandoverView();
     }
 }
 
@@ -1707,6 +1718,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (navSpl) {
         navSpl.addEventListener('click', () => {
             switchSalesView('pricelist');
+            toggleSidebar(false);
+        });
+    }
+    const navShiftHandoverBtn = document.getElementById('navShiftHandover');
+    if (navShiftHandoverBtn) {
+        navShiftHandoverBtn.addEventListener('click', () => {
+            switchSalesView('shift-handover');
             toggleSidebar(false);
         });
     }
