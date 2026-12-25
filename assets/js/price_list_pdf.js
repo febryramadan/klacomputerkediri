@@ -55,8 +55,8 @@
             throw new Error('Library PDF (jsPDF) belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
         }
 
-        const isSuperAdmin = Boolean(opts?.isSuperAdmin);
-        const allowed = isSuperAdmin ? ['hd', 'h1', 'h2'] : ['h1', 'h2'];
+        const allowHd = Boolean(opts?.allowHd || opts?.isSuperAdmin);
+        const allowed = allowHd ? ['hd', 'h1', 'h2'] : ['h1', 'h2'];
         const tiers = (Array.isArray(opts?.tiers) ? opts.tiers : [])
             .map((t) => String(t).toLowerCase())
             .filter((t, idx, arr) => allowed.includes(t) && arr.indexOf(t) === idx);

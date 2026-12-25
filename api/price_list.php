@@ -321,6 +321,7 @@ if ($action === 'sync') {
 }
 
 $isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
+$canViewHd = in_array(($currentUser['role'] ?? ''), ['super_admin', 'cs'], true);
 
 try {
     $pdo = getDbConnection();
@@ -399,7 +400,7 @@ try {
 
         $allowedSort = ['urutan', 'kategori', 'brand', 'nama_barang', 'stok', 'harga_hd', 'harga_h1', 'harga_h2'];
         $sortBy = in_array($_GET['sort_by'] ?? '', $allowedSort, true) ? $_GET['sort_by'] : 'urutan';
-        if (!$isSuperAdmin && $sortBy === 'harga_hd') {
+        if (!$canViewHd && $sortBy === 'harga_hd') {
             $sortBy = 'urutan';
         }
         $sortDir = strtoupper((string)($_GET['sort_dir'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
@@ -458,7 +459,7 @@ try {
                 'aging_periode'  => $isAging ? (string)$agingInfo['periode'] : null,
                 'synced_at'      => $r['synced_at'],
             ];
-            if ($isSuperAdmin) {
+            if ($canViewHd) {
                 $item['harga_hd'] = (float)$r['harga_hd'];
                 $item['harga_hd_coret'] = $r['harga_hd_coret'] !== null ? (float)$r['harga_hd_coret'] : null;
             }
@@ -524,6 +525,7 @@ try {
             'success'         => true,
             'kode_cabang'     => $cabang,
             'is_super_admin'  => $isSuperAdmin,
+            'can_view_hd'     => $canViewHd,
             'erp_configured'  => $cfg['configured'],
             'auto_sync_error' => $autoSyncError,
             'last_sync'       => $lastLog,

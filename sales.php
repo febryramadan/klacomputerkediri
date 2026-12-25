@@ -860,7 +860,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                             <div class="card-header">
                                 <div>
                                     <h3 class="card-title">Daftar Price List — <?= $branchLabelEsc ?></h3>
-                                    <p class="card-desc">Referensi harga H1 &amp; H2 beserta spesifikasi dan stok <?= $branchLabelEsc ?></p>
+                                    <p class="card-desc">Referensi harga <?= $isCsUser ? 'HD, H1 &amp; H2' : 'H1 &amp; H2' ?> beserta spesifikasi dan stok <?= $branchLabelEsc ?></p>
                                 </div>
                                 <div class="card-header-actions">
                                     <div class="table-controls">
@@ -889,12 +889,15 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                             <th class="sortable" data-spl-sort="brand">Brand <span class="sort-icon"></span></th>
                                             <th class="sortable" data-spl-sort="nama_barang">Nama Barang &amp; Spesifikasi <span class="sort-icon"></span></th>
                                             <th class="sortable text-center" data-spl-sort="stok">Stok <span class="sort-icon"></span></th>
+                                            <?php if ($isCsUser): ?>
+                                            <th class="sortable text-right" data-spl-sort="harga_hd">HD <span class="sort-icon"></span></th>
+                                            <?php endif; ?>
                                             <th class="sortable text-right" data-spl-sort="harga_h1">H1 <span class="sort-icon"></span></th>
                                             <th class="sortable text-right" data-spl-sort="harga_h2">H2 <span class="sort-icon"></span></th>
                                         </tr>
                                     </thead>
                                     <tbody id="splTableBody">
-                                        <tr><td colspan="7" class="empty-cell">Memuat data Price List <?= $branchLabelEsc ?>...</td></tr>
+                                        <tr><td colspan="<?= $isCsUser ? 8 : 7 ?>" class="empty-cell">Memuat data Price List <?= $branchLabelEsc ?>...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -1019,7 +1022,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
         </div>
     </div>
 
-    <!-- Modal: Pilih Tier Harga & Download Price List PDF (Khusus Sales: H1 & H2 saja) -->
+    <!-- Modal: Pilih Tier Harga & Download Price List PDF (CS: HD, H1, H2 · Sales: H1 & H2) -->
     <div class="modal-overlay hidden" id="splDownloadPdfModal" role="dialog" aria-modal="true" aria-labelledby="splPdfModalTitle">
         <div class="modal-card modal-card-sm">
             <div class="modal-header">
@@ -1031,6 +1034,15 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
             </div>
             <div class="modal-body">
                 <div class="pl-pdf-tier-grid">
+                    <?php if ($isCsUser): ?>
+                    <label class="pl-pdf-tier-option">
+                        <input type="checkbox" id="splPdfOptHd" value="hd" checked>
+                        <div class="pl-pdf-tier-body">
+                            <strong>Price List HD</strong>
+                            <span>Harga Dasar / Dealer</span>
+                        </div>
+                    </label>
+                    <?php endif; ?>
                     <label class="pl-pdf-tier-option">
                         <input type="checkbox" id="splPdfOptH1" value="h1" checked>
                         <div class="pl-pdf-tier-body">

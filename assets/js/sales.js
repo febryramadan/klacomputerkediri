@@ -1386,8 +1386,10 @@ async function loadSalesPriceList() {
         fillSelect('splFilterKategori', res.filters?.kategori || [], 'Semua Kategori', salesPriceListState.filters.kategori);
         fillSelect('splFilterBrand', res.filters?.brand || [], 'Semua Brand', salesPriceListState.filters.brand);
 
+        const colSpan = IS_CS_USER ? 8 : 7;
+
         if (rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Belum ada data Price List yang sesuai filter.</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-cell">Belum ada data Price List yang sesuai filter.</td></tr>`;
         } else {
             const perNum = pag.per_page === 'ALL' ? rows.length : Number(pag.per_page || 50);
             const startNo = ((Number(pag.page || 1) - 1) * perNum) + 1;
@@ -1402,6 +1404,9 @@ async function loadSalesPriceList() {
                     ? ` <span class="pl-aging-badge" title="${escHtml(agingTitle)}"><span class="pl-aging-badge-dot"></span>AGING${escHtml(agingDaysTxt)}</span>`
                     : '';
                 const rowCls = r.is_aging ? ' class="pl-row-aging"' : '';
+                const hdCell = IS_CS_USER
+                    ? `<td class="text-right">${renderSalesPlPriceCell(r.harga_hd, r.harga_hd_coret)}</td>`
+                    : '';
                 return `
                     <tr${rowCls}>
                         <td class="col-no">${startNo + idx}</td>
@@ -1412,6 +1417,7 @@ async function loadSalesPriceList() {
                             ${specHtml}
                         </td>
                         <td class="text-center"><span class="pl-stok-badge ${stokNum > 0 ? '' : 'is-zero'}">${fmtNum(stokNum)}</span></td>
+                        ${hdCell}
                         <td class="text-right">${renderSalesPlPriceCell(r.harga_h1, r.harga_h1_coret)}</td>
                         <td class="text-right">${renderSalesPlPriceCell(r.harga_h2, r.harga_h2_coret, 'pl-price-h2')}</td>
                     </tr>
@@ -1465,7 +1471,8 @@ async function loadSalesPriceList() {
             }
         });
     } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">Gagal memuat Price List: ${escHtml(err.message)}</td></tr>`;
+        const colSpan = IS_CS_USER ? 8 : 7;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-cell">Gagal memuat Price List: ${escHtml(err.message)}</td></tr>`;
         showToast(err.message, 'error');
     }
 }
@@ -1505,13 +1512,19 @@ function closeSalesPlPdfModal() {
 }
 
 async function handleConfirmSalesDownloadPlPdf() {
-    // Khusus akun Sales hanya diperbolehkan pilihan H1 dan H2
+    // Akun CS boleh pilih HD, H1, H2; akun Sales hanya H1 dan H2
     const tiers = [];
+    if (IS_CS_USER && document.getElementById('splPdfOptHd')?.checked) tiers.push('hd');
     if (document.getElementById('splPdfOptH1')?.checked) tiers.push('h1');
     if (document.getElementById('splPdfOptH2')?.checked) tiers.push('h2');
 
     if (tiers.length === 0) {
-        showToast('Pilih minimal satu tier harga (H1 atau H2).', 'error');
+        showToast(
+            IS_CS_USER
+                ? 'Pilih minimal satu tier harga (HD, H1, atau H2).'
+                : 'Pilih minimal satu tier harga (H1 atau H2).',
+            'error'
+        );
         return;
     }
 
@@ -1539,6 +1552,7 @@ async function handleConfirmSalesDownloadPlPdf() {
             branchConfig: APP_CONFIG,
             filterLabel: buildSalesPlFilterSummary(),
             isSuperAdmin: false,
+            allowHd: IS_CS_USER,
         });
         closeSalesPlPdfModal();
         showToast(`File PDF berhasil diunduh: ${filename}`, 'success');
