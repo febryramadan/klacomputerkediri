@@ -121,6 +121,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                             <span>Penjualan LSI</span>
                         </a>
+                        <a href="#shift-handover" class="nav-item" data-section="shift-handover" id="navShiftHandover">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+                            <span>Serah Terima Setoran Shift</span>
+                        </a>
                         <?php endif; ?>
                         <a href="#section-transactions" class="nav-item" data-section="transactions">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
@@ -2009,6 +2013,12 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </section>
                 </div><!-- /#viewRekapGoogleReview -->
 
+                <?php
+                $shRenderPart = 'view';
+                $shViewClass = 'dashboard-view hidden';
+                require __DIR__ . '/includes/shift_handover_view.php';
+                ?>
+
                 <!-- Modal Edit Total Manual Google Review per Sales -->
                 <div class="modal-overlay hidden" id="grEditTotalModal" role="dialog" aria-modal="true" aria-labelledby="grEditTotalModalTitle">
                     <div class="modal modal-sm">
@@ -2650,6 +2660,11 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/price_list.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list.js') ?>"></script>
     <script src="assets/js/rekap_google_review.js?v=<?= filemtime(__DIR__ . '/assets/js/rekap_google_review.js') ?>"></script>
     <script src="assets/js/convertion_leads.js?v=<?= filemtime(__DIR__ . '/assets/js/convertion_leads.js') ?>"></script>
+    <script src="assets/js/shift_handover.js?v=<?= filemtime(__DIR__ . '/assets/js/shift_handover.js') ?>"></script>
+    <?php
+    $shRenderPart = 'modal';
+    require __DIR__ . '/includes/shift_handover_view.php';
+    ?>
     <?php endif; ?>
 </body>
 </html>

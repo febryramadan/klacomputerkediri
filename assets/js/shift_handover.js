@@ -798,5 +798,104 @@
         loadShiftHandovers();
     }
 
+    function setAdminShiftHandoverView(show) {
+        const shView = document.getElementById('viewShiftHandover');
+        if (!shView) return;
+
+        const mainView = document.getElementById('viewMainDashboard');
+        const agingView = document.getElementById('viewLaptopAging');
+        const prView = document.getElementById('viewPreviewReports');
+        const targetView = document.getElementById('viewTargetSales');
+        const plView = document.getElementById('viewPriceList');
+        const clView = document.getElementById('viewConvertionLeads');
+        const grView = document.getElementById('viewRekapGoogleReview');
+        const lsiView = document.getElementById('viewPenjualanLsi');
+        const mainAct = document.getElementById('topbarMainActions');
+        const agingAct = document.getElementById('topbarAgingActions');
+        const plAct = document.getElementById('topbarPriceListActions');
+        const titleEl = document.getElementById('mainPageTitle');
+        const subEl = document.getElementById('activePeriodLabel');
+
+        if (show) {
+            if (!shState.adminActive && subEl && mainView && !mainView.classList.contains('hidden')) {
+                shState.savedMainSubtitle = subEl.textContent;
+            }
+            shState.adminActive = true;
+            [mainView, agingView, prView, targetView, plView, clView, grView, lsiView].forEach((el) => {
+                if (el) el.classList.add('hidden');
+            });
+            [mainAct, agingAct, plAct].forEach((el) => {
+                if (el) el.classList.add('hidden');
+            });
+            shView.classList.remove('hidden');
+            if (titleEl) titleEl.textContent = 'Serah Terima Setoran Shift';
+            if (subEl) {
+                const branchLabel = (window.APP_CONFIG && window.APP_CONFIG.branch_label) || 'Cabang Kediri';
+                subEl.textContent = `Monitoring & Berita Acara Serah Terima Setoran Shift · ${branchLabel}`;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            initShiftHandoverModule();
+        } else if (shState.adminActive) {
+            shState.adminActive = false;
+            shView.classList.add('hidden');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const shView = document.getElementById('viewShiftHandover');
+        if (!shView || !shView.classList.contains('dashboard-view')) {
+            return;
+        }
+
+        document.querySelectorAll('.sidebar-nav a.nav-item').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                const sec = link.getAttribute('data-section');
+                if (sec === 'shift-handover') {
+                    e.preventDefault();
+                    setAdminShiftHandoverView(true);
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState(null, '', '#shift-handover');
+                    }
+                } else if (
+                    sec !== 'laptop-aging' &&
+                    sec !== 'preview-report-sales' &&
+                    sec !== 'penjualan-lsi' &&
+                    sec !== 'target-sales' &&
+                    sec !== 'price-list' &&
+                    sec !== 'convertion-leads' &&
+                    sec !== 'rekap-google-review'
+                ) {
+                    const wasSh = shState.adminActive;
+                    setAdminShiftHandoverView(false);
+                    if (wasSh) {
+                        const mainView = document.getElementById('viewMainDashboard');
+                        const mainAct = document.getElementById('topbarMainActions');
+                        const titleEl = document.getElementById('mainPageTitle');
+                        const subEl = document.getElementById('activePeriodLabel');
+                        if (mainView) mainView.classList.remove('hidden');
+                        if (mainAct) mainAct.classList.remove('hidden');
+                        if (titleEl) titleEl.textContent = 'Dashboard Penjualan';
+                        if (subEl && shState.savedMainSubtitle) subEl.textContent = shState.savedMainSubtitle;
+
+                        const href = link.getAttribute('href');
+                        if (href && href.startsWith('#')) {
+                            const target = document.querySelector(href);
+                            if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 30);
+                        }
+                    }
+                } else {
+                    setAdminShiftHandoverView(false);
+                }
+            });
+        });
+
+        if (window.location.hash === '#shift-handover') {
+            document.querySelectorAll('.sidebar-nav .nav-item').forEach((n) => n.classList.remove('active'));
+            const navSh = document.getElementById('navShiftHandover');
+            if (navSh) navSh.classList.add('active');
+            setAdminShiftHandoverView(true);
+        }
+    });
+
     window.initShiftHandoverView = initShiftHandoverModule;
 })();
