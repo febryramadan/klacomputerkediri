@@ -125,11 +125,12 @@
         invoices.forEach((inv) => {
             const key = inv.soa || 'Tanpa SOA';
             if (!map.has(key)) {
-                map.set(key, { soa: key, count: 0, laptopQty: 0, total: 0 });
+                map.set(key, { soa: key, count: 0, laptopQty: 0, aksesorisQty: 0, total: 0 });
             }
             const entry = map.get(key);
             entry.count += 1;
             entry.laptopQty += Number(inv.laptop_qty) || 0;
+            entry.aksesorisQty += Number(inv.aksesoris_qty) || 0;
             entry.total += Number(inv.total_transaksi) || 0;
         });
         const list = Array.from(map.values()).sort((a, b) => {
@@ -214,9 +215,13 @@
             return;
         }
 
+        const isAksesorisFilter = soaState.category === 'Aksesoris';
         wrap.innerHTML = breakdown
             .map((item) => {
                 const isActive = soaState.channel === item.soa;
+                const unitPill = isAksesorisFilter
+                    ? `<span class="soa-rank-unit is-aksesoris">${fmtInt(item.aksesorisQty)} Unit Aksesoris</span>`
+                    : `<span class="soa-rank-unit">${fmtInt(item.laptopQty)} Unit Laptop</span>`;
                 return `
                     <button type="button" class="soa-rank-row${isActive ? ' active' : ''}" data-soa-pick="${esc(item.soa)}">
                         <div class="soa-rank-top">
@@ -226,7 +231,7 @@
                             </span>
                             <span class="soa-rank-stats">
                                 <strong>${fmtInt(item.count)} SO</strong>
-                                <span class="soa-rank-unit">${fmtInt(item.laptopQty)} Unit Laptop</span>
+                                ${unitPill}
                                 <span>(${fmtPct(item.pct)})</span>
                                 <span class="soa-rank-omzet">${fmtRp(item.total)}</span>
                             </span>
@@ -289,7 +294,11 @@
                             label: (ctx) => {
                                 const item = breakdown[ctx.dataIndex];
                                 if (!item) return '';
-                                return ` ${item.soa}: ${fmtInt(item.count)} faktur · ${fmtInt(item.laptopQty)} Unit Laptop (${fmtPct(item.pct)}) · ${fmtRp(item.total)}`;
+                                const unitText =
+                                    soaState.category === 'Aksesoris'
+                                        ? `${fmtInt(item.aksesorisQty)} Unit Aksesoris`
+                                        : `${fmtInt(item.laptopQty)} Unit Laptop`;
+                                return ` ${item.soa}: ${fmtInt(item.count)} faktur · ${unitText} (${fmtPct(item.pct)}) · ${fmtRp(item.total)}`;
                             },
                         },
                     },

@@ -118,6 +118,12 @@ function soaIsLaptopCategory(string $kelompok): bool
         || str_contains($k, 'ALL IN ONE');
 }
 
+function soaIsBonusCategory(string $kelompok): bool
+{
+    $k = strtoupper(trim($kelompok));
+    return $k !== '' && (str_starts_with($k, 'BNS') || str_contains($k, 'BONUS'));
+}
+
 function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
 {
     $cfg = getErpConfig();
@@ -201,6 +207,7 @@ function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
             // Kolom [29] = Jumlah IDR pada respons DataTable Report Penjualan ERP
             $jumlah = soaParseAmount($row[29] ?? ($row[28] ?? 0));
             $isLaptop = soaIsLaptopCategory($kelompok);
+            $isBonus = soaIsBonusCategory($kelompok);
 
             if (!isset($fakturMap[$key])) {
                 $fakturMap[$key] = [
@@ -213,6 +220,7 @@ function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
                     'total_transaksi' => 0.0,
                     'total_qty'       => 0,
                     'laptop_qty'      => 0,
+                    'aksesoris_qty'   => 0,
                     'item_count'      => 0,
                 ];
             } else {
@@ -228,6 +236,8 @@ function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
             $fakturMap[$key]['total_qty'] += $qty;
             if ($isLaptop) {
                 $fakturMap[$key]['laptop_qty'] += $qty;
+            } elseif (!$isBonus) {
+                $fakturMap[$key]['aksesoris_qty'] += $qty;
             }
             $fakturMap[$key]['item_count'] += 1;
         }
@@ -244,6 +254,7 @@ function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
                 'total_transaksi' => round((float)$inv['total_transaksi'], 2),
                 'total_qty'       => (int)$inv['total_qty'],
                 'laptop_qty'      => (int)$inv['laptop_qty'],
+                'aksesoris_qty'   => (int)$inv['aksesoris_qty'],
                 'item_count'      => (int)$inv['item_count'],
             ];
         }

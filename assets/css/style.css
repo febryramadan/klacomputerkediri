@@ -7213,6 +7213,12 @@ body.smr-fullscreen-lock {
     white-space: nowrap;
 }
 
+.soa-rank-unit.is-aksesoris {
+    background: rgba(5, 150, 105, 0.1);
+    color: #047857;
+    border-color: rgba(5, 150, 105, 0.22);
+}
+
 .soa-rank-stats strong {
     color: var(--text-primary);
 }
