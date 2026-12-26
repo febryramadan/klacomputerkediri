@@ -13,6 +13,7 @@ config/.erp_realtime_report.lock
 config/.smr_autosync_state.json
 config/.smr_autosync.lock
 config/.auth_secret.key
+config/.wa_crm_api_key
 config/.sessions/
 
 # OS & Editor files

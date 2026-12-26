@@ -660,6 +660,7 @@ function setPenjualanLsiView(show) {
     const grView = document.getElementById('viewRekapGoogleReview');
     const shView = document.getElementById('viewShiftHandover');
     const soaView = document.getElementById('viewReportSoa');
+    const waCrmView = document.getElementById('viewWaCrm');
     const lsiView = document.getElementById('viewPenjualanLsi');
     const titleEl = document.getElementById('mainPageTitle');
     const subEl = document.getElementById('activePeriodLabel');
@@ -684,6 +685,7 @@ function setPenjualanLsiView(show) {
         if (grView) grView.classList.add('hidden');
         if (shView) shView.classList.add('hidden');
         if (soaView) soaView.classList.add('hidden');
+        if (waCrmView) waCrmView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
         if (plAct) plAct.classList.add('hidden');
@@ -710,6 +712,7 @@ function setTargetSalesView(show) {
     const grView = document.getElementById('viewRekapGoogleReview');
     const shView = document.getElementById('viewShiftHandover');
     const soaView = document.getElementById('viewReportSoa');
+    const waCrmView = document.getElementById('viewWaCrm');
     const targetView = document.getElementById('viewTargetSales');
     const titleEl = document.getElementById('mainPageTitle');
     const subEl = document.getElementById('activePeriodLabel');
@@ -734,6 +737,7 @@ function setTargetSalesView(show) {
         if (grView) grView.classList.add('hidden');
         if (shView) shView.classList.add('hidden');
         if (soaView) soaView.classList.add('hidden');
+        if (waCrmView) waCrmView.classList.add('hidden');
         if (mainAct) mainAct.classList.add('hidden');
         if (agingAct) agingAct.classList.add('hidden');
         if (plAct) plAct.classList.add('hidden');
@@ -2605,7 +2609,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#target-sales');
                 }
-            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'convertion-leads' && sec !== 'rekap-google-review' && sec !== 'shift-handover' && sec !== 'report-soa') {
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'convertion-leads' && sec !== 'rekap-google-review' && sec !== 'shift-handover' && sec !== 'report-soa' && sec !== 'wa-crm') {
                 const wasStandalone = state.lsiActiveView || state.targetActiveView;
                 setPenjualanLsiView(false);
                 setTargetSalesView(false);

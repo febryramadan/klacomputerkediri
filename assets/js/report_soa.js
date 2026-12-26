@@ -470,6 +470,7 @@
             'viewRekapGoogleReview',
             'viewPenjualanLsi',
             'viewShiftHandover',
+            'viewWaCrm',
         ];
         const topbarActs = ['topbarMainActions', 'topbarAgingActions', 'topbarPriceListActions'];
         const titleEl = $('mainPageTitle');
@@ -525,7 +526,8 @@
                     sec !== 'price-list' &&
                     sec !== 'convertion-leads' &&
                     sec !== 'rekap-google-review' &&
-                    sec !== 'shift-handover'
+                    sec !== 'shift-handover' &&
+                    sec !== 'wa-crm'
                 ) {
                     const wasSoa = soaState.activeView;
                     setReportSoaView(false);

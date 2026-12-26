@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KLA Kediri — WA Mini-CRM</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="sp-shell">
+    <!-- Header -->
+    <header class="sp-header">
+      <div class="sp-brand">
+        <img src="icons/icon48.png" alt="KLA" class="sp-logo">
+        <div>
+          <div class="sp-title">KLA WA Mini-CRM</div>
+          <div class="sp-sub">Store Kediri &middot; WhatsApp Tracker</div>
+        </div>
+      </div>
+      <div class="sp-head-actions">
+        <button type="button" id="btnScanChat" class="sp-icon-btn" title="Scan Ulang Chat Aktif">&#x21bb;</button>
+        <button type="button" id="btnToggleSettings" class="sp-icon-btn" title="Pengaturan Server & API Key">&#9881;</button>
+      </div>
+    </header>
+
+    <!-- Settings Panel (Collapsible) -->
+    <section id="settingsPanel" class="sp-card sp-settings hidden">
+      <div class="sp-card-title">Pengaturan Koneksi Dashboard</div>
+      <div class="sp-field">
+        <label for="cfgServerUrl">Server URL Dashboard</label>
+        <input type="text" id="cfgServerUrl" placeholder="http://localhost/klacomputer-kediri">
+      </div>
+      <div class="sp-field">
+        <label for="cfgApiKey">API Key Extension (dari Admin &rarr; CRM WhatsApp)</label>
+        <input type="text" id="cfgApiKey" placeholder="KLA-WACRM-...">
+      </div>
+      <div class="sp-row-2">
+        <button type="button" id="btnSaveSettings" class="sp-btn sp-btn-primary">Simpan &amp; Tes</button>
+        <button type="button" id="btnCloseSettings" class="sp-btn sp-btn-outline">Tutup</button>
+      </div>
+      <div id="settingsStatus" class="sp-hint"></div>
+    </section>
+
+    <!-- Status Banner -->
+    <div id="chatStatusBanner" class="sp-banner is-idle">
+      Buka salah satu chat di WhatsApp Web untuk membaca kontak &amp; pesan otomatis.
+    </div>
+
+    <!-- Auto-Kategori & Preview 5-10 Pesan Terakhir -->
+    <section class="sp-card">
+      <div class="sp-card-head">
+        <span class="sp-card-title">Deteksi Chat Terakhir</span>
+        <span id="autoCatBadge" class="sp-pill">Auto: -</span>
+      </div>
+      <div id="matchedKeywordsWrap" class="sp-kw-list"></div>
+      <details class="sp-msg-details">
+        <summary id="msgCountSummary">Lihat pesan terakhir (0 pesan)</summary>
+        <div id="lastMessagesBox" class="sp-msg-list"></div>
+      </details>
+    </section>
+
+    <!-- Form Input Cepat Mini-CRM -->
+    <form id="crmForm" class="sp-card sp-form" autocomplete="off">
+      <input type="hidden" id="leadId" value="">
+      <div class="sp-card-head">
+        <span class="sp-card-title">Input Cepat Mini-CRM</span>
+        <span id="recordModeBadge" class="sp-pill is-new">Lead Baru</span>
+      </div>
+
+      <div class="sp-field">
+        <label for="inpNama">Nama Pelanggan <span class="req">*</span></label>
+        <input type="text" id="inpNama" required placeholder="Otomatis dari header chat">
+      </div>
+
+      <div class="sp-field">
+        <label for="inpNoWa">Nomor WA</label>
+        <input type="text" id="inpNoWa" placeholder="62812xxxxxxx">
+      </div>
+
+      <div class="sp-row-2">
+        <div class="sp-field">
+          <label for="inpKategori">Kategori</label>
+          <select id="inpKategori">
+            <option value="Laptop">Laptop</option>
+            <option value="Aksesoris">Aksesoris</option>
+            <option value="PC Rakitan">PC Rakitan</option>
+            <option value="Lainnya / Servis">Lainnya / Servis</option>
+          </select>
+        </div>
+
+        <div class="sp-field">
+          <label for="inpStatus">Status</label>
+          <select id="inpStatus">
+            <option value="Chat Masuk">Chat Masuk</option>
+            <option value="Pending">Pending</option>
+            <option value="Follow-Up">Follow-Up</option>
+            <option value="Deal">Deal</option>
+            <option value="Loss">Loss / Batal</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Conditional: Status = Deal -->
+      <div id="dealSection" class="sp-cond-box is-deal hidden">
+        <div class="sp-cond-title">Detail Transaksi Deal</div>
+        <div class="sp-field">
+          <label for="inpItemTerjual">Item Terjual</label>
+          <input type="text" id="inpItemTerjual" placeholder="Contoh: Asus Vivobook Go 14">
+        </div>
+        <div class="sp-field">
+          <label for="inpNominal">Nominal (Rp)</label>
+          <input type="text" inputmode="numeric" id="inpNominal" placeholder="0">
+        </div>
+      </div>
+
+      <!-- Conditional: Status = Loss / Batal -->
+      <div id="lossSection" class="sp-cond-box is-loss hidden">
+        <div class="sp-cond-title">Alasan Batal / Loss</div>
+        <div class="sp-field">
+          <label for="inpAlasanBatal">Pilih Alasan Batal</label>
+          <select id="inpAlasanBatal">
+            <option value="">-- Pilih Alasan --</option>
+            <option value="Stok Kosong">Stok Kosong</option>
+            <option value="Harga/Budget">Harga/Budget</option>
+            <option value="Cari Merek Lain">Cari Merek Lain</option>
+            <option value="No Respon">No Respon</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Prioritas Follow Up + Jadwal -->
+      <label class="sp-toggle-row">
+        <input type="checkbox" id="inpPrioritas">
+        <span><strong>Prioritas Follow-Up</strong> (tandai urgent)</span>
+      </label>
+
+      <div class="sp-field">
+        <label for="inpJadwal">Jadwal Follow-Up (Tanggal &amp; Jam)</label>
+        <input type="datetime-local" id="inpJadwal">
+      </div>
+
+      <!-- Nama CS (Dropdown Customizable) -->
+      <div class="sp-field">
+        <div class="sp-label-row">
+          <label for="inpNamaCs">Nama CS</label>
+          <button type="button" id="btnAddCsToggle" class="sp-link-btn">+ Tambah CS</button>
+        </div>
+        <select id="inpNamaCs">
+          <option value="">-- Pilih Nama CS --</option>
+        </select>
+        <div id="addCsBox" class="sp-inline-add hidden">
+          <input type="text" id="inpNewCsName" placeholder="Ketik nama CS baru...">
+          <button type="button" id="btnConfirmAddCs" class="sp-btn sp-btn-primary sp-btn-xs">Tambah</button>
+        </div>
+      </div>
+
+      <!-- Catatan Singkat -->
+      <div class="sp-field">
+        <label for="inpCatatan">Catatan Singkat</label>
+        <textarea id="inpCatatan" rows="3" placeholder="Misal: cari laptop 6jt buat kuliah, mau cek stok besok..."></textarea>
+      </div>
+
+      <!-- Tombol Utama -->
+      <div class="sp-actions">
+        <button type="submit" id="btnSaveLead" class="sp-btn sp-btn-primary">Simpan / Update Data</button>
+        <button type="button" id="btnOpenDashboard" class="sp-btn sp-btn-outline">Buka Dashboard Lengkap</button>
+      </div>
+    </form>
+
+    <div id="toastBox" class="sp-toast hidden"></div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

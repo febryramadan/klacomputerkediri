@@ -90,7 +90,7 @@ function getDbConnection(): PDO
         }
     }
 
-    $schemaMarker = __DIR__ . '/.schema_v13_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
+    $schemaMarker = __DIR__ . '/.schema_v14_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.ok';
 
     try {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', DB_HOST, DB_PORT, DB_NAME, DB_CHARSET);
@@ -462,6 +462,37 @@ function ensureSchemaAndSeed(PDO $pdo, bool $autoSeedIfEmpty = false): void
           UNIQUE KEY `uniq_no_ba` (`no_berita_acara`),
           KEY `idx_sch_tanggal` (`tanggal`),
           KEY `idx_sch_status` (`status_konfirmasi`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    // Tabel Mini-CRM WhatsApp Store Kediri (sinkron dengan Chrome Extension Side Panel)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `wa_crm_leads` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `wa_key` VARCHAR(120) NOT NULL,
+          `nama_pelanggan` VARCHAR(150) NOT NULL,
+          `no_wa` VARCHAR(40) DEFAULT NULL,
+          `kategori` ENUM('Laptop', 'Aksesoris', 'PC Rakitan', 'Lainnya / Servis') NOT NULL DEFAULT 'Lainnya / Servis',
+          `status` ENUM('Chat Masuk', 'Pending', 'Follow-Up', 'Deal', 'Loss') NOT NULL DEFAULT 'Chat Masuk',
+          `prioritas_followup` TINYINT(1) NOT NULL DEFAULT 0,
+          `jadwal_followup` DATETIME DEFAULT NULL,
+          `nama_cs` VARCHAR(120) DEFAULT NULL,
+          `catatan` TEXT DEFAULT NULL,
+          `item_terjual` VARCHAR(255) DEFAULT NULL,
+          `nominal_deal` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+          `alasan_batal` VARCHAR(120) DEFAULT NULL,
+          `auto_kategori` VARCHAR(60) DEFAULT NULL,
+          `last_messages_json` TEXT DEFAULT NULL,
+          `created_by` VARCHAR(100) DEFAULT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uniq_wa_key` (`wa_key`),
+          KEY `idx_wacrm_status` (`status`),
+          KEY `idx_wacrm_kategori` (`kategori`),
+          KEY `idx_wacrm_cs` (`nama_cs`),
+          KEY `idx_wacrm_prio` (`prioritas_followup`, `jadwal_followup`),
+          KEY `idx_wacrm_updated` (`updated_at`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
