@@ -212,6 +212,7 @@ function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
                     'has_laptop'      => $isLaptop,
                     'total_transaksi' => 0.0,
                     'total_qty'       => 0,
+                    'laptop_qty'      => 0,
                     'item_count'      => 0,
                 ];
             } else {
@@ -225,6 +226,9 @@ function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
 
             $fakturMap[$key]['total_transaksi'] += $jumlah;
             $fakturMap[$key]['total_qty'] += $qty;
+            if ($isLaptop) {
+                $fakturMap[$key]['laptop_qty'] += $qty;
+            }
             $fakturMap[$key]['item_count'] += 1;
         }
 
@@ -239,6 +243,7 @@ function soaFetchErpReportPenjualan(string $monthStart, string $monthEnd): array
                 'kategori'        => $inv['has_laptop'] ? 'Laptop' : 'Aksesoris',
                 'total_transaksi' => round((float)$inv['total_transaksi'], 2),
                 'total_qty'       => (int)$inv['total_qty'],
+                'laptop_qty'      => (int)$inv['laptop_qty'],
                 'item_count'      => (int)$inv['item_count'],
             ];
         }
