@@ -7,6 +7,7 @@
 (() => {
     const API_WACRM = 'api/wa_crm.php';
     const APP_CFG = window.APP_CONFIG || { branch_label: 'Cabang Kediri' };
+    const IS_ADMIN = (window.CURRENT_USER || {}).role === 'super_admin';
     const $ = (id) => document.getElementById(id);
 
     const crmState = {
@@ -161,7 +162,7 @@
                         <td class="text-right">
                             <div class="sh-table-actions">
                                 <button type="button" class="btn btn-outline btn-sm" data-wacrm-act="edit" data-wacrm-id="${it.id}">Edit</button>
-                                <button type="button" class="btn btn-ghost btn-sm" data-wacrm-act="delete" data-wacrm-id="${it.id}" style="color:var(--rose);">Hapus</button>
+                                ${IS_ADMIN ? `<button type="button" class="btn btn-ghost btn-sm" data-wacrm-act="delete" data-wacrm-id="${it.id}" style="color:var(--rose);">Hapus</button>` : ''}
                             </div>
                         </td>
                     </tr>
@@ -460,10 +461,12 @@
             }
         });
 
-        if (window.location.hash === '#wa-crm') {
+        if (window.location.hash === '#wa-crm' && $('viewWaCrm')?.classList.contains('dashboard-view')) {
             document.querySelectorAll('.sidebar-nav .nav-item').forEach((n) => n.classList.remove('active'));
             $('navWaCrm')?.classList.add('active');
             setWaCrmView(true);
         }
     });
+
+    window.initWaCrmView = loadWaCrmData;
 })();

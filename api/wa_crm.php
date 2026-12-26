@@ -89,14 +89,15 @@ function waCrmAuthenticate(): array
     }
 
     $user = requireAuthApi();
-    if (($user['role'] ?? '') !== 'super_admin') {
-        waCrmJson(['success' => false, 'message' => 'Akses ditolak. Dashboard CRM WhatsApp hanya tersedia untuk Super Admin.'], 403);
+    $role = (string)($user['role'] ?? '');
+    if (!in_array($role, ['super_admin', 'cs'], true)) {
+        waCrmJson(['success' => false, 'message' => 'Akses ditolak. CRM WhatsApp hanya tersedia untuk Admin dan CS.'], 403);
     }
 
     return [
-        'mode'  => 'admin',
-        'role'  => 'super_admin',
-        'actor' => (string)($user['nama_lengkap'] ?? $user['username'] ?? 'Admin'),
+        'mode'  => $role === 'super_admin' ? 'admin' : 'cs',
+        'role'  => $role,
+        'actor' => (string)($user['nama_lengkap'] ?? $user['username'] ?? 'User'),
         'user'  => $user,
     ];
 }
@@ -246,7 +247,7 @@ try {
             'success' => true,
             'cs_list' => waCrmCollectCsList($pdo),
         ];
-        if ($auth['mode'] === 'admin') {
+        if (in_array($auth['mode'], ['admin', 'cs'], true)) {
             $payload['api_key'] = waCrmGetApiKey();
         }
         waCrmJson($payload);

@@ -1565,10 +1565,10 @@ async function handleConfirmSalesDownloadPlPdf() {
 }
 
 function switchSalesView(viewName) {
-    if (IS_CS_USER && !['pencapaian', 'aging', 'pricelist', 'shift-handover'].includes(viewName)) {
+    if (IS_CS_USER && !['pencapaian', 'aging', 'pricelist', 'shift-handover', 'wa-crm'].includes(viewName)) {
         viewName = 'pencapaian';
     }
-    if (!IS_CS_USER && viewName === 'shift-handover') {
+    if (!IS_CS_USER && (viewName === 'shift-handover' || viewName === 'wa-crm')) {
         viewName = 'pencapaian';
     }
 
@@ -1577,12 +1577,14 @@ function switchSalesView(viewName) {
     const viewAging = document.getElementById('viewAging');
     const viewPriceList = document.getElementById('viewSalesPriceList');
     const viewShiftHandover = document.getElementById('viewShiftHandover');
+    const viewWaCrm = document.getElementById('viewWaCrm');
     const viewProfil = document.getElementById('viewProfil');
     const navPencapaian = document.getElementById('navPencapaian');
     const navReport = document.getElementById('navReport');
     const navAging = document.getElementById('navAging');
     const navPriceList = document.getElementById('navSalesPriceList');
     const navShiftHandover = document.getElementById('navShiftHandover');
+    const navWaCrm = document.getElementById('navWaCrm');
     const navProfil = document.getElementById('navProfil');
     const pageTitle = document.getElementById('salesPageTitle');
 
@@ -1591,6 +1593,7 @@ function switchSalesView(viewName) {
     if (viewAging) viewAging.classList.toggle('hidden', viewName !== 'aging');
     if (viewPriceList) viewPriceList.classList.toggle('hidden', viewName !== 'pricelist');
     if (viewShiftHandover) viewShiftHandover.classList.toggle('hidden', viewName !== 'shift-handover');
+    if (viewWaCrm) viewWaCrm.classList.toggle('hidden', viewName !== 'wa-crm');
     if (viewProfil) viewProfil.classList.toggle('hidden', viewName !== 'profil');
 
     if (navPencapaian) navPencapaian.classList.toggle('active', viewName === 'pencapaian');
@@ -1598,6 +1601,7 @@ function switchSalesView(viewName) {
     if (navAging) navAging.classList.toggle('active', viewName === 'aging');
     if (navPriceList) navPriceList.classList.toggle('active', viewName === 'pricelist');
     if (navShiftHandover) navShiftHandover.classList.toggle('active', viewName === 'shift-handover');
+    if (navWaCrm) navWaCrm.classList.toggle('active', viewName === 'wa-crm');
     if (navProfil) navProfil.classList.toggle('active', viewName === 'profil');
 
     const globalLsiWrap = document.getElementById('salesGlobalLsiWrap');
@@ -1609,6 +1613,7 @@ function switchSalesView(viewName) {
         aging: 'List Laptop Aging',
         pricelist: 'Price List',
         'shift-handover': 'Serah Terima Setoran Shift',
+        'wa-crm': 'CRM WhatsApp',
         profil: 'Edit Profil',
     };
     if (pageTitle) pageTitle.textContent = titles[viewName] || (IS_CS_USER ? 'Dashboard Store' : 'Pencapaian Sales');
@@ -1624,6 +1629,9 @@ function switchSalesView(viewName) {
     }
     if (viewName === 'shift-handover' && IS_CS_USER && typeof window.initShiftHandoverView === 'function') {
         window.initShiftHandoverView();
+    }
+    if (viewName === 'wa-crm' && IS_CS_USER && typeof window.initWaCrmView === 'function') {
+        window.initWaCrmView();
     }
 }
 
@@ -1725,6 +1733,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (navShiftHandoverBtn) {
         navShiftHandoverBtn.addEventListener('click', () => {
             switchSalesView('shift-handover');
+            toggleSidebar(false);
+        });
+    }
+    const navWaCrmBtn = document.getElementById('navWaCrm');
+    if (navWaCrmBtn) {
+        navWaCrmBtn.addEventListener('click', () => {
+            switchSalesView('wa-crm');
             toggleSidebar(false);
         });
     }
