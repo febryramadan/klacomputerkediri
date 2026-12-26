@@ -322,12 +322,44 @@ try {
             }
         }
 
-        // Kumpulkan saran nama CS dari tabel users (role cs) + riwayat serah terima sebelumnya
+        // Daftar resmi penerima (KHUSUS role super_admin & cs aktif) untuk dropdown CS Menerima (Shift Siang)
+        $penerimaUsers = [];
+        try {
+            $uStmt = $pdo->query("
+                SELECT TRIM(nama_lengkap) AS nama_lengkap, role
+                FROM users
+                WHERE role IN ('super_admin', 'cs')
+                  AND is_active = 1
+                  AND nama_lengkap IS NOT NULL
+                  AND TRIM(nama_lengkap) <> ''
+                ORDER BY CASE WHEN role = 'cs' THEN 0 ELSE 1 END, nama_lengkap ASC
+            ");
+            $seenPenerima = [];
+            foreach ($uStmt->fetchAll(PDO::FETCH_ASSOC) as $u) {
+                $nm = trim((string)($u['nama_lengkap'] ?? ''));
+                $rl = (string)($u['role'] ?? '');
+                if ($nm === '') {
+                    continue;
+                }
+                $key = mb_strtolower($nm);
+                if (isset($seenPenerima[$key])) {
+                    continue;
+                }
+                $seenPenerima[$key] = true;
+                $penerimaUsers[] = [
+                    'nama_lengkap' => $nm,
+                    'role'         => $rl,
+                    'role_label'   => $rl === 'super_admin' ? 'Admin' : 'CS',
+                ];
+            }
+        } catch (Throwable $ignored) {
+        }
+
+        // Kumpulkan saran nama CS dari tabel users (role cs & super_admin) + riwayat serah terima sebelumnya
         $csNamesMap = [];
         $nameQueries = [
-            "SELECT DISTINCT TRIM(nama_lengkap) FROM users WHERE role = 'cs' AND is_active = 1 AND nama_lengkap IS NOT NULL AND TRIM(nama_lengkap) <> ''",
+            "SELECT DISTINCT TRIM(nama_lengkap) FROM users WHERE role IN ('cs', 'super_admin') AND is_active = 1 AND nama_lengkap IS NOT NULL AND TRIM(nama_lengkap) <> ''",
             "SELECT DISTINCT TRIM(cs_penyerah) FROM shift_cash_handovers WHERE cs_penyerah <> ''",
-            "SELECT DISTINCT TRIM(cs_penerima) FROM shift_cash_handovers WHERE cs_penerima <> ''",
         ];
         foreach ($nameQueries as $sql) {
             try {
@@ -363,7 +395,8 @@ try {
                 'status'    => $status,
                 'search'    => $search,
             ],
-            'cs_users' => $csUsers,
+            'cs_users'       => $csUsers,
+            'penerima_users' => $penerimaUsers,
         ]);
     }
 

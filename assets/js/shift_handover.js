@@ -11,6 +11,7 @@
     const shState = {
         initialized: false,
         items: [],
+        penerimaUsers: [],
         activeDetailItem: null,
         lastErpMeta: null,
         filters: {
@@ -325,7 +326,7 @@
         document.getElementById('shTanggal').value = item.tanggal || getNowDateIso();
         document.getElementById('shWaktu').value = item.waktu_serah_terima || getNowTimeHm();
         document.getElementById('shCsPenyerah').value = item.cs_penyerah || '';
-        document.getElementById('shCsPenerima').value = item.cs_penerima || '';
+        populatePenerimaSelect(shState.penerimaUsers, item.cs_penerima || '');
         document.getElementById('shTotalFisik').value = item.total_fisik > 0 ? fmtInt(item.total_fisik) : '';
         document.getElementById('shSaldoSistem').value = item.saldo_sistem > 0 ? fmtInt(item.saldo_sistem) : '0';
         document.getElementById('shModalKasir').value = item.modal_kasir > 0 ? fmtInt(item.modal_kasir) : '';
@@ -485,6 +486,31 @@
         dl.innerHTML = unique.map((n) => `<option value="${esc(n)}"></option>`).join('');
     }
 
+    function populatePenerimaSelect(users, selectedVal = null) {
+        const sel = document.getElementById('shCsPenerima');
+        if (!sel) return;
+        const currentVal = selectedVal !== null ? String(selectedVal) : String(sel.value || '');
+        const list = Array.isArray(users) ? users : [];
+
+        const options = ['<option value="">-- Pilih Penerima (Admin / CS) --</option>'];
+        let foundCurrent = false;
+
+        list.forEach((u) => {
+            const nama = String(u.nama_lengkap || '').trim();
+            if (!nama) return;
+            const roleLabel = u.role_label || (u.role === 'super_admin' ? 'Admin' : 'CS');
+            const isSel = currentVal !== '' && nama.toLowerCase() === currentVal.toLowerCase();
+            if (isSel) foundCurrent = true;
+            options.push(`<option value="${esc(nama)}"${isSel ? ' selected' : ''}>${esc(nama)} (${esc(roleLabel)})</option>`);
+        });
+
+        if (currentVal !== '' && !foundCurrent) {
+            options.push(`<option value="${esc(currentVal)}" selected>${esc(currentVal)}</option>`);
+        }
+
+        sel.innerHTML = options.join('');
+    }
+
     function renderHistoryTable(items) {
         const tbody = document.getElementById('shHistoryBody');
         if (!tbody) return;
@@ -596,8 +622,10 @@
         try {
             const res = await shFetchJson(`${API_SHIFT_HANDOVER}?${params.toString()}`);
             shState.items = Array.isArray(res.items) ? res.items : [];
+            shState.penerimaUsers = Array.isArray(res.penerima_users) ? res.penerima_users : [];
             renderSummaryKpis(res.summary);
             populateCsDatalist(res.cs_users);
+            populatePenerimaSelect(shState.penerimaUsers);
             renderHistoryTable(shState.items);
         } catch (err) {
             notify(err.message, 'error');

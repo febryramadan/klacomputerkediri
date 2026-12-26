@@ -132,7 +132,9 @@ $shContainerClass = $shViewClass ?? 'sales-view hidden';
                         </div>
                         <div class="form-group">
                             <label for="shCsPenerima">CS Menerima (Shift Siang) <span class="req">*</span></label>
-                            <input type="text" id="shCsPenerima" list="shCsNameList" class="form-control" placeholder="Nama CS Shift Siang" required maxlength="150">
+                            <select id="shCsPenerima" class="form-control" required>
+                                <option value="">-- Pilih Penerima (Admin / CS) --</option>
+                            </select>
                         </div>
                     </div>
 
