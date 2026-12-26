@@ -838,6 +838,7 @@
         const clView = document.getElementById('viewConvertionLeads');
         const grView = document.getElementById('viewRekapGoogleReview');
         const lsiView = document.getElementById('viewPenjualanLsi');
+        const soaView = document.getElementById('viewReportSoa');
         const mainAct = document.getElementById('topbarMainActions');
         const agingAct = document.getElementById('topbarAgingActions');
         const plAct = document.getElementById('topbarPriceListActions');
@@ -849,7 +850,7 @@
                 shState.savedMainSubtitle = subEl.textContent;
             }
             shState.adminActive = true;
-            [mainView, agingView, prView, targetView, plView, clView, grView, lsiView].forEach((el) => {
+            [mainView, agingView, prView, targetView, plView, clView, grView, lsiView, soaView].forEach((el) => {
                 if (el) el.classList.add('hidden');
             });
             [mainAct, agingAct, plAct].forEach((el) => {
@@ -891,7 +892,8 @@
                     sec !== 'target-sales' &&
                     sec !== 'price-list' &&
                     sec !== 'convertion-leads' &&
-                    sec !== 'rekap-google-review'
+                    sec !== 'rekap-google-review' &&
+                    sec !== 'report-soa'
                 ) {
                     const wasSh = shState.adminActive;
                     setAdminShiftHandoverView(false);

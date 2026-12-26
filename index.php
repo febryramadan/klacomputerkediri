@@ -125,6 +125,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
                             <span>Serah Terima Setoran Shift</span>
                         </a>
+                        <a href="#report-soa" class="nav-item" data-section="report-soa" id="navReportSoa">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/><path d="M3.6 9h4.4"/></svg>
+                            <span>Report SOA</span>
+                        </a>
                         <?php endif; ?>
                         <a href="#section-transactions" class="nav-item" data-section="transactions">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
@@ -2019,6 +2023,179 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                 require __DIR__ . '/includes/shift_handover_view.php';
                 ?>
 
+                <!-- VIEW KHUSUS SUPER ADMIN: REPORT SOA (ERP REPORT PENJUALAN OFFLINE) -->
+                <div id="viewReportSoa" class="dashboard-view hidden">
+                    <!-- Glassmorphic Hero & Filter Controls -->
+                    <section class="dashboard-section">
+                        <div class="soa-glass-hero">
+                            <div class="soa-hero-top">
+                                <div>
+                                    <div class="soa-hero-eyebrow">
+                                        <span class="soa-live-dot"></span>
+                                        <span>ERP Report Penjualan &middot; <?= $branchLabelEsc ?> &middot; Offline</span>
+                                    </div>
+                                    <h2 class="soa-hero-title">Report SOA (Source of Awareness)</h2>
+                                    <p class="soa-hero-sub" id="soaHeroSub">Menampilkan 1 Nomor Faktur = 1 SOA beserta Total Transaksi dari ERP KLA</p>
+                                </div>
+                                <div class="soa-hero-actions">
+                                    <select id="soaFilterBulan" class="soa-glass-select" aria-label="Pilih Bulan">
+                                        <option value="1">Januari</option>
+                                        <option value="2">Februari</option>
+                                        <option value="3">Maret</option>
+                                        <option value="4">April</option>
+                                        <option value="5">Mei</option>
+                                        <option value="6">Juni</option>
+                                        <option value="7">Juli</option>
+                                        <option value="8">Agustus</option>
+                                        <option value="9">September</option>
+                                        <option value="10">Oktober</option>
+                                        <option value="11">November</option>
+                                        <option value="12">Desember</option>
+                                    </select>
+                                    <select id="soaFilterTahun" class="soa-glass-select" aria-label="Pilih Tahun"></select>
+                                    <button type="button" class="btn btn-outline btn-sm soa-glass-btn" id="btnSoaCurrentMonth">Bulan Ini</button>
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnSoaRefreshErp">
+                                        <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        <span id="btnSoaRefreshErpText">Sync ERP</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Segmented Category Filter (Semua / Laptop / Aksesoris) + SOA & Search -->
+                            <div class="soa-filter-strip">
+                                <div class="soa-cat-segmented" role="tablist" aria-label="Filter Kategori Barang">
+                                    <button type="button" class="soa-cat-pill active" data-soa-cat="ALL" role="tab" aria-selected="true">
+                                        <span>Semua</span>
+                                        <strong class="soa-pill-count" id="soaCountAll">0</strong>
+                                    </button>
+                                    <button type="button" class="soa-cat-pill" data-soa-cat="Laptop" role="tab" aria-selected="false" title="Laptop, Tablet, Prosesor, PC/AIO">
+                                        <span>Laptop</span>
+                                        <strong class="soa-pill-count" id="soaCountLaptop">0</strong>
+                                    </button>
+                                    <button type="button" class="soa-cat-pill" data-soa-cat="Aksesoris" role="tab" aria-selected="false" title="Selain Laptop, Tablet, Prosesor, PC/AIO">
+                                        <span>Aksesoris</span>
+                                        <strong class="soa-pill-count" id="soaCountAksesoris">0</strong>
+                                    </button>
+                                </div>
+
+                                <div class="soa-filter-right">
+                                    <select id="soaFilterChannel" class="soa-glass-select" aria-label="Filter Kanal SOA">
+                                        <option value="ALL">Semua SOA</option>
+                                    </select>
+                                    <div class="soa-search-box">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        <input type="text" id="soaSearchInput" placeholder="Cari No. Faktur, SOA, customer, sales...">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Glassmorphic KPI Cards -->
+                    <section class="dashboard-section">
+                        <div class="soa-kpi-grid">
+                            <article class="soa-glass-kpi">
+                                <div class="soa-kpi-label">Total Faktur (SO)</div>
+                                <div class="soa-kpi-value" id="soaKpiFaktur">0</div>
+                                <div class="soa-kpi-sub" id="soaKpiFakturSub">0 Laptop &middot; 0 Aksesoris</div>
+                            </article>
+                            <article class="soa-glass-kpi">
+                                <div class="soa-kpi-label">Total Transaksi</div>
+                                <div class="soa-kpi-value" id="soaKpiOmzet">Rp 0</div>
+                                <div class="soa-kpi-sub" id="soaKpiAvgSub">Rata-rata Rp 0 / faktur</div>
+                            </article>
+                            <article class="soa-glass-kpi">
+                                <div class="soa-kpi-label">Top SOA Terbanyak</div>
+                                <div class="soa-kpi-value soa-kpi-name" id="soaKpiTopName">-</div>
+                                <div class="soa-kpi-sub" id="soaKpiTopSub">0 faktur (0,0%)</div>
+                            </article>
+                            <article class="soa-glass-kpi">
+                                <div class="soa-kpi-label">Kanal SOA Aktif</div>
+                                <div class="soa-kpi-value" id="soaKpiChannelCount">0</div>
+                                <div class="soa-kpi-sub" id="soaKpiSyncMeta">Menunggu sinkronisasi ERP...</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Glassmorphic Analytics: Breakdown per SOA + Chart -->
+                    <section class="dashboard-section">
+                        <div class="soa-analytics-grid">
+                            <div class="soa-glass-card">
+                                <div class="soa-card-head">
+                                    <div>
+                                        <h3 class="card-title">Ringkasan per SOA</h3>
+                                        <p class="card-desc">Klik salah satu kanal SOA untuk memfilter tabel faktur di bawah</p>
+                                    </div>
+                                    <button type="button" class="btn btn-ghost btn-sm hidden" id="btnSoaClearChannel">Tampilkan Semua SOA</button>
+                                </div>
+                                <div class="soa-rank-list" id="soaRankList">
+                                    <div class="empty-cell">Memuat data SOA dari ERP...</div>
+                                </div>
+                            </div>
+
+                            <div class="soa-glass-card">
+                                <div class="soa-card-head">
+                                    <div>
+                                        <h3 class="card-title">Distribusi Faktur per SOA</h3>
+                                        <p class="card-desc">Proporsi jumlah nomor faktur berdasarkan sumber informasi customer</p>
+                                    </div>
+                                </div>
+                                <div class="soa-chart-wrap">
+                                    <canvas id="soaDistributionChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Glassmorphic Table: 1 Nomor Faktur = 1 SOA & Total Transaksi -->
+                    <section class="dashboard-section">
+                        <div class="soa-glass-card">
+                            <div class="soa-card-head">
+                                <div>
+                                    <h3 class="card-title">Daftar Nomor Faktur &amp; SOA</h3>
+                                    <p class="card-desc" id="soaTableMeta">1 Nomor Faktur = 1 SOA &middot; Kategori Laptop mencakup Laptop, Tablet, Prosesor, dan PC/AIO</p>
+                                </div>
+                                <div class="card-header-actions">
+                                    <label class="inline-label">
+                                        Tampilkan
+                                        <select id="soaPerPage" class="form-control form-control-sm">
+                                            <option value="25" selected>25</option>
+                                            <option value="50">50</option>
+                                            <option value="100">100</option>
+                                            <option value="ALL">Semua</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="data-table" id="soaInvoiceTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-no">#</th>
+                                            <th>Nomor Faktur</th>
+                                            <th>Tanggal</th>
+                                            <th>SOA</th>
+                                            <th class="text-center">Kategori</th>
+                                            <th>Customer &amp; Sales</th>
+                                            <th class="text-right">Total Transaksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="soaInvoiceBody">
+                                        <tr><td colspan="7" class="empty-cell">Memuat data Report SOA dari ERP...</td></tr>
+                                    </tbody>
+                                    <tfoot id="soaInvoiceFoot"></tfoot>
+                                </table>
+                            </div>
+
+                            <div class="pagination-bar">
+                                <div class="pagination-info" id="soaPaginationInfo">Menampilkan 0 faktur</div>
+                                <div class="pagination-controls" id="soaPaginationControls"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div><!-- /#viewReportSoa -->
+
                 <!-- Modal Edit Total Manual Google Review per Sales -->
                 <div class="modal-overlay hidden" id="grEditTotalModal" role="dialog" aria-modal="true" aria-labelledby="grEditTotalModalTitle">
                     <div class="modal modal-sm">
@@ -2661,6 +2838,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/rekap_google_review.js?v=<?= filemtime(__DIR__ . '/assets/js/rekap_google_review.js') ?>"></script>
     <script src="assets/js/convertion_leads.js?v=<?= filemtime(__DIR__ . '/assets/js/convertion_leads.js') ?>"></script>
     <script src="assets/js/shift_handover.js?v=<?= filemtime(__DIR__ . '/assets/js/shift_handover.js') ?>"></script>
+    <script src="assets/js/report_soa.js?v=<?= filemtime(__DIR__ . '/assets/js/report_soa.js') ?>"></script>
     <?php
     $shRenderPart = 'modal';
     require __DIR__ . '/includes/shift_handover_view.php';
