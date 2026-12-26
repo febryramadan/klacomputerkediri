@@ -1,30 +1,18 @@
 /**
  * Modul Serah Terima Setoran Shift — Portal CS KLA Computer Kediri
- * Mengelola kalkulator pecahan uang tunai, rekonsiliasi saldo Shift Pagi -> Shift Siang,
- * penyimpanan berita acara, pratinjau/salin WhatsApp, dan ekspor PDF Berita Acara.
+ * Mengelola pencatatan serah terima setoran tunai Shift Pagi -> Shift Siang,
+ * tarik otomatis Saldo Sistem (Total CASH Offline dari ERP Report Kasir),
+ * rekonsiliasi selisih real-time, pratinjau/salin WhatsApp, dan ekspor PDF Berita Acara.
  */
 
 (function () {
     const API_SHIFT_HANDOVER = 'api/shift_handover.php';
 
-    const SH_DENOMS = [
-        { key: 'k100000', nominal: 100000, label: 'Rp 100.000', jenis: 'kertas' },
-        { key: 'k50000',  nominal: 50000,  label: 'Rp 50.000',  jenis: 'kertas' },
-        { key: 'k20000',  nominal: 20000,  label: 'Rp 20.000',  jenis: 'kertas' },
-        { key: 'k10000',  nominal: 10000,  label: 'Rp 10.000',  jenis: 'kertas' },
-        { key: 'k5000',   nominal: 5000,   label: 'Rp 5.000',   jenis: 'kertas' },
-        { key: 'k2000',   nominal: 2000,   label: 'Rp 2.000',   jenis: 'kertas' },
-        { key: 'k1000',   nominal: 1000,   label: 'Rp 1.000',   jenis: 'kertas' },
-        { key: 'c1000',   nominal: 1000,   label: 'Rp 1.000 (Koin)', jenis: 'koin' },
-        { key: 'c500',    nominal: 500,    label: 'Rp 500',     jenis: 'koin' },
-        { key: 'c200',    nominal: 200,    label: 'Rp 200',     jenis: 'koin' },
-        { key: 'c100',    nominal: 100,    label: 'Rp 100',     jenis: 'koin' },
-    ];
-
     const shState = {
         initialized: false,
         items: [],
         activeDetailItem: null,
+        lastErpMeta: null,
         filters: {
             date_from: '',
             date_to: '',
@@ -129,68 +117,8 @@
         return data;
     }
 
-    function renderDenomTables() {
-        const kertasBody = document.getElementById('shDenomKertasBody');
-        const koinBody = document.getElementById('shDenomKoinBody');
-        if (!kertasBody || !koinBody) return;
-
-        const buildRows = (jenis) =>
-            SH_DENOMS.filter((d) => d.jenis === jenis)
-                .map(
-                    (d) => `
-                    <tr>
-                        <td class="sh-denom-label">${esc(d.label)}</td>
-                        <td class="text-center">
-                            <input
-                                type="number"
-                                min="0"
-                                step="1"
-                                inputmode="numeric"
-                                class="sh-denom-qty"
-                                data-denom-key="${d.key}"
-                                data-denom-nominal="${d.nominal}"
-                                value="0"
-                                aria-label="Jumlah ${esc(d.label)}"
-                            >
-                        </td>
-                        <td class="text-right sh-denom-sub" id="shSub_${d.key}">Rp 0</td>
-                    </tr>`
-                )
-                .join('');
-
-        kertasBody.innerHTML = buildRows('kertas');
-        koinBody.innerHTML = buildRows('koin');
-
-        document.querySelectorAll('.sh-denom-qty').forEach((input) => {
-            input.addEventListener('focus', () => {
-                if (input.value === '0') input.select();
-            });
-            input.addEventListener('input', () => {
-                const raw = parseInt(input.value, 10);
-                if (Number.isNaN(raw) || raw < 0) {
-                    input.value = '';
-                }
-                recalcFormState();
-            });
-            input.addEventListener('blur', () => {
-                const raw = parseInt(input.value, 10);
-                input.value = Number.isNaN(raw) || raw < 0 ? '0' : String(raw);
-                recalcFormState();
-            });
-        });
-    }
-
     function readFormData() {
-        const pecahan = {};
-        let totalFisik = 0;
-
-        SH_DENOMS.forEach((d) => {
-            const inp = document.querySelector(`.sh-denom-qty[data-denom-key="${d.key}"]`);
-            const qty = Math.max(0, parseInt(inp?.value || '0', 10) || 0);
-            pecahan[d.key] = qty;
-            totalFisik += qty * d.nominal;
-        });
-
+        const totalFisik = parseMoneyInput(document.getElementById('shTotalFisik')?.value);
         const saldoSistem = parseMoneyInput(document.getElementById('shSaldoSistem')?.value);
         const modalKasir = parseMoneyInput(document.getElementById('shModalKasir')?.value);
         const selisih = totalFisik - saldoSistem;
@@ -207,7 +135,6 @@
             shift_tujuan: 'Shift Siang',
             cs_penyerah: (document.getElementById('shCsPenyerah')?.value || '').trim(),
             cs_penerima: (document.getElementById('shCsPenerima')?.value || '').trim(),
-            pecahan,
             total_fisik: totalFisik,
             saldo_sistem: saldoSistem,
             modal_kasir: modalKasir,
@@ -247,23 +174,9 @@
         lines.push(`CS Pagi : ${record.cs_penyerah || '-'}`);
         lines.push(`CS Siang: ${record.cs_penerima || '-'}`);
         lines.push('');
-        lines.push('*Rincian Uang Tunai Fisik:*');
-
-        const activeDenoms = SH_DENOMS.filter((d) => (Number(record.pecahan?.[d.key]) || 0) > 0);
-        if (activeDenoms.length === 0) {
-            lines.push('- (Belum ada pecahan diinput)');
-        } else {
-            activeDenoms.forEach((d) => {
-                const qty = Number(record.pecahan[d.key]) || 0;
-                const unit = d.jenis === 'kertas' ? 'lbr' : 'kpg';
-                lines.push(`- ${d.label} x ${fmtInt(qty)} ${unit} = ${fmtRp(qty * d.nominal)}`);
-            });
-        }
-
-        lines.push('');
-        lines.push('*Rekonsiliasi Setoran:*');
+        lines.push('*Rekonsiliasi Setoran Tunai:*');
         lines.push(`Total Fisik Tunai : *${fmtRp(record.total_fisik)}*`);
-        lines.push(`Saldo Sistem/Nota : ${fmtRp(record.saldo_sistem)}`);
+        lines.push(`Saldo Sistem (ERP): ${fmtRp(record.saldo_sistem)}`);
         lines.push(`Selisih           : *${diffMeta.waText}*`);
         if ((Number(record.modal_kasir) || 0) > 0) {
             lines.push(`Modal Kasir/Kembali: ${fmtRp(record.modal_kasir)}`);
@@ -282,19 +195,6 @@
 
     function recalcFormState() {
         const data = readFormData();
-
-        SH_DENOMS.forEach((d) => {
-            const qty = data.pecahan[d.key] || 0;
-            const sub = qty * d.nominal;
-            const subEl = document.getElementById(`shSub_${d.key}`);
-            if (subEl) {
-                subEl.textContent = fmtRp(sub);
-                subEl.classList.toggle('has-val', sub > 0);
-            }
-        });
-
-        const liveTotalEl = document.getElementById('shLiveTotalFisik');
-        if (liveTotalEl) liveTotalEl.textContent = fmtRp(data.total_fisik);
 
         const diffFisikEl = document.getElementById('shDiffFisik');
         const diffSistemEl = document.getElementById('shDiffSistem');
@@ -321,7 +221,57 @@
         }
     }
 
-    function resetForm(keepUser = true) {
+    async function fetchErpCashSaldo(tanggal, showNotif = false) {
+        const targetDate = tanggal || document.getElementById('shTanggal')?.value || getNowDateIso();
+        const btn = document.getElementById('btnShSyncErpCash');
+        const btnTxt = document.getElementById('btnShSyncErpCashText');
+        const metaEl = document.getElementById('shErpStatusMeta');
+        const saldoEl = document.getElementById('shSaldoSistem');
+
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('is-loading');
+        }
+        if (btnTxt) btnTxt.textContent = 'Menarik ERP...';
+        if (metaEl) {
+            metaEl.className = 'field-help sh-erp-meta is-loading';
+            metaEl.textContent = `Menarik Total CASH Offline ERP tanggal ${fmtDateShort(targetDate)}...`;
+        }
+
+        try {
+            const res = await shFetchJson(`${API_SHIFT_HANDOVER}?action=erp_cash&tanggal=${encodeURIComponent(targetDate)}`);
+            const erp = res.data || {};
+            shState.lastErpMeta = erp;
+            const totalCash = Math.round(Number(erp.total_cash) || 0);
+            if (saldoEl) {
+                saldoEl.value = totalCash > 0 ? fmtInt(totalCash) : '0';
+            }
+            if (metaEl) {
+                metaEl.className = 'field-help sh-erp-meta is-ok';
+                metaEl.textContent = `ERP Report Kasir (Offline) · ${fmtDateShort(erp.tanggal || targetDate)} · ${fmtInt(erp.records_total || 0)} transaksi · Update ${erp.fetched_at || '-'}`;
+            }
+            recalcFormState();
+            if (showNotif) {
+                notify(`Saldo Sistem CASH Offline ERP diperbarui: ${fmtRp(totalCash)}`, 'success');
+            }
+        } catch (err) {
+            if (metaEl) {
+                metaEl.className = 'field-help sh-erp-meta is-error';
+                metaEl.textContent = `Gagal tarik ERP: ${err.message}`;
+            }
+            if (showNotif) {
+                notify(`Gagal tarik ERP: ${err.message}`, 'error');
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('is-loading');
+            }
+            if (btnTxt) btnTxt.textContent = 'Tarik Saldo ERP';
+        }
+    }
+
+    function resetForm(keepUser = true, autoFetchErp = false) {
         const editIdEl = document.getElementById('shEditId');
         const editBanner = document.getElementById('shEditBanner');
         const heading = document.getElementById('shFormHeading');
@@ -336,25 +286,30 @@
         const waktuEl = document.getElementById('shWaktu');
         const penyerahEl = document.getElementById('shCsPenyerah');
         const penerimaEl = document.getElementById('shCsPenerima');
-        const saldoEl = document.getElementById('shSaldoSistem');
+        const fisikEl = document.getElementById('shTotalFisik');
         const modalEl = document.getElementById('shModalKasir');
         const catatanEl = document.getElementById('shCatatan');
         const confirmChk = document.getElementById('shLangsungKonfirmasi');
 
-        if (tglEl) tglEl.value = getNowDateIso();
+        const today = getNowDateIso();
+        if (tglEl) tglEl.value = today;
         if (waktuEl) waktuEl.value = getNowTimeHm();
         if (penyerahEl && keepUser) {
             penyerahEl.value = (window.CURRENT_USER && window.CURRENT_USER.nama_lengkap) || '';
         }
         if (penerimaEl) penerimaEl.value = '';
-        if (saldoEl) saldoEl.value = '';
+        if (fisikEl) fisikEl.value = '';
         if (modalEl) modalEl.value = '';
         if (catatanEl) catatanEl.value = '';
         if (confirmChk) confirmChk.checked = true;
 
-        document.querySelectorAll('.sh-denom-qty').forEach((inp) => {
-            inp.value = '0';
-        });
+        if (autoFetchErp) {
+            fetchErpCashSaldo(today, false);
+        } else if (shState.lastErpMeta && shState.lastErpMeta.tanggal === today) {
+            const saldoEl = document.getElementById('shSaldoSistem');
+            const totalCash = Math.round(Number(shState.lastErpMeta.total_cash) || 0);
+            if (saldoEl) saldoEl.value = totalCash > 0 ? fmtInt(totalCash) : '0';
+        }
 
         recalcFormState();
     }
@@ -371,15 +326,17 @@
         document.getElementById('shWaktu').value = item.waktu_serah_terima || getNowTimeHm();
         document.getElementById('shCsPenyerah').value = item.cs_penyerah || '';
         document.getElementById('shCsPenerima').value = item.cs_penerima || '';
-        document.getElementById('shSaldoSistem').value = item.saldo_sistem > 0 ? fmtInt(item.saldo_sistem) : '';
+        document.getElementById('shTotalFisik').value = item.total_fisik > 0 ? fmtInt(item.total_fisik) : '';
+        document.getElementById('shSaldoSistem').value = item.saldo_sistem > 0 ? fmtInt(item.saldo_sistem) : '0';
         document.getElementById('shModalKasir').value = item.modal_kasir > 0 ? fmtInt(item.modal_kasir) : '';
         document.getElementById('shCatatan').value = item.catatan || '';
         document.getElementById('shLangsungKonfirmasi').checked = item.status_konfirmasi === 'confirmed';
 
-        SH_DENOMS.forEach((d) => {
-            const inp = document.querySelector(`.sh-denom-qty[data-denom-key="${d.key}"]`);
-            if (inp) inp.value = String(Number(item.pecahan?.[d.key]) || 0);
-        });
+        const metaEl = document.getElementById('shErpStatusMeta');
+        if (metaEl) {
+            metaEl.className = 'field-help sh-erp-meta';
+            metaEl.textContent = 'Nilai tersimpan dari berita acara. Klik "Tarik Saldo ERP" untuk memperbarui.';
+        }
 
         recalcFormState();
         document.getElementById('viewShiftHandover')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -431,7 +388,7 @@
         // Metadata box
         doc.setTextColor(30, 22, 51);
         doc.setFontSize(9.5);
-        let y = 36;
+        let y = 38;
         const metaRows = [
             ['Tanggal', fmtDateFullID(record.tanggal), 'Jam Serah Terima', `${record.waktu_serah_terima || '-'} WIB`],
             ['CS Menyerahkan (Pagi)', record.cs_penyerah || '-', 'CS Menerima (Siang)', record.cs_penerima || '-'],
@@ -441,51 +398,24 @@
             startY: y,
             body: metaRows,
             theme: 'grid',
-            styles: { fontSize: 9, cellPadding: 2.8, textColor: [30, 22, 51] },
+            styles: { fontSize: 9.2, cellPadding: 3.2, textColor: [30, 22, 51] },
             columnStyles: {
-                0: { fontStyle: 'bold', fillColor: [245, 240, 255], cellWidth: 42 },
-                1: { cellWidth: 50 },
-                2: { fontStyle: 'bold', fillColor: [245, 240, 255], cellWidth: 40 },
-                3: { cellWidth: 50 },
+                0: { fontStyle: 'bold', fillColor: [245, 240, 255], cellWidth: 44 },
+                1: { cellWidth: 48 },
+                2: { fontStyle: 'bold', fillColor: [245, 240, 255], cellWidth: 42 },
+                3: { cellWidth: 48 },
             },
             margin: { left: 14, right: 14 },
         });
 
-        y = doc.lastAutoTable.finalY + 7;
+        y = doc.lastAutoTable.finalY + 10;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10.5);
-        doc.text('1. Rincian Fisik Uang Tunai', 14, y);
-
-        const denomRows = SH_DENOMS.map((d) => {
-            const qty = Number(record.pecahan?.[d.key]) || 0;
-            const unit = d.jenis === 'kertas' ? 'Lembar' : 'Keping';
-            return [d.label, d.jenis === 'kertas' ? 'Uang Kertas' : 'Uang Logam', `${fmtInt(qty)} ${unit}`, fmtRp(qty * d.nominal)];
-        });
-
-        doc.autoTable({
-            startY: y + 3,
-            head: [['Pecahan', 'Jenis', 'Jumlah', 'Subtotal']],
-            body: denomRows,
-            foot: [['', '', 'TOTAL FISIK TUNAI', fmtRp(record.total_fisik)]],
-            theme: 'striped',
-            headStyles: { fillColor: [107, 33, 168], textColor: 255, fontStyle: 'bold', fontSize: 9 },
-            footStyles: { fillColor: [54, 9, 93], textColor: 255, fontStyle: 'bold', fontSize: 9.5 },
-            styles: { fontSize: 8.8, cellPadding: 2.4 },
-            columnStyles: {
-                2: { halign: 'right' },
-                3: { halign: 'right', fontStyle: 'bold' },
-            },
-            margin: { left: 14, right: 14 },
-        });
-
-        y = doc.lastAutoTable.finalY + 7;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.text('2. Rekonsiliasi & Catatan', 14, y);
+        doc.text('Ringkasan Rekonsiliasi Setoran Tunai', 14, y);
 
         const reconBody = [
-            ['Total Fisik Uang Tunai Dihitung', fmtRp(record.total_fisik)],
-            ['Saldo Sistem / Nota Tunai Shift Pagi', fmtRp(record.saldo_sistem)],
+            ['Total Uang Tunai Diserahterimakan', fmtRp(record.total_fisik)],
+            ['Saldo Sistem (ERP Report Kasir — CASH Offline)', fmtRp(record.saldo_sistem)],
             ['Selisih (Fisik - Saldo Sistem)', `${fmtRpSigned(record.selisih)} (${diffMeta.label})`],
         ];
         if ((Number(record.modal_kasir) || 0) > 0) {
@@ -494,37 +424,37 @@
         reconBody.push(['Catatan / Keterangan', record.catatan || '-']);
 
         doc.autoTable({
-            startY: y + 3,
+            startY: y + 4,
             body: reconBody,
             theme: 'grid',
-            styles: { fontSize: 9, cellPadding: 2.8 },
+            styles: { fontSize: 9.5, cellPadding: 3.5, textColor: [30, 22, 51] },
             columnStyles: {
-                0: { fontStyle: 'bold', fillColor: [248, 244, 255], cellWidth: 78 },
-                1: { halign: 'left' },
+                0: { fontStyle: 'bold', fillColor: [248, 244, 255], cellWidth: 88 },
+                1: { halign: 'left', fontStyle: 'bold' },
             },
             margin: { left: 14, right: 14 },
         });
 
         // Signature block
-        let sigY = doc.lastAutoTable.finalY + 14;
+        let sigY = doc.lastAutoTable.finalY + 20;
         if (sigY > 250) {
             doc.addPage();
             sigY = 24;
         }
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
+        doc.setFontSize(9.2);
         doc.text('Yang Menyerahkan (CS Shift Pagi)', 38, sigY, { align: 'center' });
         doc.text('Yang Menerima (CS Shift Siang)', 105, sigY, { align: 'center' });
         doc.text('Mengetahui (Store Manager)', 172, sigY, { align: 'center' });
 
-        doc.line(16, sigY + 22, 60, sigY + 22);
-        doc.line(83, sigY + 22, 127, sigY + 22);
-        doc.line(150, sigY + 22, 194, sigY + 22);
+        doc.line(16, sigY + 24, 60, sigY + 24);
+        doc.line(83, sigY + 24, 127, sigY + 24);
+        doc.line(150, sigY + 24, 194, sigY + 24);
 
         doc.setFont('helvetica', 'bold');
-        doc.text(record.cs_penyerah || '( ........................ )', 38, sigY + 27, { align: 'center' });
-        doc.text(record.cs_penerima || '( ........................ )', 105, sigY + 27, { align: 'center' });
-        doc.text('( ........................ )', 172, sigY + 27, { align: 'center' });
+        doc.text(record.cs_penyerah || '( ........................ )', 38, sigY + 29, { align: 'center' });
+        doc.text(record.cs_penerima || '( ........................ )', 105, sigY + 29, { align: 'center' });
+        doc.text('( ........................ )', 172, sigY + 29, { align: 'center' });
 
         const safeNo = (record.no_berita_acara && record.no_berita_acara !== 'DRAFT' ? record.no_berita_acara : `DRAFT-${record.tanggal}`).replace(/[^A-Za-z0-9_-]/g, '');
         doc.save(`Serah-Terima-Setoran-Shift_${safeNo}.pdf`);
@@ -616,21 +546,6 @@
         const isConfirmed = item.status_konfirmasi === 'confirmed';
         if (sub) sub.textContent = `${item.no_berita_acara} · ${fmtDateFullID(item.tanggal)} (${item.waktu_serah_terima} WIB)`;
 
-        const activeDenoms = SH_DENOMS.filter((d) => (Number(item.pecahan?.[d.key]) || 0) > 0);
-        const denomRowsHtml =
-            activeDenoms.length > 0
-                ? activeDenoms
-                      .map((d) => {
-                          const qty = Number(item.pecahan[d.key]) || 0;
-                          return `<tr>
-                              <td>${esc(d.label)}</td>
-                              <td class="text-center">${fmtInt(qty)} ${d.jenis === 'kertas' ? 'lbr' : 'kpg'}</td>
-                              <td class="text-right"><strong>${fmtRp(qty * d.nominal)}</strong></td>
-                          </tr>`;
-                      })
-                      .join('')
-                : `<tr><td colspan="3" class="empty-cell">Tidak ada rincian pecahan tercatat.</td></tr>`;
-
         body.innerHTML = `
             <div class="sh-detail-grid">
                 <div class="sh-detail-item">
@@ -642,7 +557,7 @@
                     <strong>${esc(item.cs_penerima)}</strong>
                 </div>
                 <div class="sh-detail-item">
-                    <span>Total Fisik / Saldo Sistem</span>
+                    <span>Total Fisik / Saldo Sistem (ERP)</span>
                     <strong>${fmtRp(item.total_fisik)} / ${fmtRp(item.saldo_sistem)}</strong>
                 </div>
                 <div class="sh-detail-item">
@@ -655,20 +570,8 @@
             </div>
             ${item.modal_kasir > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:var(--text-secondary);">Modal Awal Kasir / Kembalian: <strong>${fmtRp(item.modal_kasir)}</strong></p>` : ''}
             ${item.catatan ? `<p style="margin:0 0 12px;font-size:13px;color:var(--text-secondary);"><strong>Catatan:</strong> ${esc(item.catatan)}</p>` : ''}
-            <div class="table-responsive" style="margin-bottom:14px;">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Pecahan</th>
-                            <th class="text-center">Jumlah</th>
-                            <th class="text-right">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>${denomRowsHtml}</tbody>
-                </table>
-            </div>
             <div class="sh-section-label" style="margin-top:6px;">Format Teks WhatsApp</div>
-            <pre class="sh-wa-preview" style="max-height:220px;">${esc(buildWhatsAppText(item))}</pre>
+            <pre class="sh-wa-preview" style="max-height:240px;">${esc(buildWhatsAppText(item))}</pre>
         `;
 
         if (btnConfirm) {
@@ -714,7 +617,7 @@
             return;
         }
         if (data.total_fisik <= 0 && data.saldo_sistem <= 0) {
-            notify('Masukkan minimal satu pecahan uang tunai atau nominal saldo sistem.', 'error');
+            notify('Masukkan Total Uang Tunai yang diserahterimakan atau tarik Saldo Sistem dari ERP.', 'error');
             return;
         }
 
@@ -727,7 +630,7 @@
                 body: JSON.stringify(data),
             });
             notify(res.message || 'Berita acara berhasil disimpan.', 'success');
-            resetForm(true);
+            resetForm(true, false);
             await loadShiftHandovers();
             if (res.data) {
                 openDetailModal(res.data);
@@ -784,11 +687,10 @@
     function initShiftHandoverModule() {
         if (shState.initialized) {
             loadShiftHandovers();
+            fetchErpCashSaldo(document.getElementById('shTanggal')?.value || getNowDateIso(), false);
             return;
         }
         shState.initialized = true;
-
-        renderDenomTables();
 
         const range = getMonthRangeIso();
         shState.filters.date_from = range.from;
@@ -798,12 +700,17 @@
         if (fFrom) fFrom.value = range.from;
         if (fTo) fTo.value = range.to;
 
-        resetForm(true);
+        resetForm(true, true);
 
-        bindCurrencyFormatter('shSaldoSistem');
+        bindCurrencyFormatter('shTotalFisik');
         bindCurrencyFormatter('shModalKasir');
 
-        ['shTanggal', 'shWaktu', 'shCsPenyerah', 'shCsPenerima', 'shCatatan', 'shLangsungKonfirmasi'].forEach((id) => {
+        document.getElementById('shTanggal')?.addEventListener('change', (e) => {
+            recalcFormState();
+            fetchErpCashSaldo(e.target.value, false);
+        });
+
+        ['shWaktu', 'shCsPenyerah', 'shCsPenerima', 'shCatatan', 'shLangsungKonfirmasi'].forEach((id) => {
             const el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', recalcFormState);
@@ -811,15 +718,12 @@
             }
         });
 
-        document.getElementById('btnShClearDenom')?.addEventListener('click', () => {
-            document.querySelectorAll('.sh-denom-qty').forEach((inp) => {
-                inp.value = '0';
-            });
-            recalcFormState();
+        document.getElementById('btnShSyncErpCash')?.addEventListener('click', () => {
+            fetchErpCashSaldo(document.getElementById('shTanggal')?.value || getNowDateIso(), true);
         });
 
-        document.getElementById('btnShResetForm')?.addEventListener('click', () => resetForm(true));
-        document.getElementById('btnShCancelEdit')?.addEventListener('click', () => resetForm(true));
+        document.getElementById('btnShResetForm')?.addEventListener('click', () => resetForm(true, true));
+        document.getElementById('btnShCancelEdit')?.addEventListener('click', () => resetForm(true, true));
         document.getElementById('shiftHandoverForm')?.addEventListener('submit', handleFormSubmit);
 
         const copyFromForm = () => copyTextToClipboard(buildWhatsAppText(readFormData()));

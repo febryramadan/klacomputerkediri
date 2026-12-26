@@ -6601,6 +6601,31 @@ body.smr-fullscreen-lock {
     font-variant-numeric: tabular-nums;
 }
 
+.sh-currency-input[readonly] {
+    background: var(--bg-subtle);
+    color: var(--primary);
+    cursor: default;
+}
+
+.sh-erp-meta.is-loading {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.sh-erp-meta.is-ok {
+    color: #047857;
+    font-weight: 600;
+}
+
+.sh-erp-meta.is-error {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+#btnShSyncErpCash.is-loading .erp-sync-icon {
+    animation: erpSpin 0.9s linear infinite;
+}
+
 .sh-diff-panel {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

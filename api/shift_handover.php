@@ -4,11 +4,17 @@
  * Khusus role CS (dan Super Admin) untuk mencatat & melaporkan serah terima
  * uang setoran tunai antar CS dari Shift Pagi ke Shift Siang.
  *
+ * Sumber Saldo Sistem:
+ *   ERP KLA (erp.kla.co.id) -> Finance -> Report Kasir
+ *   Filter Tanggal [Hari Ini / tanggal terpilih] -> Status Penjualan [Offline (1)]
+ *   -> Total kolom [CASH] (`total_cash`).
+ *
  * Endpoint:
- *   GET  ?action=list     -> Daftar riwayat serah terima, ringkasan KPI, & daftar nama CS
- *   POST ?action=save     -> Simpan berita acara baru atau perbarui berita acara yang ada
- *   POST ?action=confirm  -> Konfirmasi penerimaan uang setoran oleh CS Shift Siang
- *   POST ?action=delete   -> Hapus data berita acara serah terima
+ *   GET  ?action=list                         -> Daftar riwayat serah terima, ringkasan KPI, & daftar nama CS
+ *   GET  ?action=erp_cash&tanggal=YYYY-MM-DD  -> Tarik Total kolom CASH (Offline) dari ERP Report Kasir
+ *   POST ?action=save                         -> Simpan berita acara baru atau perbarui berita acara yang ada
+ *   POST ?action=confirm                      -> Konfirmasi penerimaan uang setoran oleh CS Shift Siang
+ *   POST ?action=delete                       -> Hapus data berita acara serah terima
  */
 
 declare(strict_types=1);
@@ -17,6 +23,7 @@ date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/erp_sync.php';
 
 $currentUser = requireAuthApi();
 $userRole = (string)($currentUser['role'] ?? '');
@@ -29,20 +36,6 @@ if (!in_array($userRole, ['cs', 'super_admin'], true)) {
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
-
-const SHIFT_DENOMINATIONS = [
-    ['key' => 'k100000', 'nominal' => 100000, 'label' => 'Rp 100.000', 'jenis' => 'kertas'],
-    ['key' => 'k50000',  'nominal' => 50000,  'label' => 'Rp 50.000',  'jenis' => 'kertas'],
-    ['key' => 'k20000',  'nominal' => 20000,  'label' => 'Rp 20.000',  'jenis' => 'kertas'],
-    ['key' => 'k10000',  'nominal' => 10000,  'label' => 'Rp 10.000',  'jenis' => 'kertas'],
-    ['key' => 'k5000',   'nominal' => 5000,   'label' => 'Rp 5.000',   'jenis' => 'kertas'],
-    ['key' => 'k2000',   'nominal' => 2000,   'label' => 'Rp 2.000',   'jenis' => 'kertas'],
-    ['key' => 'k1000',   'nominal' => 1000,   'label' => 'Rp 1.000',   'jenis' => 'kertas'],
-    ['key' => 'c1000',   'nominal' => 1000,   'label' => 'Rp 1.000 (Koin)', 'jenis' => 'koin'],
-    ['key' => 'c500',    'nominal' => 500,    'label' => 'Rp 500',     'jenis' => 'koin'],
-    ['key' => 'c200',    'nominal' => 200,    'label' => 'Rp 200',     'jenis' => 'koin'],
-    ['key' => 'c100',    'nominal' => 100,    'label' => 'Rp 100',     'jenis' => 'koin'],
-];
 
 function shJson(array $payload, int $status = 200): void
 {
@@ -100,30 +93,104 @@ function ensureShiftHandoverTable(PDO $pdo): void
     ");
 }
 
-function shNormalizePecahan(mixed $rawPecahan): array
+function shFetchErpCashTotal(string $tanggal): array
 {
-    $input = is_array($rawPecahan) ? $rawPecahan : [];
-    $normalized = [];
-    $computedTotal = 0;
-
-    foreach (SHIFT_DENOMINATIONS as $denom) {
-        $key = $denom['key'];
-        $qty = isset($input[$key]) ? max(0, (int)$input[$key]) : 0;
-        if ($qty > 999999) {
-            $qty = 999999;
-        }
-        $normalized[$key] = $qty;
-        $computedTotal += $qty * $denom['nominal'];
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+        throw new InvalidArgumentException('Format tanggal tidak valid (harus YYYY-MM-DD).');
     }
 
-    return [$normalized, $computedTotal];
+    $cfg = getErpConfig();
+    if (!$cfg['configured']) {
+        throw new RuntimeException('Kredensial ERP belum dikonfigurasi pada server (config.local.php / ENV).');
+    }
+
+    $base = $cfg['base_url'];
+    $cookieFile = __DIR__ . '/../config/.erp_kasir_cookie_' . getmypid() . '_' . mt_rand(1000, 9999) . '.tmp';
+
+    try {
+        $loginPage = erpCurlRequest($base . '/', $cookieFile);
+        $csrfLogin = erpExtractCsrf($loginPage['body']);
+        if (!$csrfLogin) {
+            throw new RuntimeException('Gagal mengambil CSRF token halaman login ERP.');
+        }
+
+        $loginRes = erpCurlRequest(
+            $base . '/auth/login',
+            $cookieFile,
+            ['username' => $cfg['username'], 'password' => $cfg['password']],
+            [
+                'X-CSRF-TOKEN: ' . $csrfLogin,
+                'X-Requested-With: XMLHttpRequest',
+                'Accept: application/json',
+            ]
+        );
+        $loginJson = json_decode($loginRes['body'], true);
+        if ($loginRes['code'] !== 200 || !is_array($loginJson) || (int)($loginJson['status'] ?? 0) !== 1) {
+            throw new RuntimeException('Login ke ERP gagal. Periksa kredensial ERP pada konfigurasi server.');
+        }
+
+        $reportPage = erpCurlRequest($base . '/finance/kasir/report', $cookieFile);
+        $csrfReport = ($reportPage['code'] === 200 ? erpExtractCsrf($reportPage['body']) : null) ?: $csrfLogin;
+
+        $res = erpCurlRequest(
+            $base . '/finance/kasir/report/ajax_get_datatable_kasir_report',
+            $cookieFile,
+            [
+                'draw'             => 1,
+                'start'            => 0,
+                'length'           => 500,
+                'tanggal_start'    => $tanggal,
+                'tanggal_end'      => $tanggal,
+                'kode_cabang'      => $cfg['kode_cabang'],
+                'status_penjualan' => '1', // 1 = Offline
+            ],
+            [
+                'X-CSRF-TOKEN: ' . $csrfReport,
+                'X-Requested-With: XMLHttpRequest',
+                'Accept: application/json',
+            ]
+        );
+
+        if ($res['code'] !== 200) {
+            throw new RuntimeException('Endpoint Report Kasir ERP mengembalikan HTTP ' . $res['code'] . '.');
+        }
+
+        $json = json_decode($res['body'], true);
+        if (!is_array($json)) {
+            throw new RuntimeException('Respons Report Kasir ERP bukan JSON yang valid.');
+        }
+
+        $rows = isset($json['data']) && is_array($json['data']) ? $json['data'] : [];
+        $recordsTotal = isset($json['recordsTotal']) ? (int)$json['recordsTotal'] : count($rows);
+        $totalCash = 0.0;
+
+        if (!empty($rows) && is_array($rows[0]) && array_key_exists('total_cash', $rows[0])) {
+            $totalCash = erpParseAmount($rows[0]['total_cash']);
+        } else {
+            foreach ($rows as $row) {
+                if (is_array($row) && isset($row['cash'])) {
+                    $totalCash += erpParseAmount($row['cash']);
+                }
+            }
+        }
+
+        return [
+            'tanggal'          => $tanggal,
+            'total_cash'       => round($totalCash, 2),
+            'records_total'    => $recordsTotal,
+            'kode_cabang'      => $cfg['kode_cabang'],
+            'status_penjualan' => 'Offline',
+            'fetched_at'       => date('H:i:s'),
+        ];
+    } finally {
+        if (is_file($cookieFile)) {
+            @unlink($cookieFile);
+        }
+    }
 }
 
 function shFormatRow(array $row): array
 {
-    $decoded = json_decode((string)($row['pecahan_json'] ?? '{}'), true);
-    [$pecahan, ] = shNormalizePecahan(is_array($decoded) ? $decoded : []);
-
     return [
         'id'                 => (int)$row['id'],
         'no_berita_acara'    => (string)$row['no_berita_acara'],
@@ -133,7 +200,6 @@ function shFormatRow(array $row): array
         'shift_tujuan'       => (string)$row['shift_tujuan'],
         'cs_penyerah'        => (string)$row['cs_penyerah'],
         'cs_penerima'        => (string)$row['cs_penerima'],
-        'pecahan'            => $pecahan,
         'total_fisik'        => (float)$row['total_fisik'],
         'saldo_sistem'       => (float)$row['saldo_sistem'],
         'modal_kasir'        => (float)$row['modal_kasir'],
@@ -171,6 +237,19 @@ function shGenerateNoBeritaAcara(PDO $pdo, string $tanggal): string
 $action = trim((string)($_GET['action'] ?? 'list'));
 
 try {
+    if ($action === 'erp_cash') {
+        $tanggal = trim((string)($_GET['tanggal'] ?? date('Y-m-d')));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+            $tanggal = date('Y-m-d');
+        }
+        $erpData = shFetchErpCashTotal($tanggal);
+        shJson([
+            'success' => true,
+            'message' => 'Total CASH Offline ERP berhasil ditarik.',
+            'data'    => $erpData,
+        ]);
+    }
+
     $pdo = getDbConnection();
     ensureShiftHandoverTable($pdo);
 
@@ -284,8 +363,7 @@ try {
                 'status'    => $status,
                 'search'    => $search,
             ],
-            'cs_users'      => $csUsers,
-            'denominations' => SHIFT_DENOMINATIONS,
+            'cs_users' => $csUsers,
         ]);
     }
 
@@ -302,6 +380,7 @@ try {
         $shiftTujuan = trim((string)($body['shift_tujuan'] ?? 'Shift Siang'));
         $csPenyerah = trim((string)($body['cs_penyerah'] ?? ''));
         $csPenerima = trim((string)($body['cs_penerima'] ?? ''));
+        $totalFisik = isset($body['total_fisik']) ? max(0.0, (float)$body['total_fisik']) : 0.0;
         $saldoSistem = max(0.0, (float)($body['saldo_sistem'] ?? 0));
         $modalKasir = max(0.0, (float)($body['modal_kasir'] ?? 0));
         $catatan = trim((string)($body['catatan'] ?? ''));
@@ -328,16 +407,12 @@ try {
             shJson(['success' => false, 'message' => 'Nama CS yang menerima (Shift Siang) wajib diisi.'], 422);
         }
 
-        [$pecahan, $computedTotal] = shNormalizePecahan($body['pecahan'] ?? []);
-        $manualFisik = isset($body['total_fisik']) ? max(0.0, (float)$body['total_fisik']) : 0.0;
-        $totalFisik = $computedTotal > 0 ? (float)$computedTotal : $manualFisik;
-
         if ($totalFisik <= 0 && $saldoSistem <= 0) {
-            shJson(['success' => false, 'message' => 'Masukkan minimal satu pecahan uang tunai atau nominal saldo sistem.'], 422);
+            shJson(['success' => false, 'message' => 'Masukkan Total Uang Tunai yang diserahterimakan atau tarik Saldo Sistem dari ERP.'], 422);
         }
 
         $selisih = $totalFisik - $saldoSistem;
-        $pecahanJson = (string)json_encode($pecahan, JSON_UNESCAPED_UNICODE);
+        $pecahanJson = '{}';
         $actorName = (string)($currentUser['nama_lengkap'] ?? $currentUser['username'] ?? 'CS');
 
         if ($id > 0) {

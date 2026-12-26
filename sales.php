@@ -979,7 +979,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                             <h3 class="card-title" id="shFormHeading">Buat Berita Acara Serah Terima</h3>
                                             <span class="sh-shift-pill">Shift Pagi &rarr; Shift Siang</span>
                                         </div>
-                                        <p class="card-desc">Hitung fisik pecahan uang tunai, cocokan dengan saldo sistem Shift Pagi, lalu simpan &amp; bagikan laporan</p>
+                                        <p class="card-desc">Tarik otomatis Total CASH Offline dari ERP Report Kasir, input total fisik uang tunai, lalu simpan &amp; bagikan laporan</p>
                                     </div>
                                     <div class="card-header-actions">
                                         <button type="button" class="btn btn-ghost btn-sm" id="btnShResetForm" title="Kosongkan form dan mulai berita acara baru">
@@ -1018,60 +1018,31 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                         </div>
                                     </div>
 
-                                    <!-- 2. Rincian Pecahan Uang Tunai -->
+                                    <!-- 2. Nominal Setoran & Rekonsiliasi -->
                                     <div class="sh-section-head">
-                                        <span class="sh-section-label">2. Rincian Fisik Uang Tunai</span>
-                                        <button type="button" class="btn btn-ghost btn-sm" id="btnShClearDenom">Nolkan Pecahan</button>
+                                        <span class="sh-section-label">2. Rekonsiliasi Saldo &amp; Setoran</span>
+                                        <button type="button" class="btn btn-outline btn-sm" id="btnShSyncErpCash" title="Tarik ulang Total kolom CASH Offline dari ERP Report Kasir">
+                                            <svg class="erp-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                            <span id="btnShSyncErpCashText">Tarik Saldo ERP</span>
+                                        </button>
                                     </div>
-
-                                    <div class="sh-denom-grid">
-                                        <div class="sh-denom-group">
-                                            <div class="sh-denom-group-title">Uang Kertas</div>
-                                            <table class="sh-denom-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Pecahan</th>
-                                                        <th class="text-center">Lembar</th>
-                                                        <th class="text-right">Subtotal</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody id="shDenomKertasBody"></tbody>
-                                            </table>
-                                        </div>
-
-                                        <div class="sh-denom-group">
-                                            <div class="sh-denom-group-title">Uang Logam / Koin</div>
-                                            <table class="sh-denom-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Pecahan</th>
-                                                        <th class="text-center">Keping</th>
-                                                        <th class="text-right">Subtotal</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody id="shDenomKoinBody"></tbody>
-                                            </table>
-
-                                            <div class="sh-total-fisik-box">
-                                                <span>Total Fisik Uang Tunai</span>
-                                                <strong id="shLiveTotalFisik">Rp 0</strong>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- 3. Rekonsiliasi & Catatan -->
-                                    <div class="sh-section-label">3. Rekonsiliasi Saldo &amp; Catatan</div>
                                     <div class="sh-recon-inputs">
                                         <div class="form-group">
-                                            <label for="shSaldoSistem">Saldo Sistem / Nota Tunai Shift Pagi (Rp) <span class="req">*</span></label>
-                                            <input type="text" inputmode="numeric" id="shSaldoSistem" class="form-control sh-currency-input" placeholder="0">
-                                            <span class="field-help">Total setoran tunai menurut catatan POS / ERP Shift Pagi</span>
+                                            <label for="shSaldoSistem">Saldo Sistem — CASH Offline ERP (Rp) <span class="req">*</span></label>
+                                            <input type="text" inputmode="numeric" id="shSaldoSistem" class="form-control sh-currency-input" placeholder="0" readonly>
+                                            <span class="field-help sh-erp-meta" id="shErpStatusMeta">Sumber: erp.kla.co.id &rarr; Finance &rarr; Report Kasir &rarr; Offline &rarr; Total CASH</span>
                                         </div>
                                         <div class="form-group">
-                                            <label for="shModalKasir">Modal Awal Kasir / Uang Kembalian (Rp)</label>
-                                            <input type="text" inputmode="numeric" id="shModalKasir" class="form-control sh-currency-input" placeholder="0">
-                                            <span class="field-help">Opsional — dicatat terpisah dari setoran tunai penjualan</span>
+                                            <label for="shTotalFisik">Total Uang Tunai Diserahterimakan (Rp) <span class="req">*</span></label>
+                                            <input type="text" inputmode="numeric" id="shTotalFisik" class="form-control sh-currency-input" placeholder="0" required>
+                                            <span class="field-help">Jumlah uang tunai fisik yang dihitung &amp; diserahterimakan</span>
                                         </div>
+                                    </div>
+
+                                    <div class="form-group" style="margin-top: 8px;">
+                                        <label for="shModalKasir">Modal Awal Kasir / Uang Kembalian (Rp)</label>
+                                        <input type="text" inputmode="numeric" id="shModalKasir" class="form-control sh-currency-input" placeholder="0">
+                                        <span class="field-help">Opsional — dicatat terpisah dari setoran tunai penjualan</span>
                                     </div>
 
                                     <!-- Status Selisih Real-time -->
