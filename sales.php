@@ -571,28 +571,69 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                     </label>
                                 </div>
 
-                                <div class="target-subdivider">Input Manual — *LAPTOP*</div>
+                                <div class="target-subdivider">Input Convertion Leads — *LAPTOP* (Sinkron Admin)</div>
 
                                 <div class="form-row form-row-3">
                                     <div class="form-group">
                                         <label for="repLeads">LEADS LAPTOP</label>
-                                        <input type="number" id="repLeads" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        <input type="number" id="repLeads" class="form-control num-acct" value="0" readonly tabindex="-1" style="background: rgba(148, 163, 184, 0.14); font-weight: 700;">
                                     </div>
                                     <div class="form-group">
                                         <label for="repDeal">DEAL</label>
-                                        <input type="number" id="repDeal" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        <input type="number" id="repDeal" class="form-control num-acct" value="0" readonly tabindex="-1" style="background: rgba(16, 185, 129, 0.1); color: #047857; font-weight: 700;">
                                     </div>
                                     <div class="form-group">
-                                        <label for="repNoDeal">NO DEAL</label>
-                                        <input type="number" id="repNoDeal" class="form-control num-acct" min="0" step="1" placeholder="0">
+                                        <label for="repNoDeal">NO DEAL (LOSS)</label>
+                                        <input type="number" id="repNoDeal" class="form-control num-acct" value="0" readonly tabindex="-1" style="background: rgba(239, 68, 68, 0.08); color: #b91c1c; font-weight: 700;">
                                     </div>
                                 </div>
-                                <span class="field-help" style="margin-top:-8px">DEAL Laptop terisi otomatis dari jumlah unit Laptop terjual hari ini (tetap bisa diubah manual)</span>
 
-                                <div class="form-group">
-                                    <label for="repReasonNoDeal">REASON NO DEAL LAPTOP</label>
-                                    <textarea id="repReasonNoDeal" class="form-control report-reason-input" rows="3" placeholder="- Contoh: Stok unit kosong / Customer masih banding harga"></textarea>
+                                <div class="rep-cl-box">
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="repClStatus">Status Leads <span class="req">*</span></label>
+                                            <select id="repClStatus" class="form-control">
+                                                <option value="Deal">Deal</option>
+                                                <option value="Loss" selected>Loss (No Deal)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="repClQty">Jumlah (Qty) <span class="req">*</span></label>
+                                            <input type="number" id="repClQty" class="form-control num-acct" min="1" step="1" value="1">
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group" id="repClJenisWrap">
+                                        <label for="repClJenisLoss">Jenis Loss <span class="req">*</span></label>
+                                        <select id="repClJenisLoss" class="form-control">
+                                            <option value="">-- Pilih Jenis Loss --</option>
+                                            <option value="No stock / Tidak ada unit yang di cari">No stock / Tidak ada unit yang di cari</option>
+                                            <option value="Discontinue / EOL">Discontinue / EOL</option>
+                                            <option value="Reject lising / Cicilan mahal">Reject lising / Cicilan mahal</option>
+                                            <option value="Budgeting">Budgeting</option>
+                                            <option value="Survey / Pikir-pikir">Survey / Pikir-pikir</option>
+                                            <option value="Cari second">Cari second</option>
+                                            <option value="Tukar tambah tidak cocok">Tukar tambah tidak cocok</option>
+                                            <option value="Lainnya">Lainnya</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="repClKeterangan">Keterangan (Opsional)</label>
+                                        <input type="text" id="repClKeterangan" class="form-control" placeholder="Contoh: Cari Lenovo LOQ i5 / budget 8jt" maxlength="255">
+                                    </div>
+
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnRepClAdd" style="width:100%;justify-content:center;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                        <span id="btnRepClAddText">Simpan ke Rekap Convertion Leads</span>
+                                    </button>
+
+                                    <div id="repClEntriesList" class="rep-cl-list">
+                                        <div class="rep-cl-empty">Belum ada catatan Convertion Leads Laptop pada tanggal ini.</div>
+                                    </div>
                                 </div>
+                                <span class="field-help" style="margin-top:-4px">Setiap catatan Deal / Loss yang disimpan langsung masuk ke menu <strong>Convertion Leads Sales</strong> di dashboard Admin dan mengisi otomatis <strong>REASON NO DEAL LAPTOP</strong>.</span>
+                                <textarea id="repReasonNoDeal" class="hidden" readonly></textarea>
 
                                 <div class="target-subdivider">Input Manual — *AKSESORIS*</div>
 
@@ -616,25 +657,29 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                     <textarea id="repReasonNoDealAcc" class="form-control report-reason-input" rows="3" placeholder="- Contoh: Aksesoris yang dicari sedang kosong"></textarea>
                                 </div>
 
-                                <div class="target-subdivider">Google Review</div>
+                                <div class="target-subdivider">Input Google Review (Sinkron Admin)</div>
 
                                 <div class="form-row">
                                     <div class="form-group">
-                                        <label for="repGrToday">REVIEW HARI INI</label>
-                                        <div style="display:flex;gap:8px;align-items:center;">
-                                            <input type="number" id="repGrToday" class="form-control num-acct" min="0" step="1" placeholder="0" style="flex:1;min-width:0;">
-                                            <button type="button" class="btn btn-primary btn-sm" id="btnSaveGrToday" title="Simpan Review Hari Ini ke Rekap Google Review" style="height:38px;white-space:nowrap;">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                                <span id="btnSaveGrTodayText">Simpan</span>
-                                            </button>
+                                        <label for="repGrToday">JUMLAH GOOGLE REVIEW HARI INI</label>
+                                        <div class="gr-stepper-wrap">
+                                            <button type="button" class="btn btn-outline btn-sm gr-step-btn" id="btnRepGrMinus" aria-label="Kurangi">-</button>
+                                            <input type="number" id="repGrToday" class="form-control num-acct gr-count-input" min="0" step="1" value="0" inputmode="numeric">
+                                            <button type="button" class="btn btn-outline btn-sm gr-step-btn" id="btnRepGrPlus" aria-label="Tambah">+</button>
                                         </div>
                                     </div>
                                     <div class="form-group">
-                                        <label for="repGrTotal">TOTAL GOOGLE REVIEW</label>
+                                        <label for="repGrTotal">TOTAL GOOGLE REVIEW BULAN INI</label>
                                         <input type="number" id="repGrTotal" class="form-control num-acct" value="0" readonly disabled tabindex="-1" style="background: rgba(148, 163, 184, 0.14); cursor: not-allowed; font-weight: 700;">
                                     </div>
                                 </div>
-                                <span class="field-help" style="margin-top:-8px">Klik <strong>Simpan</strong> untuk menyimpan Review Hari Ini ke Rekap Google Review admin (Total Google Review hanya dapat dilihat).</span>
+                                <div class="form-group" style="margin-top:-2px;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnSaveGrToday" title="Simpan Google Review ke Rekap Google Review Admin" style="width:100%;justify-content:center;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        <span id="btnSaveGrTodayText">Simpan Google Review</span>
+                                    </button>
+                                </div>
+                                <span class="field-help" style="margin-top:-4px">Tersimpan langsung ke menu <strong>Rekap Google Review</strong> Admin untuk tanggal &amp; nama sales terpilih.</span>
                             </div>
                         </div>
 

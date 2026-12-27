@@ -18,7 +18,16 @@ date_default_timezone_set('Asia/Jakarta');
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
 
-$currentUser = requireSuperAdminApi();
+$currentUser = requireAuthApi();
+$userRole = (string)($currentUser['role'] ?? '');
+$isSuperAdmin = ($userRole === 'super_admin');
+$isSalesUser = ($userRole === 'sales');
+if (!$isSuperAdmin && !$isSalesUser) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'message' => 'Akses ditolak.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 const CL_LOSS_CATEGORIES = [
     'No stock / Tidak ada unit yang di cari',
@@ -107,7 +116,79 @@ $action = trim((string)($_GET['action'] ?? 'rekap'));
 try {
     $pdo = getDbConnection();
 
+    if ($action === 'sales_daily') {
+        $tanggal = trim((string)($_GET['tanggal'] ?? date('Y-m-d')));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+            $tanggal = date('Y-m-d');
+        }
+        $linkedSales = trim((string)($currentUser['nama_sales'] ?? ''));
+        $fallbackName = trim((string)($currentUser['nama_lengkap'] ?? ''));
+        $reqSales = trim((string)($_GET['nama_sales'] ?? ''));
+        $namaSales = $isSuperAdmin
+            ? ($reqSales !== '' ? $reqSales : $linkedSales)
+            : ($linkedSales !== '' ? $linkedSales : ($reqSales !== '' ? $reqSales : $fallbackName));
+
+        $entries = [];
+        $totalDeal = 0;
+        $totalLoss = 0;
+
+        if ($namaSales !== '') {
+            $stmt = $pdo->prepare("
+                SELECT id, tanggal, TRIM(nama_sales) AS nama_sales,
+                       COALESCE(NULLIF(TRIM(status), ''), 'Loss') AS status,
+                       COALESCE(qty, 1) AS qty,
+                       jenis_loss, keterangan, created_by, created_at
+                FROM convertion_leads_loss
+                WHERE tanggal = :tanggal
+                  AND LOWER(TRIM(nama_sales)) = LOWER(TRIM(:sales))
+                ORDER BY id DESC
+            ");
+            $stmt->execute([
+                ':tanggal' => $tanggal,
+                ':sales'   => $namaSales,
+            ]);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $st = strcasecmp(trim((string)($r['status'] ?? 'Loss')), 'Deal') === 0 ? 'Deal' : 'Loss';
+                $q = max(1, (int)($r['qty'] ?? 1));
+                $jl = trim((string)($r['jenis_loss'] ?? ''));
+                if ($st === 'Deal') {
+                    $totalDeal += $q;
+                } else {
+                    if ($jl === '') $jl = 'Lainnya';
+                    $totalLoss += $q;
+                }
+                $entries[] = [
+                    'id'         => (int)$r['id'],
+                    'tanggal'    => (string)$r['tanggal'],
+                    'nama_sales' => (string)$r['nama_sales'],
+                    'status'     => $st,
+                    'qty'        => $q,
+                    'jenis_loss' => $st === 'Deal' ? '-' : $jl,
+                    'keterangan' => (string)($r['keterangan'] ?? ''),
+                    'created_by' => (string)($r['created_by'] ?? ''),
+                    'created_at' => (string)($r['created_at'] ?? ''),
+                ];
+            }
+        }
+
+        clJson([
+            'success'         => true,
+            'tanggal'         => $tanggal,
+            'nama_sales'      => $namaSales,
+            'loss_categories' => CL_LOSS_CATEGORIES,
+            'summary'         => [
+                'total_leads' => $totalDeal + $totalLoss,
+                'total_deal'  => $totalDeal,
+                'total_loss'  => $totalLoss,
+            ],
+            'entries'         => $entries,
+        ]);
+    }
+
     if ($action === 'rekap') {
+        if (!$isSuperAdmin) {
+            clJson(['success' => false, 'message' => 'Hanya Super Admin yang dapat melihat rekap seluruh tim.'], 403);
+        }
         $period = clResolveDateRange(
             (string)($_GET['bulan'] ?? (string)date('n')),
             (int)($_GET['tahun'] ?? date('Y'))
@@ -301,7 +382,11 @@ try {
         }
         $input = clReadBody();
         $tanggal = trim((string)($input['tanggal'] ?? ''));
-        $namaSales = trim((string)($input['nama_sales'] ?? ''));
+        $linkedSales = trim((string)($currentUser['nama_sales'] ?? ''));
+        $reqSales = trim((string)($input['nama_sales'] ?? ''));
+        $namaSales = (!$isSuperAdmin && $linkedSales !== '')
+            ? $linkedSales
+            : ($reqSales !== '' ? $reqSales : trim((string)($currentUser['nama_lengkap'] ?? '')));
         $statusRaw = trim((string)($input['status'] ?? 'Loss'));
         $status = strcasecmp($statusRaw, 'Deal') === 0 ? 'Deal' : 'Loss';
         $qty = max(1, (int)($input['qty'] ?? 1));
@@ -348,6 +433,20 @@ try {
             clJson(['success' => false, 'message' => 'ID catatan tidak valid.'], 422);
         }
 
+        if (!$isSuperAdmin) {
+            $linkedSales = trim((string)($currentUser['nama_sales'] ?? ''));
+            $ownNames = array_filter([
+                mb_strtolower($linkedSales),
+                mb_strtolower(trim((string)($currentUser['nama_lengkap'] ?? ''))),
+            ]);
+            $chk = $pdo->prepare('SELECT TRIM(nama_sales) FROM convertion_leads_loss WHERE id = :id LIMIT 1');
+            $chk->execute([':id' => $id]);
+            $owner = mb_strtolower(trim((string)$chk->fetchColumn()));
+            if ($owner === '' || (!empty($ownNames) && !in_array($owner, $ownNames, true))) {
+                clJson(['success' => false, 'message' => 'Anda hanya dapat menghapus catatan milik Anda sendiri.'], 403);
+            }
+        }
+
         $stmt = $pdo->prepare('DELETE FROM convertion_leads_loss WHERE id = :id');
         $stmt->execute([':id' => $id]);
 
@@ -358,6 +457,9 @@ try {
     }
 
     if ($action === 'reset_period') {
+        if (!$isSuperAdmin) {
+            clJson(['success' => false, 'message' => 'Hanya Super Admin yang dapat me-reset periode.'], 403);
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             clJson(['success' => false, 'message' => 'Metode harus POST.'], 405);
         }

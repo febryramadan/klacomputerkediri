@@ -7458,3 +7458,86 @@ body.smr-fullscreen-lock {
         grid-template-columns: 1fr;
     }
 }
+
+/* Report Harian Sales — Convertion Leads Laptop inline box */
+.rep-cl-box {
+    padding: 12px;
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rep-cl-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.rep-cl-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 8px 6px;
+}
+
+.rep-cl-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: #fff;
+    border: 1px solid var(--border);
+}
+
+.rep-cl-item-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.rep-cl-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.rep-cl-badge.is-deal {
+    background: var(--emerald-soft);
+    color: #047857;
+    border: 1px solid var(--emerald-border);
+}
+
+.rep-cl-badge.is-loss {
+    background: var(--rose-soft);
+    color: #b91c1c;
+    border: 1px solid var(--rose-border);
+}
+
+.rep-cl-item-note {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.rep-cl-del-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.rep-cl-del-btn:hover {
+    background: var(--rose-soft);
+    color: #dc2626;
+}

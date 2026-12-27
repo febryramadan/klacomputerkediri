@@ -7,6 +7,9 @@ const API_DASHBOARD = 'api/penjualan.php';
 const API_PROFILE = 'api/profile.php';
 const API_AGING = 'api/laptop_aging.php';
 const API_PRICELIST = 'api/price_list.php';
+const API_CONVERTION_LEADS = 'api/convertion_leads.php';
+const API_GOOGLE_REVIEWS = 'api/google_reviews.php';
+let dailyConvertionEntries = [];
 const CURRENT_USER = window.CURRENT_USER || {};
 const IS_CS_USER = CURRENT_USER.role === 'cs';
 const APP_CONFIG = window.APP_CONFIG || {
@@ -972,13 +975,8 @@ async function loadDailyReport(opts = {}) {
         salesSelect.value = r.nama_sales;
         salesSelect.disabled = Boolean(r.locked_sales);
 
-        // Isi otomatis DEAL Laptop & DEAL Aksesoris + Google Review dari DB
+        // Isi otomatis DEAL Aksesoris + Google Review dari DB; Leads Laptop disinkronkan dari Convertion Leads
         if (opts.autoFillDeal !== false) {
-            const dealLap = r.deal_laptop_hari_ini || 0;
-            const noDealLap = parseInt(document.getElementById('repNoDeal').value || '0', 10) || 0;
-            document.getElementById('repDeal').value = String(dealLap);
-            document.getElementById('repLeads').value = String(dealLap + noDealLap);
-
             const dealAcc = r.deal_aksesoris_hari_ini || 0;
             const noDealAcc = parseInt(document.getElementById('repNoDealAcc').value || '0', 10) || 0;
             document.getElementById('repDealAcc').value = String(dealAcc);
@@ -993,9 +991,134 @@ async function loadDailyReport(opts = {}) {
         infoEl.textContent =
             `${fmtDateFullID(r.report_date)} · ${paidInvoiceCount} faktur berbayar · Estimasi ${r.hari_berjalan}/${r.total_hari_bulan} hari`;
 
+        await loadSalesDailyConvertionLeads();
         buildDailyReportText();
     } catch (err) {
         showToast(err.message, 'error');
+    }
+}
+
+async function loadSalesDailyConvertionLeads() {
+    if (!dailyReportData) return;
+    const params = new URLSearchParams({
+        action: 'sales_daily',
+        tanggal: dailyReportData.report_date,
+        nama_sales: dailyReportData.nama_sales,
+    });
+    try {
+        const res = await fetchJson(`${API_CONVERTION_LEADS}?${params.toString()}`);
+        dailyConvertionEntries = Array.isArray(res.entries) ? res.entries : [];
+        const s = res.summary || { total_leads: 0, total_deal: 0, total_loss: 0 };
+
+        const leadsEl = document.getElementById('repLeads');
+        const dealEl = document.getElementById('repDeal');
+        const noDealEl = document.getElementById('repNoDeal');
+        if (leadsEl) leadsEl.value = String(s.total_leads || 0);
+        if (dealEl) dealEl.value = String(s.total_deal || 0);
+        if (noDealEl) noDealEl.value = String(s.total_loss || 0);
+
+        // Bangun otomatis REASON NO DEAL LAPTOP dari entri Loss hari ini
+        const lossLines = dailyConvertionEntries
+            .filter((e) => e.status === 'Loss')
+            .map((e) => {
+                const qtyTag = e.qty > 1 ? ` (${e.qty}x)` : '';
+                const ketTag = e.keterangan ? ` — ${e.keterangan}` : '';
+                return `- ${e.jenis_loss || 'Lainnya'}${qtyTag}${ketTag}`;
+            });
+        const reasonEl = document.getElementById('repReasonNoDeal');
+        if (reasonEl) reasonEl.value = lossLines.join('\n');
+
+        renderSalesDailyConvertionLeads();
+    } catch (err) {
+        showToast(err.message || 'Gagal memuat Convertion Leads harian.', 'error');
+    }
+}
+
+function renderSalesDailyConvertionLeads() {
+    const listEl = document.getElementById('repClEntriesList');
+    if (!listEl) return;
+    if (!dailyConvertionEntries || dailyConvertionEntries.length === 0) {
+        listEl.innerHTML = '<div class="rep-cl-empty">Belum ada catatan Convertion Leads Laptop pada tanggal ini.</div>';
+        return;
+    }
+
+    listEl.innerHTML = dailyConvertionEntries
+        .map((e) => {
+            const isDeal = e.status === 'Deal';
+            const badgeCls = isDeal ? 'rep-cl-badge is-deal' : 'rep-cl-badge is-loss';
+            const title = isDeal ? `Deal (${e.qty})` : `Loss (${e.qty}) · ${escHtml(e.jenis_loss || 'Lainnya')}`;
+            return `
+                <div class="rep-cl-item">
+                    <div class="rep-cl-item-body">
+                        <span class="${badgeCls}">${title}</span>
+                        ${e.keterangan ? `<div class="rep-cl-item-note">${escHtml(e.keterangan)}</div>` : ''}
+                    </div>
+                    <button type="button" class="rep-cl-del-btn" data-rep-cl-del="${e.id}" title="Hapus catatan">&times;</button>
+                </div>
+            `;
+        })
+        .join('');
+}
+
+async function handleSalesAddConvertionLead() {
+    if (!dailyReportData) {
+        showToast('Data report harian belum dimuat.', 'error');
+        return;
+    }
+    const status = document.getElementById('repClStatus')?.value || 'Loss';
+    const qty = Math.max(1, parseInt(document.getElementById('repClQty')?.value || '1', 10) || 1);
+    const jenisLoss = document.getElementById('repClJenisLoss')?.value || '';
+    const keterangan = (document.getElementById('repClKeterangan')?.value || '').trim();
+
+    if (status === 'Loss' && !jenisLoss) {
+        showToast('Pilih Jenis Loss terlebih dahulu.', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('btnRepClAdd');
+    const txt = document.getElementById('btnRepClAddText');
+    if (btn) btn.disabled = true;
+    if (txt) txt.textContent = 'Menyimpan...';
+
+    try {
+        const res = await fetchJson(`${API_CONVERTION_LEADS}?action=create`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                tanggal: dailyReportData.report_date,
+                nama_sales: dailyReportData.nama_sales,
+                status,
+                qty,
+                jenis_loss: status === 'Deal' ? '' : jenisLoss,
+                keterangan,
+            }),
+        });
+        showToast(res.message || 'Convertion Leads berhasil disimpan.', 'success');
+        if (document.getElementById('repClQty')) document.getElementById('repClQty').value = '1';
+        if (document.getElementById('repClKeterangan')) document.getElementById('repClKeterangan').value = '';
+        await loadSalesDailyConvertionLeads();
+        buildDailyReportText();
+    } catch (err) {
+        showToast(err.message || 'Gagal menyimpan Convertion Leads.', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+        if (txt) txt.textContent = 'Simpan ke Rekap Convertion Leads';
+    }
+}
+
+async function handleSalesDeleteConvertionLead(id) {
+    if (!id) return;
+    try {
+        await fetchJson(`${API_CONVERTION_LEADS}?action=delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id }),
+        });
+        showToast('Catatan Convertion Leads dihapus.', 'success');
+        await loadSalesDailyConvertionLeads();
+        buildDailyReportText();
+    } catch (err) {
+        showToast(err.message || 'Gagal menghapus catatan.', 'error');
     }
 }
 
@@ -1012,7 +1135,7 @@ async function saveDailyGoogleReview(showFeedback = true) {
         if (btnLabel) btnLabel.textContent = 'Menyimpan...';
     }
     try {
-        const res = await fetchJson(`${API_DASHBOARD}?action=save_google_review`, {
+        const res = await fetchJson(`${API_GOOGLE_REVIEWS}?action=save`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1021,7 +1144,10 @@ async function saveDailyGoogleReview(showFeedback = true) {
                 review_count: grTodayVal,
             }),
         });
-        dailyReportData.google_review_today = grTodayVal;
+        dailyReportData.google_review_today = Number(res.review_today ?? grTodayVal);
+        if (typeof res.month_prev === 'number') {
+            dailyReportData.google_review_prev = res.month_prev;
+        }
         buildDailyReportText();
         if (showFeedback) {
             showToast(res.message || 'Review hari ini berhasil disimpan ke Rekap Google Review.', 'success');
@@ -1033,7 +1159,7 @@ async function saveDailyGoogleReview(showFeedback = true) {
     } finally {
         if (showFeedback) {
             if (btn) btn.disabled = false;
-            if (btnLabel) btnLabel.textContent = 'Simpan';
+            if (btnLabel) btnLabel.textContent = 'Simpan Google Review';
         }
     }
 }
@@ -1050,7 +1176,7 @@ async function handleCopyReportText() {
     // Simpan Google Review hari ini ke database secara otomatis agar terakumulasi
     if (dailyReportData) {
         const grToday = Math.max(0, parseInt(document.getElementById('repGrToday').value || '0', 10) || 0);
-        fetchJson(`${API_DASHBOARD}?action=save_google_review`, {
+        fetchJson(`${API_GOOGLE_REVIEWS}?action=save`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1891,13 +2017,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         document.getElementById('repIncludeBonus')?.addEventListener('change', buildDailyReportText);
 
-        const syncLeadsLapSum = () => {
-            const d = parseInt(document.getElementById('repDeal')?.value || '0', 10) || 0;
-            const nd = parseInt(document.getElementById('repNoDeal')?.value || '0', 10) || 0;
-            const leadsEl = document.getElementById('repLeads');
-            if (leadsEl) leadsEl.value = String(d + nd);
-            buildDailyReportText();
+        const syncRepClJenisVis = () => {
+            const st = document.getElementById('repClStatus')?.value || 'Loss';
+            const wrap = document.getElementById('repClJenisWrap');
+            if (wrap) wrap.classList.toggle('hidden', st === 'Deal');
         };
+        document.getElementById('repClStatus')?.addEventListener('change', syncRepClJenisVis);
+        syncRepClJenisVis();
+
+        document.getElementById('btnRepClAdd')?.addEventListener('click', handleSalesAddConvertionLead);
+        document.getElementById('repClEntriesList')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-rep-cl-del]');
+            if (!btn) return;
+            const id = parseInt(btn.getAttribute('data-rep-cl-del') || '0', 10);
+            if (id > 0) handleSalesDeleteConvertionLead(id);
+        });
+
         const syncLeadsAccSum = () => {
             const d = parseInt(document.getElementById('repDealAcc')?.value || '0', 10) || 0;
             const nd = parseInt(document.getElementById('repNoDealAcc')?.value || '0', 10) || 0;
@@ -1906,15 +2041,20 @@ document.addEventListener('DOMContentLoaded', () => {
             buildDailyReportText();
         };
 
-        document.getElementById('repDeal')?.addEventListener('input', syncLeadsLapSum);
-        document.getElementById('repNoDeal')?.addEventListener('input', syncLeadsLapSum);
-        document.getElementById('repLeads')?.addEventListener('input', buildDailyReportText);
-        document.getElementById('repReasonNoDeal')?.addEventListener('input', buildDailyReportText);
-
         document.getElementById('repDealAcc')?.addEventListener('input', syncLeadsAccSum);
         document.getElementById('repNoDealAcc')?.addEventListener('input', syncLeadsAccSum);
         document.getElementById('repLeadsAcc')?.addEventListener('input', buildDailyReportText);
         document.getElementById('repReasonNoDealAcc')?.addEventListener('input', buildDailyReportText);
+
+        const stepGrToday = (delta) => {
+            const el = document.getElementById('repGrToday');
+            if (!el) return;
+            const cur = Math.max(0, parseInt(el.value || '0', 10) || 0);
+            el.value = String(Math.max(0, cur + delta));
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        document.getElementById('btnRepGrMinus')?.addEventListener('click', () => stepGrToday(-1));
+        document.getElementById('btnRepGrPlus')?.addEventListener('click', () => stepGrToday(1));
 
         let grSaveTimer = null;
         document.getElementById('repGrToday')?.addEventListener('input', () => {

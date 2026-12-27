@@ -17,7 +17,16 @@ date_default_timezone_set('Asia/Jakarta');
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
 
-$currentUser = requireSuperAdminApi();
+$currentUser = requireAuthApi();
+$userRole = (string)($currentUser['role'] ?? '');
+$isSuperAdmin = ($userRole === 'super_admin');
+$isSalesUser = ($userRole === 'sales');
+if (!$isSuperAdmin && !$isSalesUser) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'message' => 'Akses ditolak.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 function grJson(array $payload, int $status = 200): void
 {
@@ -67,6 +76,9 @@ $action = trim((string)($_GET['action'] ?? 'rekap'));
 try {
     $pdo = getDbConnection();
     if ($action === 'rekap') {
+        if (!$isSuperAdmin) {
+            grJson(['success' => false, 'message' => 'Hanya Super Admin yang dapat melihat rekap seluruh tim.'], 403);
+        }
         $bulan = (int)($_GET['bulan'] ?? date('n'));
         $tahun = (int)($_GET['tahun'] ?? date('Y'));
         if ($bulan < 1 || $bulan > 12) {
@@ -229,7 +241,11 @@ try {
             grJson(['success' => false, 'message' => 'Metode harus POST.'], 405);
         }
         $input = grReadJsonBody();
-        $namaSales = trim((string)($input['nama_sales'] ?? ''));
+        $linkedSales = trim((string)($currentUser['nama_sales'] ?? ''));
+        $reqSales = trim((string)($input['nama_sales'] ?? ''));
+        $namaSales = (!$isSuperAdmin && $linkedSales !== '')
+            ? $linkedSales
+            : ($reqSales !== '' ? $reqSales : trim((string)($currentUser['nama_lengkap'] ?? '')));
         $tanggal = trim((string)($input['tanggal'] ?? ''));
         $reviewCount = max(0, (int)($input['review_count'] ?? 0));
 
@@ -251,13 +267,31 @@ try {
             ':review_count' => $reviewCount,
         ]);
 
+        // Hitung ulang total bulan berjalan untuk sales terkait agar Report Harian & Rekap Admin selalu identik
+        $monthStart = substr($tanggal, 0, 7) . '-01';
+        $monthEnd = date('Y-m-t', strtotime($monthStart));
+        $totStmt = $pdo->prepare("
+            SELECT COALESCE(SUM(review_count), 0)
+            FROM sales_google_reviews
+            WHERE LOWER(TRIM(nama_sales)) = LOWER(TRIM(:sales))
+              AND tanggal BETWEEN :d1 AND :d2
+        ");
+        $totStmt->execute([':sales' => $namaSales, ':d1' => $monthStart, ':d2' => $monthEnd]);
+        $monthTotal = (int)$totStmt->fetchColumn();
+
         grJson([
-            'success' => true,
-            'message' => sprintf('Google Review %s (%s) = %d berhasil disimpan.', $namaSales, $tanggal, $reviewCount),
+            'success'     => true,
+            'message'     => sprintf('Google Review %s (%s) = %d berhasil disimpan ke Rekap Google Review.', $namaSales, $tanggal, $reviewCount),
+            'review_today'=> $reviewCount,
+            'month_total' => $monthTotal,
+            'month_prev'  => max(0, $monthTotal - $reviewCount),
         ]);
     }
 
     if ($action === 'set_total') {
+        if (!$isSuperAdmin) {
+            grJson(['success' => false, 'message' => 'Hanya Super Admin yang dapat mengubah total manual.'], 403);
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             grJson(['success' => false, 'message' => 'Metode harus POST.'], 405);
         }
@@ -363,6 +397,9 @@ try {
     }
 
     if ($action === 'delete') {
+        if (!$isSuperAdmin) {
+            grJson(['success' => false, 'message' => 'Hanya Super Admin yang dapat menghapus entri.'], 403);
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             grJson(['success' => false, 'message' => 'Metode harus POST.'], 405);
         }
