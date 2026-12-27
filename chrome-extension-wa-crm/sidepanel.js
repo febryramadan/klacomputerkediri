@@ -227,7 +227,8 @@
   }
 
   function analyzeConversation(messages, contactName = '') {
-    const msgs = Array.isArray(messages) ? messages : [];
+    // Gunakan hanya 2 pesan terakhir untuk auto-fill agar fokus pada konteks terbaru
+    const msgs = Array.isArray(messages) ? messages.slice(-2) : [];
     const catResult = detectAutoCategory(msgs, contactName);
     const combinedText = msgs.map((m) => String(m.text || '')).join(' \n ');
     const combinedLower = combinedText.toLowerCase();
@@ -382,7 +383,7 @@
 
   function renderDetectedMessages(messages, autoCat, matched) {
     $('autoCatBadge').textContent = `Auto: ${autoCat}`;
-    $('msgCountSummary').textContent = `Lihat pesan terakhir (${messages.length} pesan)`;
+    $('msgCountSummary').textContent = `Lihat pesan terakhir (${Math.min(messages.length, 2)} dari ${messages.length} pesan)`;
 
     const kwWrap = $('matchedKeywordsWrap');
     if (matched.length > 0) {
@@ -392,10 +393,11 @@
     }
 
     const box = $('lastMessagesBox');
-    if (messages.length === 0) {
+    const previewMsgs = messages.slice(-2);
+    if (previewMsgs.length === 0) {
       box.innerHTML = `<div class="sp-hint" style="margin:0;">Tidak ada pesan terbaca.</div>`;
     } else {
-      box.innerHTML = messages
+      box.innerHTML = previewMsgs
         .map(
           (m) => `
           <div class="sp-msg-item ${m.sender === 'CS' ? 'is-cs' : 'is-cust'}">
@@ -464,7 +466,7 @@
       state.userDirty = false;
       applySmartAutoFill(analysis, state.activeChat);
       renderCsDropdown(state.lastSelectedCs);
-      showToast('Data form diisi otomatis dari chat terakhir.', 'ok');
+      showToast('Data form diisi otomatis dari 2 pesan terakhir.', 'ok');
       return;
     }
 
