@@ -1,16 +1,17 @@
 /**
  * Side Panel Controller — KLA Kediri WA Mini-CRM
  * - Auto-Kategori berbasis kata kunci dari 5-10 pesan terakhir
+ * - Smart Auto-Fill otomatis: Status, Prioritas, Jadwal Follow-Up, Catatan Singkat,
+ *   Item Terjual & Nominal (saat Deal), serta Alasan Batal (saat Loss)
  * - Sinkron otomatis dengan chat aktif di web.whatsapp.com
  * - Lookup & Simpan/Update ke Backend Dashboard Admin (`api/wa_crm.php`)
- * - Dropdown Nama CS yang bisa dikustomisasi & tersimpan lokal
  */
 
 (() => {
   const $ = (id) => document.getElementById(id);
 
   // Aturan Auto-Kategori sesuai spesifikasi Store Kediri
-  // Catatan: "pc aio" & "mini pc" dicek pada kategori Laptop sebelum keyword "pc" pada PC Rakitan
+  // "pc aio" & "mini pc" dicek di kategori Laptop sebelum keyword "pc" di PC Rakitan
   const KEYWORD_RULES = [
     {
       category: 'Laptop',
@@ -32,6 +33,35 @@
     },
   ];
 
+  // Kamus kata kunci untuk Smart Auto-Fill Status, Alasan Batal, Urgensi & Keperluan
+  const DEAL_KEYWORDS = [
+    'sudah transfer', 'udah transfer', 'sudah tf', 'udah tf', 'bukti transfer', 'bukti tf',
+    'fix ambil', 'jadi ambil', 'saya ambil', 'aku ambil', 'bungkus', 'deal', 'lunas',
+    'otw toko', 'meluncur', 'siap diambil', 'checkout', 'nota', 'faktur', 'terima kasih sudah belanja',
+  ];
+
+  const LOSS_RULES = [
+    { reason: 'Stok Kosong', keywords: ['stok kosong', 'stock kosong', 'barang kosong', 'habis', 'sold out', 'kosong kak', 'belum ready'] },
+    { reason: 'Harga/Budget', keywords: ['kemahalan', 'terlalu mahal', 'over budget', 'budget kurang', 'gak masuk budget', 'ga masuk budget', 'cari lebih murah'] },
+    { reason: 'Cari Merek Lain', keywords: ['sudah beli di', 'udah beli di', 'beli tempat lain', 'pilih merek lain', 'merk lain', 'pindah merek'] },
+    { reason: 'No Respon', keywords: ['tidak jadi', 'gak jadi', 'ga jadi', 'batal', 'cancel', 'gajadi', 'gakjadi'] },
+  ];
+
+  const FOLLOWUP_KEYWORDS = [
+    'besok', 'lusa', 'nanti', 'minggu depan', 'gajian', 'awal bulan', 'akhir bulan',
+    'kabari', 'kabar-kabar', 'info lagi', 'tanya dulu', 'runding', 'diskusi',
+    'pikir-pikir', 'pikir dulu', 'cek stok dulu', 'tunggu konfirmasi', 'ke toko nanti', 'rencana ke toko',
+  ];
+
+  const URGENT_KEYWORDS = [
+    'urgent', 'hari ini', 'sekarang', 'buru-buru', 'cepat', 'segera', 'besok pagi', 'siap transfer', 'fix',
+  ];
+
+  const USAGE_KEYWORDS = [
+    'kuliah', 'sekolah', 'kerja', 'kantor', 'desain', 'editing', 'gaming', 'game',
+    'coding', 'programming', 'skripsi', 'online', 'anak', 'mahasiswa', 'guru', 'bisnis',
+  ];
+
   const DEFAULT_CS_LIST = ['Admin Kediri', 'CS Shift Pagi', 'CS Shift Siang'];
 
   const state = {
@@ -44,6 +74,9 @@
     autoCategory: 'Lainnya / Servis',
     matchedKeywords: [],
     currentChatSignature: '',
+    currentRecordExists: false,
+    userDirty: false,
+    lastMsgCount: 0,
   };
 
   let toastTimer = null;
@@ -60,9 +93,11 @@
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  function detectAutoCategory(messages) {
-    const combined = (messages || [])
-      .map((m) => String(m.text || ''))
+  function detectAutoCategory(messages, contactName = '') {
+    const combined = [
+      String(contactName || ''),
+      ...(messages || []).map((m) => String(m.text || '')),
+    ]
       .join(' ')
       .toLowerCase();
 
@@ -72,8 +107,6 @@
 
     const scores = {};
     const matchedByCat = {};
-
-    // Hilangkan frasa "pc aio" / "mini pc" dari pengecekan "pc" rakitan agar tidak bentrok
     let textForPc = combined;
 
     for (const rule of KEYWORD_RULES) {
@@ -106,6 +139,194 @@
       category: bestCat,
       matched: bestScore > 0 ? matchedByCat[bestCat] : [],
     };
+  }
+
+  function extractNominalFromText(text) {
+    const src = String(text || '');
+    // Format "Rp 6.500.000" atau "6.500.000"
+    const fullMatches = [...src.matchAll(/(?:rp\.?\s*)?(\d{1,3}(?:\.\d{3}){1,3})(?!\d)/gi)];
+    if (fullMatches.length > 0) {
+      const nums = fullMatches
+        .map((m) => parseInt(m[1].replace(/\./g, ''), 10))
+        .filter((n) => n >= 50000 && n <= 200000000);
+      if (nums.length > 0) return nums[nums.length - 1];
+    }
+
+    // Format "6,5jt" / "6.5 jt" / "6jt" / "6 juta"
+    const jtMatches = [...src.matchAll(/(\d+(?:[.,]\d{1,2})?)\s*(?:jt|juta)\b/gi)];
+    if (jtMatches.length > 0) {
+      const val = parseFloat(jtMatches[jtMatches.length - 1][1].replace(',', '.'));
+      if (!Number.isNaN(val) && val > 0 && val <= 200) return Math.round(val * 1000000);
+    }
+
+    // Format "750rb" / "750k" / "750 ribu"
+    const rbMatches = [...src.matchAll(/(\d+(?:[.,]\d{1,2})?)\s*(?:rb|ribu|k)\b/gi)];
+    if (rbMatches.length > 0) {
+      const val = parseFloat(rbMatches[rbMatches.length - 1][1].replace(',', '.'));
+      if (!Number.isNaN(val) && val >= 10 && val <= 50000) return Math.round(val * 1000);
+    }
+
+    return 0;
+  }
+
+  function extractItemHint(text, matchedKeywords) {
+    const brandPatterns = [
+      /\b(lenovo\s+[a-z0-9\-/ ]{3,28})/i,
+      /\b(thinkpad\s+[a-z0-9\-/ ]{2,22})/i,
+      /\b(asus\s+[a-z0-9\-/ ]{3,28})/i,
+      /\b(acer\s+[a-z0-9\-/ ]{3,28})/i,
+      /\b(hp\s+[a-z0-9\-/ ]{2,24})/i,
+      /\b(macbook\s+[a-z0-9\-/ ]{2,22})/i,
+      /\b(advan\s+[a-z0-9\-/ ]{3,24})/i,
+      /\b(axioo\s+[a-z0-9\-/ ]{3,24})/i,
+      /\b(msi\s+[a-z0-9\-/ ]{3,24})/i,
+    ];
+    for (const rx of brandPatterns) {
+      const m = String(text || '').match(rx);
+      if (m) {
+        return m[1].replace(/[,.!?]+$/, '').trim().slice(0, 60);
+      }
+    }
+    return matchedKeywords.length > 0 ? matchedKeywords.slice(0, 2).join(' ') : '';
+  }
+
+  function toDatetimeLocalValue(dateObj) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+  }
+
+  function suggestFollowUpDate(combinedLower) {
+    const dt = new Date();
+    if (combinedLower.includes('lusa')) {
+      dt.setDate(dt.getDate() + 2);
+      dt.setHours(10, 0, 0, 0);
+      return toDatetimeLocalValue(dt);
+    }
+    if (combinedLower.includes('minggu depan')) {
+      dt.setDate(dt.getDate() + 7);
+      dt.setHours(10, 0, 0, 0);
+      return toDatetimeLocalValue(dt);
+    }
+    if (combinedLower.includes('gajian') || combinedLower.includes('awal bulan')) {
+      dt.setDate(dt.getDate() + 3);
+      dt.setHours(10, 0, 0, 0);
+      return toDatetimeLocalValue(dt);
+    }
+    if (combinedLower.includes('nanti sore') || combinedLower.includes('sore ini')) {
+      dt.setHours(15, 30, 0, 0);
+      return toDatetimeLocalValue(dt);
+    }
+    if (combinedLower.includes('hari ini')) {
+      dt.setHours(Math.min(20, dt.getHours() + 2), 0, 0, 0);
+      return toDatetimeLocalValue(dt);
+    }
+    // Default besok jam 10:00
+    dt.setDate(dt.getDate() + 1);
+    dt.setHours(10, 0, 0, 0);
+    return toDatetimeLocalValue(dt);
+  }
+
+  function analyzeConversation(messages, contactName = '') {
+    const msgs = Array.isArray(messages) ? messages : [];
+    const catResult = detectAutoCategory(msgs, contactName);
+    const combinedText = msgs.map((m) => String(m.text || '')).join(' \n ');
+    const combinedLower = combinedText.toLowerCase();
+    const custMsgs = msgs.filter((m) => m.sender !== 'CS');
+    const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+    const lastCustMsg = custMsgs.length > 0 ? custMsgs[custMsgs.length - 1] : null;
+
+    // 1. Deteksi Status
+    let status = 'Chat Masuk';
+    let alasanBatal = '';
+
+    if (DEAL_KEYWORDS.some((kw) => combinedLower.includes(kw))) {
+      status = 'Deal';
+    } else {
+      for (const rule of LOSS_RULES) {
+        if (rule.keywords.some((kw) => combinedLower.includes(kw))) {
+          status = 'Loss';
+          alasanBatal = rule.reason;
+          break;
+        }
+      }
+      if (status === 'Chat Masuk') {
+        if (FOLLOWUP_KEYWORDS.some((kw) => combinedLower.includes(kw))) {
+          status = 'Follow-Up';
+        } else if (lastMsg && lastMsg.sender !== 'CS' && msgs.length >= 2) {
+          status = 'Pending';
+        }
+      }
+    }
+
+    // 2. Prioritas & Jadwal Follow-Up
+    const isUrgent = URGENT_KEYWORDS.some((kw) => combinedLower.includes(kw));
+    const isHighTicket = catResult.category === 'Laptop' || catResult.category === 'PC Rakitan';
+    const prioritas =
+      status === 'Follow-Up'
+        ? isUrgent || isHighTicket
+        : status === 'Pending' && isHighTicket && isUrgent;
+    const jadwal = status === 'Follow-Up' ? suggestFollowUpDate(combinedLower) : '';
+
+    // 3. Nominal & Item
+    const nominal = extractNominalFromText(combinedText);
+    const itemHint = extractItemHint(combinedText, catResult.matched);
+
+    // 4. Keperluan
+    const usages = USAGE_KEYWORDS.filter((kw) => combinedLower.includes(kw));
+
+    // 5. Ringkasan Catatan Singkat otomatis
+    const noteParts = [];
+    if (catResult.matched.length > 0) {
+      noteParts.push(`Minat: ${catResult.matched.slice(0, 4).join(', ')}`);
+    }
+    if (nominal > 0) {
+      noteParts.push(`Budget/Harga: Rp ${new Intl.NumberFormat('id-ID').format(nominal)}`);
+    }
+    if (usages.length > 0) {
+      noteParts.push(`Keperluan: ${usages.slice(0, 3).join(', ')}`);
+    }
+    if (lastCustMsg && lastCustMsg.text) {
+      const snippet = lastCustMsg.text.trim().slice(0, 110);
+      noteParts.push(`Chat terakhir: "${snippet}${lastCustMsg.text.length > 110 ? '...' : ''}"`);
+    }
+
+    return {
+      category: catResult.category,
+      matched: catResult.matched,
+      status,
+      alasanBatal,
+      prioritas,
+      jadwal,
+      nominal,
+      itemHint,
+      catatan: noteParts.join(' | '),
+    };
+  }
+
+  function applySmartAutoFill(analysis, snapshot) {
+    $('inpNama').value = snapshot.nama || $('inpNama').value;
+    $('inpNoWa').value = snapshot.no_wa || $('inpNoWa').value;
+    $('inpKategori').value = analysis.category;
+    $('inpStatus').value = analysis.status;
+    $('inpPrioritas').checked = Boolean(analysis.prioritas);
+    $('inpJadwal').value = analysis.jadwal || '';
+    $('inpCatatan').value = analysis.catatan || '';
+
+    if (analysis.status === 'Deal') {
+      $('inpItemTerjual').value = analysis.itemHint || '';
+      $('inpNominal').value = analysis.nominal > 0 ? formatMoneyInput(analysis.nominal) : '';
+      $('inpAlasanBatal').value = '';
+    } else if (analysis.status === 'Loss') {
+      $('inpAlasanBatal').value = analysis.alasanBatal || '';
+      $('inpItemTerjual').value = '';
+      $('inpNominal').value = '';
+    } else {
+      $('inpItemTerjual').value = '';
+      $('inpNominal').value = '';
+      $('inpAlasanBatal').value = '';
+    }
+
+    syncConditionalFields();
   }
 
   function formatMoneyInput(raw) {
@@ -206,7 +427,7 @@
     return data;
   }
 
-  async function applyChatSnapshot(snapshot) {
+  async function applyChatSnapshot(snapshot, forceAutoFill = false) {
     state.activeChat = snapshot || { active: false, nama: '', no_wa: '', messages: [] };
     const banner = $('chatStatusBanner');
 
@@ -217,37 +438,45 @@
       return;
     }
 
-    const { category, matched } = detectAutoCategory(state.activeChat.messages);
-    state.autoCategory = category;
-    state.matchedKeywords = matched;
+    const analysis = analyzeConversation(state.activeChat.messages, state.activeChat.nama);
+    state.autoCategory = analysis.category;
+    state.matchedKeywords = analysis.matched;
 
     banner.className = 'sp-banner is-ok';
     banner.textContent = `Chat aktif: ${state.activeChat.nama || '-'} ${state.activeChat.no_wa ? '(' + state.activeChat.no_wa + ')' : ''}`;
-    renderDetectedMessages(state.activeChat.messages, category, matched);
+    renderDetectedMessages(state.activeChat.messages, analysis.category, analysis.matched);
 
     const chatSig = `${state.activeChat.no_wa || ''}|${state.activeChat.nama || ''}`;
     const isSameChat = chatSig === state.currentChatSignature;
+    const msgCountChanged = state.activeChat.messages.length !== state.lastMsgCount;
     state.currentChatSignature = chatSig;
+    state.lastMsgCount = state.activeChat.messages.length;
 
-    if (isSameChat) return;
+    // Jika chat sama dan sudah tersimpan/diedit manual, jangan timpa input kecuali user klik Auto-Isi
+    if (isSameChat && !forceAutoFill) {
+      if (!state.currentRecordExists && !state.userDirty && msgCountChanged) {
+        applySmartAutoFill(analysis, state.activeChat);
+      }
+      return;
+    }
 
-    // Reset form untuk chat baru yang diklik
+    if (forceAutoFill) {
+      state.userDirty = false;
+      applySmartAutoFill(analysis, state.activeChat);
+      renderCsDropdown(state.lastSelectedCs);
+      showToast('Data form diisi otomatis dari chat terakhir.', 'ok');
+      return;
+    }
+
+    // Chat baru dibuka: reset & jalankan Auto-Fill penuh dari pesan
+    state.currentRecordExists = false;
+    state.userDirty = false;
     $('leadId').value = '';
-    $('inpNama').value = state.activeChat.nama || '';
-    $('inpNoWa').value = state.activeChat.no_wa || '';
-    $('inpKategori').value = category;
-    $('inpStatus').value = 'Chat Masuk';
-    $('inpPrioritas').checked = false;
-    $('inpJadwal').value = '';
-    $('inpCatatan').value = '';
-    $('inpItemTerjual').value = '';
-    $('inpNominal').value = '';
-    $('inpAlasanBatal').value = '';
+    applySmartAutoFill(analysis, state.activeChat);
     renderCsDropdown(state.lastSelectedCs);
-    syncConditionalFields();
 
     const modeBadge = $('recordModeBadge');
-    modeBadge.textContent = 'Lead Baru';
+    modeBadge.textContent = 'Auto-Fill (Baru)';
     modeBadge.className = 'sp-pill is-new';
 
     // Lookup existing CRM record dari server jika API key sudah diatur
@@ -259,15 +488,16 @@
           state.serverCsList = res.cs_list;
         }
         if (res.found && res.data) {
+          state.currentRecordExists = true;
           const d = res.data;
           $('leadId').value = String(d.id || '');
           $('inpNama').value = d.nama_pelanggan || state.activeChat.nama || '';
           $('inpNoWa').value = d.no_wa || state.activeChat.no_wa || '';
-          $('inpKategori').value = d.kategori || category;
-          $('inpStatus').value = d.status || 'Chat Masuk';
+          $('inpKategori').value = d.kategori || analysis.category;
+          $('inpStatus').value = d.status || analysis.status;
           $('inpPrioritas').checked = Boolean(d.prioritas_followup);
           $('inpJadwal').value = d.jadwal_input || '';
-          $('inpCatatan').value = d.catatan || '';
+          $('inpCatatan').value = d.catatan || analysis.catatan || '';
           $('inpItemTerjual').value = d.item_terjual || '';
           $('inpNominal').value = d.nominal_deal > 0 ? formatMoneyInput(d.nominal_deal) : '';
           $('inpAlasanBatal').value = d.alasan_batal || '';
@@ -279,25 +509,25 @@
           renderCsDropdown(state.lastSelectedCs);
         }
       } catch (_) {
-        // Offline / API key belum cocok; tetap bisa isi form
+        // Offline / API key belum cocok; data auto-fill tetap terisi
       }
     }
   }
 
-  async function requestActiveChatFromTab() {
+  async function requestActiveChatFromTab(forceAutoFill = false) {
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab || !tab.id || !String(tab.url || '').startsWith('https://web.whatsapp.com')) {
-        applyChatSnapshot({ active: false, nama: '', no_wa: '', messages: [] });
+        applyChatSnapshot({ active: false, nama: '', no_wa: '', messages: [] }, false);
         return;
       }
       chrome.tabs.sendMessage(tab.id, { type: 'GET_ACTIVE_CHAT' }, (resp) => {
         if (chrome.runtime.lastError || !resp || !resp.ok) {
-          applyChatSnapshot({ active: false, nama: '', no_wa: '', messages: [] });
+          applyChatSnapshot({ active: false, nama: '', no_wa: '', messages: [] }, false);
           return;
         }
-        state.currentChatSignature = '';
-        applyChatSnapshot(resp.payload);
+        if (!forceAutoFill) state.currentChatSignature = '';
+        applyChatSnapshot(resp.payload, forceAutoFill);
       });
     } catch (_) {}
   }
@@ -320,7 +550,7 @@
 
     if (!state.apiKey) {
       $('settingsPanel').classList.remove('hidden');
-      $('settingsStatus').textContent = 'Tempel API Key dari Dashboard Admin -> CRM WhatsApp -> Koneksi Extension.';
+      $('settingsStatus').textContent = 'Tempel API Key dari Dashboard Admin / CS -> CRM WhatsApp -> Koneksi Extension.';
     } else {
       try {
         const res = await apiRequest('?action=ping');
@@ -335,18 +565,30 @@
   document.addEventListener('DOMContentLoaded', async () => {
     await loadStoredSettings();
     syncConditionalFields();
-    requestActiveChatFromTab();
+    requestActiveChatFromTab(false);
+
+    // Tandai jika CS mulai mengedit form secara manual agar tidak tertimpa otomatis
+    ['inpNama', 'inpNoWa', 'inpKategori', 'inpStatus', 'inpPrioritas', 'inpJadwal', 'inpCatatan', 'inpItemTerjual', 'inpNominal', 'inpAlasanBatal'].forEach((id) => {
+      const el = $(id);
+      if (el) {
+        el.addEventListener('input', () => { state.userDirty = true; });
+        el.addEventListener('change', () => { state.userDirty = true; });
+      }
+    });
 
     // Terima update real-time dari content.js saat CS ganti chat
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg && msg.type === 'WA_CHAT_SNAPSHOT') {
-        applyChatSnapshot(msg.payload);
+        applyChatSnapshot(msg.payload, false);
       }
     });
 
     $('btnScanChat').addEventListener('click', () => {
-      requestActiveChatFromTab();
-      showToast('Memindai chat aktif...', 'ok');
+      requestActiveChatFromTab(true);
+    });
+
+    $('btnSmartAutoFill')?.addEventListener('click', () => {
+      requestActiveChatFromTab(true);
     });
 
     $('btnToggleSettings').addEventListener('click', () => {
@@ -372,10 +614,10 @@
           state.serverCsList = res.cs_list;
           renderCsDropdown(state.lastSelectedCs);
         }
-        statusEl.textContent = 'Berhasil terhubung ke Dashboard Admin KLA Kediri!';
+        statusEl.textContent = 'Berhasil terhubung ke Dashboard KLA Kediri!';
         showToast('Koneksi server berhasil!', 'ok');
         $('settingsPanel').classList.add('hidden');
-        requestActiveChatFromTab();
+        requestActiveChatFromTab(false);
       } catch (err) {
         statusEl.textContent = `Gagal terhubung: ${err.message}`;
         showToast(err.message, 'err');
@@ -452,6 +694,8 @@
         if (res.data && res.data.id) {
           $('leadId').value = String(res.data.id);
         }
+        state.currentRecordExists = true;
+        state.userDirty = false;
         const badge = $('recordModeBadge');
         badge.textContent = 'Tersimpan di CRM';
         badge.className = 'sp-pill is-existing';
