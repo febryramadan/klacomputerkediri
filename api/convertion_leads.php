@@ -423,6 +423,116 @@ try {
         ]);
     }
 
+    if ($action === 'sync_daily') {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            clJson(['success' => false, 'message' => 'Metode harus POST.'], 405);
+        }
+        $input = clReadBody();
+        $tanggal = trim((string)($input['tanggal'] ?? ''));
+        $linkedSales = trim((string)($currentUser['nama_sales'] ?? ''));
+        $reqSales = trim((string)($input['nama_sales'] ?? ''));
+        $namaSales = (!$isSuperAdmin && $linkedSales !== '')
+            ? $linkedSales
+            : ($reqSales !== '' ? $reqSales : trim((string)($currentUser['nama_lengkap'] ?? '')));
+        $dealQty = max(0, (int)($input['deal_qty'] ?? 0));
+        $lossesRaw = is_array($input['losses'] ?? null) ? $input['losses'] : [];
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+            clJson(['success' => false, 'message' => 'Tanggal tidak valid (wajib YYYY-MM-DD).'], 422);
+        }
+        if ($namaSales === '') {
+            clJson(['success' => false, 'message' => 'Nama Sales wajib dipilih.'], 422);
+        }
+
+        $cleanLosses = [];
+        foreach ($lossesRaw as $idx => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $jenis = trim((string)($item['jenis_loss'] ?? ''));
+            $ket = trim((string)($item['keterangan'] ?? ''));
+            if (!in_array($jenis, CL_LOSS_CATEGORIES, true)) {
+                clJson([
+                    'success' => false,
+                    'message' => sprintf('Loss #%d: Jenis Loss wajib dipilih.', $idx + 1),
+                ], 422);
+            }
+            if ($ket === '') {
+                clJson([
+                    'success' => false,
+                    'message' => sprintf('Loss #%d: Keterangan Loss wajib diisi.', $idx + 1),
+                ], 422);
+            }
+            $cleanLosses[] = [
+                'jenis_loss' => $jenis,
+                'keterangan' => mb_substr($ket, 0, 500),
+            ];
+        }
+
+        $actor = (string)($currentUser['username'] ?? 'sales');
+        $pdo->beginTransaction();
+        try {
+            $delStmt = $pdo->prepare("
+                DELETE FROM convertion_leads_loss
+                WHERE tanggal = :tanggal
+                  AND LOWER(TRIM(nama_sales)) = LOWER(TRIM(:sales))
+            ");
+            $delStmt->execute([':tanggal' => $tanggal, ':sales' => $namaSales]);
+
+            $insStmt = $pdo->prepare("
+                INSERT INTO convertion_leads_loss (tanggal, nama_sales, status, qty, jenis_loss, keterangan, created_by)
+                VALUES (:tanggal, :nama_sales, :status, :qty, :jenis_loss, :keterangan, :created_by)
+            ");
+
+            if ($dealQty > 0) {
+                $insStmt->execute([
+                    ':tanggal'    => $tanggal,
+                    ':nama_sales' => $namaSales,
+                    ':status'     => 'Deal',
+                    ':qty'        => $dealQty,
+                    ':jenis_loss' => null,
+                    ':keterangan' => 'Auto sync dari Report Harian',
+                    ':created_by' => $actor,
+                ]);
+            }
+
+            foreach ($cleanLosses as $lossItem) {
+                $insStmt->execute([
+                    ':tanggal'    => $tanggal,
+                    ':nama_sales' => $namaSales,
+                    ':status'     => 'Loss',
+                    ':qty'        => 1,
+                    ':jenis_loss' => $lossItem['jenis_loss'],
+                    ':keterangan' => $lossItem['keterangan'],
+                    ':created_by' => $actor,
+                ]);
+            }
+
+            $pdo->commit();
+        } catch (Throwable $txErr) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $txErr;
+        }
+
+        $lossTotal = count($cleanLosses);
+        clJson([
+            'success' => true,
+            'message' => sprintf(
+                'Convertion Leads (%d Deal, %d Loss) untuk %s berhasil disimpan ke Rekap Admin.',
+                $dealQty,
+                $lossTotal,
+                $namaSales
+            ),
+            'summary' => [
+                'total_leads' => $dealQty + $lossTotal,
+                'total_deal'  => $dealQty,
+                'total_loss'  => $lossTotal,
+            ],
+        ]);
+    }
+
     if ($action === 'delete') {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             clJson(['success' => false, 'message' => 'Metode harus POST.'], 405);

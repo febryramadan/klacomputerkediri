@@ -571,68 +571,39 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                     </label>
                                 </div>
 
-                                <div class="target-subdivider">Input Convertion Leads — *LAPTOP* (Sinkron Admin)</div>
+                                <div class="target-subdivider">Input Manual — *LAPTOP* (Sinkron Convertion Leads Admin)</div>
 
                                 <div class="form-row form-row-3">
                                     <div class="form-group">
                                         <label for="repLeads">LEADS LAPTOP</label>
-                                        <input type="number" id="repLeads" class="form-control num-acct" value="0" readonly tabindex="-1" style="background: rgba(148, 163, 184, 0.14); font-weight: 700;">
+                                        <input type="number" id="repLeads" class="form-control num-acct" min="0" step="1" placeholder="0">
                                     </div>
                                     <div class="form-group">
                                         <label for="repDeal">DEAL</label>
-                                        <input type="number" id="repDeal" class="form-control num-acct" value="0" readonly tabindex="-1" style="background: rgba(16, 185, 129, 0.1); color: #047857; font-weight: 700;">
+                                        <input type="number" id="repDeal" class="form-control num-acct" value="0" readonly tabindex="-1" style="background: rgba(16, 185, 129, 0.1); color: #047857; font-weight: 700; cursor: not-allowed;">
                                     </div>
                                     <div class="form-group">
-                                        <label for="repNoDeal">NO DEAL (LOSS)</label>
-                                        <input type="number" id="repNoDeal" class="form-control num-acct" value="0" readonly tabindex="-1" style="background: rgba(239, 68, 68, 0.08); color: #b91c1c; font-weight: 700;">
+                                        <label for="repNoDeal">LOSS</label>
+                                        <input type="number" id="repNoDeal" class="form-control num-acct" min="0" max="50" step="1" value="0" placeholder="0">
                                     </div>
                                 </div>
+                                <span class="field-help" style="margin-top:-6px"><strong>LEADS LAPTOP</strong> &amp; <strong>LOSS</strong> diisi manual; <strong>DEAL</strong> otomatis dari total penjualan laptop hari ini. Mengisi angka <strong>LOSS</strong> akan memunculkan kolom <em>Jenis Loss</em> &amp; <em>Keterangan Loss</em> otomatis.</span>
 
-                                <div class="rep-cl-box">
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="repClStatus">Status Leads <span class="req">*</span></label>
-                                            <select id="repClStatus" class="form-control">
-                                                <option value="Deal">Deal</option>
-                                                <option value="Loss" selected>Loss (No Deal)</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="repClQty">Jumlah (Qty) <span class="req">*</span></label>
-                                            <input type="number" id="repClQty" class="form-control num-acct" min="1" step="1" value="1">
-                                        </div>
+                                <!-- Container Dinamis Baris Loss (muncul sebanyak angka di kolom LOSS) -->
+                                <div id="repLossRowsWrap" class="rep-loss-wrap hidden">
+                                    <div class="rep-loss-head">
+                                        <span>Detail Loss Laptop (<strong id="repLossCountLabel">0</strong>)</span>
+                                        <span class="rep-loss-req-note">* Jenis Loss &amp; Keterangan Loss wajib diisi</span>
                                     </div>
+                                    <div id="repLossRowsContainer" class="rep-loss-rows"></div>
+                                </div>
 
-                                    <div class="form-group" id="repClJenisWrap">
-                                        <label for="repClJenisLoss">Jenis Loss <span class="req">*</span></label>
-                                        <select id="repClJenisLoss" class="form-control">
-                                            <option value="">-- Pilih Jenis Loss --</option>
-                                            <option value="No stock / Tidak ada unit yang di cari">No stock / Tidak ada unit yang di cari</option>
-                                            <option value="Discontinue / EOL">Discontinue / EOL</option>
-                                            <option value="Reject lising / Cicilan mahal">Reject lising / Cicilan mahal</option>
-                                            <option value="Budgeting">Budgeting</option>
-                                            <option value="Survey / Pikir-pikir">Survey / Pikir-pikir</option>
-                                            <option value="Cari second">Cari second</option>
-                                            <option value="Tukar tambah tidak cocok">Tukar tambah tidak cocok</option>
-                                            <option value="Lainnya">Lainnya</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label for="repClKeterangan">Keterangan (Opsional)</label>
-                                        <input type="text" id="repClKeterangan" class="form-control" placeholder="Contoh: Cari Lenovo LOQ i5 / budget 8jt" maxlength="255">
-                                    </div>
-
-                                    <button type="button" class="btn btn-primary btn-sm" id="btnRepClAdd" style="width:100%;justify-content:center;">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                        <span id="btnRepClAddText">Simpan ke Rekap Convertion Leads</span>
+                                <div class="form-group" style="margin-top:2px;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnRepClSaveAll" style="width:100%;justify-content:center;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        <span id="btnRepClSaveAllText">Simpan Convertion Leads Laptop</span>
                                     </button>
-
-                                    <div id="repClEntriesList" class="rep-cl-list">
-                                        <div class="rep-cl-empty">Belum ada catatan Convertion Leads Laptop pada tanggal ini.</div>
-                                    </div>
                                 </div>
-                                <span class="field-help" style="margin-top:-4px">Setiap catatan Deal / Loss yang disimpan langsung masuk ke menu <strong>Convertion Leads Sales</strong> di dashboard Admin dan mengisi otomatis <strong>REASON NO DEAL LAPTOP</strong>.</span>
                                 <textarea id="repReasonNoDeal" class="hidden" readonly></textarea>
 
                                 <div class="target-subdivider">Input Manual — *AKSESORIS*</div>

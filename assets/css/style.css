@@ -7541,3 +7541,64 @@ body.smr-fullscreen-lock {
     background: var(--rose-soft);
     color: #dc2626;
 }
+
+/* Dynamic Loss Rows in Report Harian Sales */
+.rep-loss-wrap {
+    padding: 12px;
+    border-radius: var(--radius-md);
+    background: var(--rose-soft);
+    border: 1px solid var(--rose-border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rep-loss-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #9f1239;
+}
+
+.rep-loss-req-note {
+    font-size: 11px;
+    font-weight: 600;
+    color: #be123c;
+}
+
+.rep-loss-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rep-loss-row-card {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: #fff;
+    border: 1px solid rgba(254, 202, 202, 0.9);
+}
+
+.rep-loss-row-num {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #be123c;
+    margin-bottom: 6px;
+}
+
+.rep-loss-row-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 8px;
+}
+
+@media (max-width: 640px) {
+    .rep-loss-row-grid {
+        grid-template-columns: 1fr;
+    }
+}
