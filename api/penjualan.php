@@ -1278,8 +1278,64 @@ try {
                         break;
                     }
                 }
+                $myEstimasiAkhirBulan = $elapsedDays > 0 ? round(($myOmzet / $elapsedDays) * $daysInMonth, 0) : 0.0;
 
-                // Akun sales hanya menerima ringkasan omzet/estimasi & data pencapaian (Performa Sales, H2 Rate Laptop, Cross-Selling)
+                // Ringkasan Hari Ini khusus untuk sales yang sedang login
+                $myTodayStmt = $pdo->prepare("
+                    SELECT
+                        COALESCE(SUM(jumlah), 0) AS today_revenue,
+                        COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN qty ELSE 0 END), 0) AS today_unit_laptop_tablet,
+                        COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND UPPER(COALESCE(kelompok, '')) LIKE '%LAP%' THEN qty ELSE 0 END), 0) AS today_qty_laptop,
+                        COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND (UPPER(COALESCE(kelompok, '')) LIKE '%TAB%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBL -%' OR UPPER(COALESCE(kelompok, '')) LIKE 'TBLT -%') THEN qty ELSE 0 END), 0) AS today_qty_tablet,
+                        COALESCE(SUM(CASE WHEN {$processorCond} THEN qty ELSE 0 END), 0) AS today_qty_prosesor,
+                        COALESCE(SUM(CASE WHEN {$pcAioCond} THEN qty ELSE 0 END), 0) AS today_qty_pc_aio,
+                        COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h IN ('HD', '< HD') THEN qty ELSE 0 END), 0) AS today_hd_qty,
+                        COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h = 'H1' THEN qty ELSE 0 END), 0) AS today_h1_qty,
+                        COALESCE(SUM(CASE WHEN {$laptopTabletCond} AND harga_h = 'H2' THEN qty ELSE 0 END), 0) AS today_h2_qty,
+                        COALESCE(SUM(qty), 0) AS today_qty_all,
+                        COUNT(DISTINCT NULLIF(TRIM(no_faktur), '')) AS today_faktur_count
+                    FROM penjualan
+                    WHERE tanggal_transaksi = :today_date
+                      AND LOWER(TRIM(nama_sales)) = LOWER(TRIM(:my_sales))
+                ");
+                $myTodayStmt->execute([
+                    ':today_date' => $todayDate,
+                    ':my_sales'   => $mySalesName,
+                ]);
+                $myTodayRow = $myTodayStmt->fetch() ?: [];
+
+                $myTodayLsiRev = 0.0;
+                $myTodayLsiQty = 0;
+                $myTodayLsiTx = 0;
+                if ($includeLsi && $mySalesName !== '') {
+                    try {
+                        $myLsiTodayStmt = $pdo->prepare("
+                            SELECT COALESCE(SUM(jumlah), 0) AS lsi_rev,
+                                   COALESCE(SUM(qty), 0) AS lsi_qty,
+                                   COUNT(*) AS lsi_tx
+                            FROM penjualan_lsi
+                            WHERE tanggal_transaksi = :today_date
+                              AND LOWER(TRIM(nama_sales)) = LOWER(TRIM(:my_sales))
+                        ");
+                        $myLsiTodayStmt->execute([
+                            ':today_date' => $todayDate,
+                            ':my_sales'   => $mySalesName,
+                        ]);
+                        $myLsiRow = $myLsiTodayStmt->fetch() ?: [];
+                        $myTodayLsiRev = (float)($myLsiRow['lsi_rev'] ?? 0);
+                        $myTodayLsiQty = (int)($myLsiRow['lsi_qty'] ?? 0);
+                        $myTodayLsiTx = (int)($myLsiRow['lsi_tx'] ?? 0);
+                    } catch (Throwable $ignored) {
+                    }
+                }
+
+                $myTodayHd = (int)($myTodayRow['today_hd_qty'] ?? 0);
+                $myTodayH1 = (int)($myTodayRow['today_h1_qty'] ?? 0);
+                $myTodayH2 = (int)($myTodayRow['today_h2_qty'] ?? 0);
+                $myTodayH2Total = $myTodayHd + $myTodayH1 + $myTodayH2;
+                $myTodayH2Rate = $myTodayH2Total > 0 ? round(($myTodayH2 / $myTodayH2Total) * 100, 2) : 0.0;
+
+                // Akun sales menerima data harian & bulanan pribadi + tabel pencapaian tim
                 jsonResponse([
                     'success'        => true,
                     'kpi'            => [
@@ -1308,13 +1364,35 @@ try {
                         'today_qty_all'                    => $kpi['today_qty_all'],
                         'today_faktur_count'               => $kpi['today_faktur_count'],
                     ],
+                    'my_today'       => [
+                        'today_date'               => $todayDate,
+                        'today_revenue'            => (float)($myTodayRow['today_revenue'] ?? 0) + $myTodayLsiRev,
+                        'today_unit_laptop_tablet' => (int)($myTodayRow['today_unit_laptop_tablet'] ?? 0) + $myTodayLsiQty,
+                        'today_qty_laptop'         => (int)($myTodayRow['today_qty_laptop'] ?? 0) + $myTodayLsiQty,
+                        'today_qty_tablet'         => (int)($myTodayRow['today_qty_tablet'] ?? 0),
+                        'today_qty_prosesor'       => (int)($myTodayRow['today_qty_prosesor'] ?? 0),
+                        'today_qty_pc_aio'         => (int)($myTodayRow['today_qty_pc_aio'] ?? 0),
+                        'today_lsi_revenue'        => $myTodayLsiRev,
+                        'today_lsi_qty'            => $myTodayLsiQty,
+                        'today_lsi_tx'             => $myTodayLsiTx,
+                        'today_hd_qty'             => $myTodayHd,
+                        'today_h1_qty'             => $myTodayH1,
+                        'today_h2_qty'             => $myTodayH2,
+                        'today_h2_total_qty'       => $myTodayH2Total,
+                        'today_h2_rate_pct'        => $myTodayH2Rate,
+                        'today_qty_all'            => (int)($myTodayRow['today_qty_all'] ?? 0) + $myTodayLsiQty,
+                        'today_faktur_count'       => (int)($myTodayRow['today_faktur_count'] ?? 0) + $myTodayLsiTx,
+                    ],
                     'my_achievement' => [
-                        'nama_sales'         => $mySalesName,
-                        'total_omzet'        => $myOmzet,
-                        'lsi_omzet'          => $myLsiOmzet,
-                        'target_all_revenue' => $myTargetAll,
-                        'periode_bulan'      => $targetBulan,
-                        'periode_tahun'      => $targetTahun,
+                        'nama_sales'           => $mySalesName,
+                        'total_omzet'          => $myOmzet,
+                        'lsi_omzet'            => $myLsiOmzet,
+                        'estimasi_akhir_bulan' => $myEstimasiAkhirBulan,
+                        'hari_berjalan'        => $kpi['hari_berjalan'],
+                        'total_hari_bulan'     => $kpi['total_hari_bulan'],
+                        'target_all_revenue'   => $myTargetAll,
+                        'periode_bulan'        => $targetBulan,
+                        'periode_tahun'        => $targetTahun,
                     ],
                     'sales_summary'  => $salesSummary,
                     'h2_rate_laptop' => $h2RateLaptop,

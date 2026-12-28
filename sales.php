@@ -171,7 +171,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                                         <span class="today-live-dot"></span>
                                         <span id="salesTodayDatePill">Hari Ini</span>
                                     </span>
-                                    <span class="today-luxury-label">Revenue Hari Ini</span>
+                                    <span class="today-luxury-label"><?= $isCsUser ? 'Revenue Hari Ini' : 'Revenue Anda Hari Ini' ?></span>
                                 </div>
                                 <div class="today-luxury-revenue" id="salesTodayRevenue">Rp 0</div>
                                 <div class="today-luxury-meta" id="salesTodayRevenueMeta">0 faktur transaksi · 0 total item</div>
@@ -181,7 +181,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
 
                             <div class="today-luxury-mid">
                                 <div class="today-luxury-h2-head">
-                                    <span class="today-luxury-label">H2 Rate Hari Ini</span>
+                                    <span class="today-luxury-label"><?= $isCsUser ? 'H2 Rate Hari Ini' : 'H2 Rate Anda Hari Ini' ?></span>
                                     <span class="today-h2-icon" aria-hidden="true">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
                                     </span>
@@ -194,7 +194,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
 
                             <div class="today-luxury-right">
                                 <div class="today-luxury-unit-head">
-                                    <span class="today-luxury-label">Total Unit Hari Ini</span>
+                                    <span class="today-luxury-label"><?= $isCsUser ? 'Total Unit Hari Ini' : 'Total Unit Anda Hari Ini' ?></span>
                                     <span class="today-unit-icon" aria-hidden="true">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
                                     </span>
@@ -206,22 +206,43 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                     </section>
 
                     <?php if (!$isCsUser): ?>
-                    <!-- Kartu Persegi Panjang: Total Jumlah Omzet & Estimasi Akhir Bulan -->
+                    <!-- Kartu Persegi Panjang: Total Omzet Pribadi Sales & Estimasi Akhir Bulan -->
                     <section class="dashboard-section">
                         <article class="omzet-banner-card">
                             <div class="omzet-banner-left">
                                 <div class="omzet-banner-label">
                                     <span class="omzet-rp-badge">Rp</span>
-                                    <span>Total Jumlah (Omzet)</span>
+                                    <span>Total Omzet Anda</span>
                                 </div>
                                 <div class="omzet-banner-value" id="salesTotalOmzet">Rp 0</div>
                             </div>
                             <div class="omzet-banner-divider"></div>
                             <div class="omzet-banner-right">
-                                <div class="omzet-banner-sublabel">Estimasi Sampai Akhir Bulan</div>
+                                <div class="omzet-banner-sublabel">Estimasi Sampai Akhir Bulan Anda</div>
                                 <div class="omzet-banner-est" id="salesEstimasiAkhirBulan">Rp 0</div>
                                 <div class="omzet-banner-meta" id="salesEstimasiHari">Berdasarkan 0 / 0 hari berjalan</div>
                             </div>
+                        </article>
+                    </section>
+
+                    <!-- Note Insight Pribadi Sales: Fokus Aksi Kejar Ketertinggalan (Maksimal 3 Poin) -->
+                    <section class="dashboard-section">
+                        <article class="sales-insight-card" id="salesPersonalInsightCard">
+                            <div class="sales-insight-head">
+                                <div class="sales-insight-title-wrap">
+                                    <span class="sales-insight-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                                    </span>
+                                    <div>
+                                        <h3 class="sales-insight-title">Note Insight &amp; Fokus Kejar Target Anda</h3>
+                                        <p class="sales-insight-sub" id="salesInsightSubtitle">Rekomendasi aksi prioritas berdasarkan pencapaian bulan berjalan</p>
+                                    </div>
+                                </div>
+                                <span class="sales-insight-pill" id="salesInsightStatusPill">Analisis Aktif</span>
+                            </div>
+                            <ul class="sales-insight-list" id="salesInsightList">
+                                <li class="sales-insight-item">Memuat rekomendasi pencapaian pribadi Anda...</li>
+                            </ul>
                         </article>
                     </section>
                     <?php endif; ?>
