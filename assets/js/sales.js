@@ -1801,14 +1801,25 @@ async function loadSalesPriceList() {
                 const hdCell = IS_CS_USER
                     ? `<td class="text-right">${renderSalesPlPriceCell(r.harga_hd, r.harga_hd_coret)}</td>`
                     : '';
+                const copyText = [String(r.nama_barang || '').trim(), String(r.spesifikasi || '').trim()]
+                    .filter(Boolean)
+                    .join('\n');
                 return `
                     <tr${rowCls}>
                         <td class="col-no">${startNo + idx}</td>
                         <td><span class="pl-cat-badge">${escHtml(r.kategori)}</span></td>
                         <td>${r.brand ? `<span class="pl-brand-badge">${escHtml(r.brand)}</span>` : '-'}</td>
                         <td>
-                            <div class="pl-item-name">${escHtml(r.nama_barang)}${agingMark}</div>
-                            ${specHtml}
+                            <div class="pl-item-cell">
+                                <div class="pl-item-main">
+                                    <div class="pl-item-name">${escHtml(r.nama_barang)}${agingMark}</div>
+                                    ${specHtml}
+                                </div>
+                                <button type="button" class="pl-copy-btn" data-pl-copy="${escHtml(copyText)}" title="Salin Nama Barang &amp; Spesifikasi">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
                         </td>
                         <td class="text-center"><span class="pl-stok-badge ${stokNum > 0 ? '' : 'is-zero'}">${fmtNum(stokNum)}</span></td>
                         ${hdCell}
@@ -2221,6 +2232,37 @@ document.addEventListener('DOMContentLoaded', () => {
             salesPriceListState.table.page = 1;
             loadSalesPriceList();
         });
+    });
+
+    document.getElementById('splTableBody')?.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button.pl-copy-btn[data-pl-copy]');
+        if (!btn) return;
+        const text = btn.getAttribute('data-pl-copy') || '';
+        if (!text) return;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            const lbl = btn.querySelector('span');
+            btn.classList.add('is-copied');
+            if (lbl) lbl.textContent = 'Tersalin';
+            showToast('Nama barang & spesifikasi berhasil disalin.', 'success');
+            setTimeout(() => {
+                btn.classList.remove('is-copied');
+                if (lbl) lbl.textContent = 'Salin';
+            }, 1600);
+        } catch (_) {
+            showToast('Gagal menyalin teks.', 'error');
+        }
     });
 
     // List Laptop Aging (Read-Only) Filter & Sort Events

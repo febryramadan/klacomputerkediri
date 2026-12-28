@@ -7727,3 +7727,50 @@ body.smr-fullscreen-lock {
 .sales-insight-text strong {
     color: var(--primary);
 }
+
+/* Tombol Salin di kolom Nama Barang & Spesifikasi (Price List semua role) */
+.pl-item-cell {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.pl-item-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.pl-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pl-copy-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
+.pl-copy-btn:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+}
+
+.pl-copy-btn.is-copied {
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+    color: #047857;
+}

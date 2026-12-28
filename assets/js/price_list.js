@@ -203,14 +203,25 @@
                             ? ` <span class="pl-aging-badge" title="${esc(agingTitle)}"><span class="pl-aging-badge-dot"></span>AGING${esc(agingDaysTxt)}</span>`
                             : '';
                         const rowCls = r.is_aging ? ' class="pl-row-aging"' : '';
+                        const copyText = [String(r.nama_barang || '').trim(), String(r.spesifikasi || '').trim()]
+                            .filter(Boolean)
+                            .join('\n');
                         return `
                             <tr${rowCls}>
                                 <td class="col-no">${startNo + idx}</td>
                                 <td><span class="pl-cat-badge">${esc(r.kategori)}</span></td>
                                 <td>${r.brand ? `<span class="pl-brand-badge">${esc(r.brand)}</span>` : '-'}</td>
                                 <td>
-                                    <div class="pl-item-name">${esc(r.nama_barang)}${jenisTag}${agingMark}</div>
-                                    ${specHtml}
+                                    <div class="pl-item-cell">
+                                        <div class="pl-item-main">
+                                            <div class="pl-item-name">${esc(r.nama_barang)}${jenisTag}${agingMark}</div>
+                                            ${specHtml}
+                                        </div>
+                                        <button type="button" class="pl-copy-btn" data-pl-copy="${esc(copyText)}" title="Salin Nama Barang &amp; Spesifikasi">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                            <span>Salin</span>
+                                        </button>
+                                    </div>
                                 </td>
                                 <td class="text-center"><span class="pl-stok-badge ${stokCls}">${fmtNum(stokNum)}</span></td>
                                 <td class="text-right">${renderPriceCell(r.harga_hd, r.harga_hd_coret)}</td>
@@ -543,6 +554,37 @@
                 plState.table.page = 1;
                 loadPriceListData();
             });
+        });
+
+        $('plTableBody')?.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button.pl-copy-btn[data-pl-copy]');
+            if (!btn) return;
+            const text = btn.getAttribute('data-pl-copy') || '';
+            if (!text) return;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                }
+                const lbl = btn.querySelector('span');
+                btn.classList.add('is-copied');
+                if (lbl) lbl.textContent = 'Tersalin';
+                if (typeof showToast === 'function') showToast('Nama barang & spesifikasi berhasil disalin.', 'success');
+                setTimeout(() => {
+                    btn.classList.remove('is-copied');
+                    if (lbl) lbl.textContent = 'Salin';
+                }, 1600);
+            } catch (_) {
+                if (typeof showToast === 'function') showToast('Gagal menyalin teks.', 'error');
+            }
         });
 
         if (window.location.hash === '#price-list') {
