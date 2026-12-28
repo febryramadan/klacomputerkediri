@@ -298,6 +298,11 @@ function renderSalesPersonalInsights(myAch, myToday, salesSummary, h2RateList, c
     const subEl = document.getElementById('salesInsightSubtitle');
     if (!listEl) return;
 
+    const MONTHS_ID = [
+        '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+
     const myName = String(myAch?.nama_sales || CURRENT_USER.nama_sales || CURRENT_USER.nama_lengkap || '').trim();
     const myKey = myName.toLowerCase();
     const findMine = (arr) => (arr || []).find((r) => String(r.nama_sales || '').trim().toLowerCase() === myKey) || null;
@@ -306,115 +311,152 @@ function renderSalesPersonalInsights(myAch, myToday, salesSummary, h2RateList, c
     const myH2 = findMine(h2RateList);
     const myCs = findMine(crossSellingList);
 
+    const bulanIdx = Number(myAch?.periode_bulan || (new Date().getMonth() + 1));
+    const tahunNum = Number(myAch?.periode_tahun || new Date().getFullYear());
+    const periodName = `${MONTHS_ID[bulanIdx] || ''} ${tahunNum}`.trim();
+
     const omzet = Number(myAch?.total_omzet ?? mySummary?.total_omzet ?? 0);
+    const estimasiBulan = Number(myAch?.estimasi_akhir_bulan ?? 0);
     const targetAll = Number(myAch?.target_all_revenue ?? mySummary?.target_all_revenue ?? 0);
     const hariBerjalan = Math.max(1, Number(myAch?.hari_berjalan || 1));
     const totalHari = Math.max(hariBerjalan, Number(myAch?.total_hari_bulan || 30));
-    const sisaHari = Math.max(1, totalHari - hariBerjalan);
+    const timePct = (hariBerjalan / totalHari) * 100;
     const pctAll = targetAll > 0 ? (omzet / targetAll) * 100 : 0;
 
     if (subEl) {
-        subEl.textContent = myName
-            ? `Fokus aksi prioritas untuk ${myName} (${sisaHari} hari tersisa di bulan ini)`
-            : `Fokus aksi prioritas (${sisaHari} hari tersisa di bulan ini)`;
+        const who = myName ? `untuk ${myName}` : 'Anda';
+        subEl.textContent = `Analisa periode ${periodName} ${who} · Progres waktu ${hariBerjalan}/${totalHari} hari (${timePct.toFixed(1).replace('.', ',')}%)`;
     }
 
     if (pillEl) {
         if (targetAll > 0 && pctAll >= 100) {
-            pillEl.textContent = 'Target Tercapai!';
+            pillEl.textContent = 'Target Bulan Tercapai';
             pillEl.className = 'sales-insight-pill is-good';
-        } else if (targetAll > 0 && pctAll >= 75) {
-            pillEl.textContent = 'Sedikit Lagi On-Track';
+        } else if (targetAll > 0 && pctAll >= timePct) {
+            pillEl.textContent = 'On-Track Bulan Ini';
+            pillEl.className = 'sales-insight-pill is-good';
+        } else if (targetAll > 0 && pctAll >= timePct - 15) {
+            pillEl.textContent = 'Sedikit Tertinggal';
             pillEl.className = 'sales-insight-pill is-mid';
         } else {
-            pillEl.textContent = 'Perlu Akselerasi';
+            pillEl.textContent = 'Tertinggal dari Pro-Rata';
             pillEl.className = 'sales-insight-pill is-warn';
         }
     }
 
     const points = [];
 
-    // Poin 1: Target Omzet & Qty Laptop
-    if (targetAll > 0) {
-        const gapOmzet = Math.max(0, targetAll - omzet);
-        const qtyLap = Number(mySummary?.qty_laptop || 0);
-        const targetQtyLap = Number(mySummary?.target_qty_laptop || 0);
-        const gapQtyLap = Math.max(0, targetQtyLap - qtyLap);
+    // POIN 1: Analisa Presisi Target Bulanan (All Revenue, Laptop 90%, Aksesoris 10%, Qty Laptop & Pro-Rata)
+    const omzetLap = Number(mySummary?.omzet_laptop || 0);
+    const targetLap = Number(mySummary?.target_laptop || 0);
+    const omzetAcc = Number(mySummary?.omzet_aksesoris || 0);
+    const targetAcc = Number(mySummary?.target_aksesoris || 0);
+    const qtyLap = Number(mySummary?.qty_laptop || 0);
+    const targetQtyLap = Number(mySummary?.target_qty_laptop || 0);
 
-        if (gapOmzet > 0) {
-            const perDay = Math.ceil(gapOmzet / sisaHari);
-            const qtyNote = gapQtyLap > 0
-                ? ` dan <strong>${fmtNum(gapQtyLap)} unit laptop</strong> (~${(gapQtyLap / sisaHari).toFixed(1).replace('.', ',')} unit/hari)`
+    if (targetAll > 0) {
+        const gapAll = Math.max(0, targetAll - omzet);
+        const gapQtyLap = Math.max(0, targetQtyLap - qtyLap);
+        const proRataTarget = (targetAll * hariBerjalan) / totalHari;
+        const proRataDiff = omzet - proRataTarget;
+        const pctLap = targetLap > 0 ? (omzetLap / targetLap) * 100 : null;
+        const pctAcc = targetAcc > 0 ? (omzetAcc / targetAcc) * 100 : null;
+
+        let weakestSeg = '';
+        if (pctLap !== null && pctAcc !== null) {
+            weakestSeg = pctAcc < pctLap
+                ? ` Segmen paling tertinggal: <strong>Aksesoris (${fmtPct(pctAcc)})</strong> vs Laptop (${fmtPct(pctLap)}).`
+                : ` Segmen paling tertinggal: <strong>Laptop (${fmtPct(pctLap)})</strong> vs Aksesoris (${fmtPct(pctAcc)}).`;
+        }
+
+        if (gapAll > 0) {
+            const qtyInfo = targetQtyLap > 0
+                ? (gapQtyLap > 0
+                    ? ` &amp; kurang <strong>${fmtNum(gapQtyLap)} unit laptop</strong> (${fmtNum(qtyLap)}/${fmtNum(targetQtyLap)} unit)`
+                    : ` (target ${fmtNum(targetQtyLap)} unit laptop sudah tercapai)`)
                 : '';
+            const proRataStatus = proRataDiff < 0
+                ? `tertinggal <strong>${fmtIDR(Math.abs(proRataDiff))}</strong> dari pro-rata waktu (${fmtPct(timePct)})`
+                : `sudah di atas pro-rata waktu (${fmtPct(timePct)})`;
             points.push(
-                `<strong>Kejar Gap Omzet &amp; Unit:</strong> Sisa target Anda <strong>${fmtIDR(gapOmzet)}</strong>${qtyNote}. Fokus closing minimal <strong>${fmtIDR(perDay)}/hari</strong> selama ${sisaHari} hari tersisa — prioritaskan follow-up leads hot di WhatsApp &amp; stok aging.`
+                `<strong>Target Omzet ${escHtml(periodName)} (${fmtPct(pctAll)}):</strong> Masih kurang <strong>${fmtIDR(gapAll)}</strong>${qtyInfo} dan ${proRataStatus} (estimasi akhir bulan ${fmtIDR(estimasiBulan)}).${weakestSeg}`
             );
         } else {
+            const surplus = omzet - targetAll;
             points.push(
-                `<strong>Pertahankan Momentum:</strong> Target omzet Anda sudah tercapai (<strong>${fmtPct(pctAll)}</strong>). Terus dorong closing unit laptop &amp; aksesoris hingga akhir bulan untuk memaksimalkan insentif.`
+                `<strong>Target Omzet ${escHtml(periodName)} Tercapai (${fmtPct(pctAll)}):</strong> Surplus <strong>${fmtIDR(surplus)}</strong> di atas target bulanan dengan realisasi <strong>${fmtNum(qtyLap)} unit laptop</strong>. Pertahankan ritme closing hingga tutup bulan.`
             );
         }
     } else {
-        const todayRev = Number(myToday?.today_revenue || 0);
         points.push(
-            `<strong>Bangun Ritme Closing Harian:</strong> Omzet bulan ini <strong>${fmtIDR(omzet)}</strong> (hari ini ${fmtIDR(todayRev)}). Konsistenkan follow-up leads harian agar realisasi terus naik.`
+            `<strong>Akumulasi ${escHtml(periodName)}:</strong> Total omzet bulan berjalan <strong>${fmtIDR(omzet)}</strong> (${fmtNum(qtyLap)} unit laptop, estimasi akhir bulan ${fmtIDR(estimasiBulan)}). Koordinasikan penetapan target bulanan dengan Admin agar progres pro-rata terukur.`
         );
     }
 
-    // Poin 2: H2 Rate Laptop
-    const h2Rate = Number(myH2?.h2_rate_pct ?? 0);
-    const h2Qty = Number(myH2?.h2_qty ?? 0);
-    const h1Qty = Number(myH2?.h1_qty ?? 0);
-    const hdQty = Number(myH2?.hd_qty ?? 0);
-    const totalH2Base = h2Qty + h1Qty + hdQty;
+    // POIN 2: Analisa Presisi H2 Rate Laptop Bulan Berjalan (menggunakan field aktual: h2, h1, hd, qty, pct_h2, pct_h1, pct_hd)
+    const h2Qty = Number(myH2?.h2 || 0);
+    const h1Qty = Number(myH2?.h1 || 0);
+    const hdQty = Number(myH2?.hd || 0);
+    const totalH2Qty = Number(myH2?.qty || (h2Qty + h1Qty + hdQty));
+    const pctH2 = Number(myH2?.pct_h2 ?? (totalH2Qty > 0 ? (h2Qty / totalH2Qty) * 100 : 0));
+    const pctH1 = Number(myH2?.pct_h1 ?? (totalH2Qty > 0 ? (h1Qty / totalH2Qty) * 100 : 0));
+    const pctHd = Number(myH2?.pct_hd ?? (totalH2Qty > 0 ? (hdQty / totalH2Qty) * 100 : 0));
 
-    if (totalH2Base === 0) {
+    if (totalH2Qty === 0) {
         points.push(
-            `<strong>Mulai Closing Harga H2:</strong> Belum ada penjualan laptop tercatat pada periode ini. Tawarkan harga pricetag (H2) terlebih dahulu disertai nilai tambah garansi resmi &amp; bonus.`
+            `<strong>H2 Rate Laptop (${escHtml(periodName)}):</strong> Belum ada unit laptop terjual pada bulan ini. Mulai penawaran dari harga pricetag (<strong>H2</strong>) dengan menonjolkan garansi resmi &amp; layanan purna jual.`
         );
-    } else if (h2Rate < 60) {
+    } else if (pctH2 < 60) {
+        const neededH2 = Math.max(1, Math.ceil((0.6 * totalH2Qty - h2Qty) / 0.4));
+        const leakSource = hdQty >= h1Qty
+            ? `kebocoran terbesar di <strong>HD (${fmtNum(hdQty)} unit / ${fmtPct(pctHd)})</strong>`
+            : `kebocoran terbesar di <strong>H1 (${fmtNum(h1Qty)} unit / ${fmtPct(pctH1)})</strong>`;
         points.push(
-            `<strong>Naikkan H2 Rate Laptop:</strong> H2 Rate Anda saat ini <strong>${fmtPct(h2Rate)}</strong> (H2: ${fmtNum(h2Qty)}, H1: ${fmtNum(h1Qty)}, HD: ${fmtNum(hdQty)}). Hindari langsung turun ke H1/HD — jual keunggulan layanan &amp; bundling agar H2 Rate tembus &ge; 60%.`
+            `<strong>Perbaiki H2 Rate Bulan Ini (${fmtPct(pctH2)}):</strong> Dari ${fmtNum(totalH2Qty)} unit laptop (H2: ${fmtNum(h2Qty)}, H1: ${fmtNum(h1Qty)}, HD: ${fmtNum(hdQty)}), ${leakSource}. Butuh minimal <strong>+${fmtNum(neededH2)} unit H2 berturut-turut</strong> untuk tembus &ge; 60%.`
         );
     } else {
         points.push(
-            `<strong>Jaga Kualitas Margin H2:</strong> H2 Rate Anda sudah kuat di <strong>${fmtPct(h2Rate)}</strong> (H2: ${fmtNum(h2Qty)} dari ${fmtNum(totalH2Base)} unit). Pertahankan penawaran harga H2 pada setiap prospek laptop.`
+            `<strong>Kualitas Margin H2 Terjaga (${fmtPct(pctH2)}):</strong> Bulan ini tercatat <strong>${fmtNum(h2Qty)} unit H2</strong> dari ${fmtNum(totalH2Qty)} laptop (H1: ${fmtNum(h1Qty)}, HD: ${fmtNum(hdQty)}). Pertahankan disiplin penawaran harga H2 hingga akhir bulan.`
         );
     }
 
-    // Poin 3: Cross-Selling & Target Aksesoris Paling Tertinggal
-    const csGaps = [];
+    // POIN 3: Analisa Presisi Cross-Selling Bulan Berjalan (KLA Care, Norton, Screen Guard) & Aksesoris 10%
+    const csItems = [];
     if (myCs) {
-        const items = [
+        [
             { name: 'KLA Care', target: Number(myCs.kla_care_target || 0), real: Number(myCs.kla_care_real || 0) },
             { name: 'Norton', target: Number(myCs.norton_target || 0), real: Number(myCs.norton_real || 0) },
             { name: 'Screen Guard', target: Number(myCs.screen_guard_target || 0), real: Number(myCs.screen_guard_real || 0) },
-        ];
-        items.forEach((it) => {
-            if (it.target > 0 && it.real < it.target) {
-                csGaps.push({ ...it, gap: it.target - it.real, pct: (it.real / it.target) * 100 });
+        ].forEach((it) => {
+            if (it.target > 0) {
+                csItems.push({
+                    ...it,
+                    gap: Math.max(0, it.target - it.real),
+                    pct: (it.real / it.target) * 100,
+                });
             }
         });
-        csGaps.sort((a, b) => a.pct - b.pct);
     }
 
-    const targetAcc = Number(mySummary?.target_aksesoris || 0);
-    const omzetAcc = Number(mySummary?.omzet_aksesoris || 0);
+    const laggingCs = csItems.filter((it) => it.gap > 0).sort((a, b) => a.pct - b.pct);
     const gapAcc = Math.max(0, targetAcc - omzetAcc);
 
-    if (csGaps.length > 0) {
-        const worst = csGaps[0];
-        const secondNote = csGaps.length > 1 ? ` serta ${csGaps[1].name} (kurang ${fmtNum(csGaps[1].gap)})` : '';
+    if (laggingCs.length > 0) {
+        const summaryParts = laggingCs.map(
+            (it) => `<strong>${escHtml(it.name)}</strong> (${fmtNum(it.real)}/${fmtNum(it.target)}, kurang ${fmtNum(it.gap)})`
+        );
+        const accNote = gapAcc > 0 ? ` dan target Aksesoris kurang <strong>${fmtIDR(gapAcc)}</strong>` : '';
         points.push(
-            `<strong>Maksimalkan Cross-Selling:</strong> Paling tertinggal di <strong>${escHtml(worst.name)}</strong> (tercapai ${fmtNum(worst.real)}/${fmtNum(worst.target)}, kurang <strong>${fmtNum(worst.gap)}</strong>)${secondNote}. Wajib tawarkan paket proteksi pada setiap closing laptop.`
+            `<strong>Kejar Komitmen Cross-Selling (${escHtml(periodName)}):</strong> Masih tertinggal di ${summaryParts.join(', ')}${accNote}. Wajib tawarkan bundling proteksi &amp; aksesoris pada setiap transaksi laptop.`
         );
     } else if (gapAcc > 0) {
+        const pctAccNow = targetAcc > 0 ? (omzetAcc / targetAcc) * 100 : 0;
         points.push(
-            `<strong>Dorong Omzet Aksesoris (10%):</strong> Realisasi aksesoris masih kurang <strong>${fmtIDR(gapAcc)}</strong> dari target. Bundling mouse, tas, cooling pad, atau printer di setiap transaksi laptop.`
+            `<strong>Kejar Target Aksesoris 10% (${fmtPct(pctAccNow)}):</strong> Komitmen KLA Care/Norton/SG sudah aman, namun omzet aksesoris bulan ini masih kurang <strong>${fmtIDR(gapAcc)}</strong>. Maksimalkan upselling mouse, tas, printer, &amp; RAM/SSD.`
         );
     } else {
         points.push(
-            `<strong>Konsisten Cross-Selling &amp; Review:</strong> Pencapaian cross-selling Anda sudah sangat baik — pastikan setiap customer puas juga diarahkan mengisi Google Review hari ini.`
+            `<strong>Cross-Selling &amp; Aksesoris On-Target:</strong> Seluruh target cross-selling bulan ${escHtml(periodName)} sudah tercapai. Terus maksimalkan upselling &amp; arahkan setiap pembeli mengisi Google Review.`
         );
     }
 
