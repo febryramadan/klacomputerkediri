@@ -8020,3 +8020,168 @@ body.smr-fullscreen-lock {
     font-weight: 700;
     color: #ffffff;
 }
+
+/* ==========================================================================
+   Convertion Leads — Kartu Ringkasan Global & Filter Sales Analitik Loss
+   ========================================================================== */
+
+.cl-global-card {
+    background:
+        radial-gradient(circle at 96% 10%, rgba(147, 51, 234, 0.12), transparent 44%),
+        var(--bg-surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow-sm), var(--glass-inset);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cl-global-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.cl-global-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.cl-global-sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.cl-global-conv-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.cl-global-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.cl-global-metric {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cl-global-metric.is-leads {
+    border-left: 4px solid var(--primary);
+}
+
+.cl-global-metric.is-deal {
+    border-left: 4px solid var(--emerald);
+    background: rgba(236, 253, 245, 0.58);
+}
+
+.cl-global-metric.is-loss {
+    border-left: 4px solid var(--rose);
+    background: rgba(254, 242, 242, 0.58);
+}
+
+.cl-global-metric-lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cl-global-metric-val {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.cl-global-metric.is-deal .cl-global-metric-val {
+    color: var(--emerald);
+}
+
+.cl-global-metric.is-loss .cl-global-metric-val {
+    color: var(--rose);
+}
+
+.cl-analytics-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    background: var(--bg-surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm), var(--glass-inset);
+}
+
+.cl-analytics-filter-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cl-analytics-filter-lbl {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.cl-analytics-sales-select {
+    min-width: 240px;
+    max-width: 320px;
+}
+
+.cl-analytics-loss-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--rose-soft);
+    border: 1px solid var(--rose-border);
+    color: var(--rose);
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+    .cl-global-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .cl-analytics-sales-select {
+        min-width: 100%;
+    }
+}

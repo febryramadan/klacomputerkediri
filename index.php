@@ -1714,6 +1714,33 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </section>
 
+                    <!-- Kartu Ringkasan Global: Total Leads, Total Deal, Total Loss -->
+                    <section class="dashboard-section">
+                        <article class="cl-global-card" id="clGlobalSummaryCard">
+                            <div class="cl-global-head">
+                                <div>
+                                    <h3 class="cl-global-title">Ringkasan Global Convertion Leads</h3>
+                                    <p class="cl-global-sub">Akumulasi Total Leads, Total Deal, dan Total Loss seluruh tim pada periode terpilih</p>
+                                </div>
+                                <span class="cl-global-conv-badge" id="clGlobalConvBadge">Convertion Rate: 0.0%</span>
+                            </div>
+                            <div class="cl-global-metrics">
+                                <div class="cl-global-metric is-leads">
+                                    <span class="cl-global-metric-lbl">Total Leads (Global)</span>
+                                    <strong class="cl-global-metric-val" id="clGlobalTotalLeads">0</strong>
+                                </div>
+                                <div class="cl-global-metric is-deal">
+                                    <span class="cl-global-metric-lbl">Total Deal (Global)</span>
+                                    <strong class="cl-global-metric-val" id="clGlobalTotalDeal">0</strong>
+                                </div>
+                                <div class="cl-global-metric is-loss">
+                                    <span class="cl-global-metric-lbl">Total Loss (Global)</span>
+                                    <strong class="cl-global-metric-val" id="clGlobalTotalLoss">0</strong>
+                                </div>
+                            </div>
+                        </article>
+                    </section>
+
                     <!-- Rekap Convertion Semua Sales (Glassmorphism Cards) -->
                     <section class="dashboard-section">
                         <div class="cl-section-head">
@@ -1788,14 +1815,24 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         </div>
                     </section>
 
-                    <!-- 3 Kartu Analitik: Line Graph (Loss per Sales), Bar Graph (Loss per Jenis), & Tabel Ranking Jenis Loss -->
+                    <!-- 3 Kartu Analitik: Filter Sales Aktif + Line Graph (Total Loss), Bar Graph (Loss per Jenis), & Tabel Ranking -->
                     <section class="dashboard-section">
+                        <div class="cl-analytics-filter-bar">
+                            <div class="cl-analytics-filter-left">
+                                <label for="clFilterAnalyticsSales" class="cl-analytics-filter-lbl">Filter Sales Aktif (Total Loss &amp; Loss per Jenis):</label>
+                                <select id="clFilterAnalyticsSales" class="form-control form-control-sm cl-analytics-sales-select" aria-label="Filter Analitik Loss berdasarkan Sales Aktif">
+                                    <option value="ALL">Semua Sales Aktif (Global)</option>
+                                </select>
+                            </div>
+                            <span class="cl-analytics-loss-pill" id="clAnalyticsLossTotalPill">Total Loss: 0</span>
+                        </div>
+
                         <div class="cl-analytics-grid">
                             <article class="card cl-chart-card">
                                 <div class="card-header">
                                     <div>
-                                        <h3 class="card-title">Total Loss per Sales</h3>
-                                        <p class="card-desc">Grafik garis perbandingan jumlah Loss masing-masing sales</p>
+                                        <h3 class="card-title" id="clLineChartTitle">Total Loss per Sales</h3>
+                                        <p class="card-desc" id="clLineChartDesc">Grafik garis perbandingan jumlah Loss masing-masing sales</p>
                                     </div>
                                 </div>
                                 <div class="cl-chart-box">
@@ -1806,8 +1843,8 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <article class="card cl-chart-card">
                                 <div class="card-header">
                                     <div>
-                                        <h3 class="card-title">Total Loss per Jenis</h3>
-                                        <p class="card-desc">Grafik batang distribusi Loss berdasarkan 8 kategori</p>
+                                        <h3 class="card-title" id="clBarChartTitle">Total Loss per Jenis</h3>
+                                        <p class="card-desc" id="clBarChartDesc">Grafik batang distribusi Loss berdasarkan 8 kategori</p>
                                     </div>
                                 </div>
                                 <div class="cl-chart-box">

@@ -17,6 +17,8 @@
         tahun: now.getFullYear(),
         today: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
         salesDropdown: [],
+        lossCategories: [],
+        selectedAnalyticsSales: 'ALL',
         salesCards: [],
         lineChartData: { labels: [], values: [] },
         barChartData: { labels: [], values: [] },
@@ -88,15 +90,33 @@
 
     function populateSalesDropdown() {
         const sel = $('clInputSales');
-        if (!sel) return;
-        const prev = sel.value;
-        const opts = ['<option value="">-- Pilih Nama Sales --</option>'];
-        clState.salesDropdown.forEach((name) => {
-            opts.push(`<option value="${esc(name)}">${esc(name)}</option>`);
-        });
-        sel.innerHTML = opts.join('');
-        if (prev && clState.salesDropdown.includes(prev)) {
-            sel.value = prev;
+        if (sel) {
+            const prev = sel.value;
+            const opts = ['<option value="">-- Pilih Nama Sales --</option>'];
+            clState.salesDropdown.forEach((name) => {
+                opts.push(`<option value="${esc(name)}">${esc(name)}</option>`);
+            });
+            sel.innerHTML = opts.join('');
+            if (prev && clState.salesDropdown.includes(prev)) {
+                sel.value = prev;
+            }
+        }
+
+        const filterSel = $('clFilterAnalyticsSales');
+        if (filterSel) {
+            const prevFilter = clState.selectedAnalyticsSales || 'ALL';
+            const fOpts = ['<option value="ALL">Semua Sales Aktif (Global)</option>'];
+            clState.salesDropdown.forEach((name) => {
+                fOpts.push(`<option value="${esc(name)}">${esc(name)}</option>`);
+            });
+            filterSel.innerHTML = fOpts.join('');
+            if (prevFilter !== 'ALL' && clState.salesDropdown.includes(prevFilter)) {
+                filterSel.value = prevFilter;
+                clState.selectedAnalyticsSales = prevFilter;
+            } else {
+                filterSel.value = 'ALL';
+                clState.selectedAnalyticsSales = 'ALL';
+            }
         }
     }
 
@@ -104,11 +124,22 @@
         const grid = $('clSalesCardsGrid');
         const pill = $('clTeamSummaryPill');
         const ts = clState.teamSummary || {};
+        const totalLeads = Number(ts.total_leads) || 0;
+        const totalDeal = Number(ts.total_deal) || 0;
+        const totalLoss = Number(ts.total_loss) || 0;
+        const pctStr = (Number(ts.convertion_pct) || 0).toFixed(1);
 
         if (pill) {
-            const pctStr = (Number(ts.convertion_pct) || 0).toFixed(1);
-            pill.textContent = `Tim: ${ts.total_leads || 0} Leads · ${ts.total_deal || 0} Deal · ${ts.total_loss || 0} Loss (${pctStr}%)`;
+            pill.textContent = `Tim: ${totalLeads} Leads · ${totalDeal} Deal · ${totalLoss} Loss (${pctStr}%)`;
         }
+        const gLeads = $('clGlobalTotalLeads');
+        const gDeal = $('clGlobalTotalDeal');
+        const gLoss = $('clGlobalTotalLoss');
+        const gConv = $('clGlobalConvBadge');
+        if (gLeads) gLeads.textContent = String(totalLeads);
+        if (gDeal) gDeal.textContent = String(totalDeal);
+        if (gLoss) gLoss.textContent = String(totalLoss);
+        if (gConv) gConv.textContent = `Convertion Rate: ${pctStr}%`;
 
         if (!grid) return;
         if (!clState.salesCards || clState.salesCards.length === 0) {
@@ -157,17 +188,128 @@
             .join('');
     }
 
+    function getFilteredLossAnalytics() {
+        const selSales = clState.selectedAnalyticsSales || 'ALL';
+        if (selSales === 'ALL') {
+            return {
+                isFiltered: false,
+                salesName: 'Semua Sales Aktif',
+                totalLoss: Number(clState.teamSummary?.total_loss) || 0,
+                lineData: clState.lineChartData || { labels: [], values: [] },
+                barData: clState.barChartData || { labels: [], values: [] },
+                ranking: clState.lossRanking || [],
+            };
+        }
+
+        const normSel = selSales.trim().toLowerCase();
+        const lossEntries = (clState.entries || []).filter(
+            (e) =>
+                String(e.status || '').toLowerCase() !== 'deal' &&
+                String(e.nama_sales || '').trim().toLowerCase() === normSel
+        );
+
+        const byJenis = {};
+        const cats =
+            Array.isArray(clState.lossCategories) && clState.lossCategories.length > 0
+                ? clState.lossCategories
+                : (clState.barChartData?.labels || []);
+        cats.forEach((cat) => {
+            byJenis[cat] = 0;
+        });
+
+        const byDate = {};
+        let totalLoss = 0;
+        lossEntries.forEach((e) => {
+            const qty = Math.max(1, Number(e.qty) || 1);
+            totalLoss += qty;
+            const jenis = String(e.jenis_loss || '').trim() || 'Lainnya';
+            if (!(jenis in byJenis)) byJenis[jenis] = 0;
+            byJenis[jenis] += qty;
+
+            const tgl = String(e.tanggal || '').trim();
+            if (tgl) {
+                byDate[tgl] = (byDate[tgl] || 0) + qty;
+            }
+        });
+
+        const sortedDates = Object.keys(byDate).sort();
+        const lineData =
+            sortedDates.length > 0
+                ? {
+                      labels: sortedDates.map((d) => formatDateId(d)),
+                      values: sortedDates.map((d) => byDate[d]),
+                  }
+                : {
+                      labels: [selSales],
+                      values: [0],
+                  };
+
+        const barData = {
+            labels: Object.keys(byJenis),
+            values: Object.values(byJenis),
+        };
+
+        const ranking = Object.keys(byJenis)
+            .map((jenis) => ({
+                jenis_loss: jenis,
+                total_loss: byJenis[jenis],
+                share_pct: totalLoss > 0 ? Math.round((byJenis[jenis] / totalLoss) * 1000) / 10 : 0,
+            }))
+            .sort((a, b) => (b.total_loss !== a.total_loss ? b.total_loss - a.total_loss : a.jenis_loss.localeCompare(b.jenis_loss)));
+
+        return {
+            isFiltered: true,
+            salesName: selSales,
+            totalLoss,
+            lineData,
+            barData,
+            ranking,
+        };
+    }
+
     function renderCharts() {
         if (typeof Chart === 'undefined') return;
+        const analytics = getFilteredLossAnalytics();
 
-        // 1. Line Graph: Total Loss per Sales
+        const lossPill = $('clAnalyticsLossTotalPill');
+        if (lossPill) {
+            lossPill.textContent = analytics.isFiltered
+                ? `Total Loss (${analytics.salesName}): ${analytics.totalLoss}`
+                : `Total Loss Global: ${analytics.totalLoss}`;
+        }
+        const lineTitle = $('clLineChartTitle');
+        const lineDesc = $('clLineChartDesc');
+        const barTitle = $('clBarChartTitle');
+        const barDesc = $('clBarChartDesc');
+        if (lineTitle) {
+            lineTitle.textContent = analytics.isFiltered
+                ? `Total Loss — ${analytics.salesName}`
+                : 'Total Loss per Sales';
+        }
+        if (lineDesc) {
+            lineDesc.textContent = analytics.isFiltered
+                ? `Tren jumlah Loss harian untuk ${analytics.salesName} (Total: ${analytics.totalLoss} Loss)`
+                : 'Grafik garis perbandingan jumlah Loss masing-masing sales';
+        }
+        if (barTitle) {
+            barTitle.textContent = analytics.isFiltered
+                ? `Total Loss per Jenis — ${analytics.salesName}`
+                : 'Total Loss per Jenis';
+        }
+        if (barDesc) {
+            barDesc.textContent = analytics.isFiltered
+                ? `Distribusi 8 kategori Loss khusus ${analytics.salesName}`
+                : 'Grafik batang distribusi Loss berdasarkan 8 kategori';
+        }
+
+        // 1. Line Graph: Total Loss per Sales (atau Tren Harian Sales Terpilih)
         const lineCanvas = $('clChartLossBySales');
         if (lineCanvas) {
             if (clState.lineChartObj) {
                 clState.lineChartObj.destroy();
             }
-            const labels = clState.lineChartData.labels || [];
-            const values = clState.lineChartData.values || [];
+            const labels = analytics.lineData.labels || [];
+            const values = analytics.lineData.values || [];
             clState.lineChartObj = new Chart(lineCanvas.getContext('2d'), {
                 type: 'line',
                 data: {
@@ -215,9 +357,9 @@
             if (clState.barChartObj) {
                 clState.barChartObj.destroy();
             }
-            const rawLabels = clState.barChartData.labels || [];
+            const rawLabels = analytics.barData.labels || [];
             const shortLabels = rawLabels.map((lbl) => (lbl.length > 20 ? `${lbl.slice(0, 18)}…` : lbl));
-            const values = clState.barChartData.values || [];
+            const values = analytics.barData.values || [];
             clState.barChartObj = new Chart(barCanvas.getContext('2d'), {
                 type: 'bar',
                 data: {
@@ -275,7 +417,8 @@
         const tbody = $('clRankingBody');
         const tfoot = $('clRankingFoot');
         if (!tbody) return;
-        const rows = clState.lossRanking || [];
+        const analytics = getFilteredLossAnalytics();
+        const rows = analytics.ranking || [];
         if (rows.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Belum ada data Loss.</td></tr>';
             if (tfoot) tfoot.innerHTML = '';
@@ -308,10 +451,13 @@
         if (tfoot) {
             const totalPct = sumLoss > 0 ? '100.0%' : '0.0%';
             const activeSalesCount = (clState.salesCards || []).length;
+            const footLabel = analytics.isFiltered
+                ? `Total Jenis Loss (${esc(analytics.salesName)})`
+                : `Total Jenis Loss (${activeSalesCount} Sales Aktif)`;
             tfoot.innerHTML = `
                 <tr class="table-total-row">
                     <td class="col-no"><strong>&Sigma;</strong></td>
-                    <td><strong>Total Jenis Loss (${activeSalesCount} Sales Aktif)</strong></td>
+                    <td><strong>${footLabel}</strong></td>
                     <td class="text-right num-acct"><strong>${sumLoss}</strong></td>
                     <td>
                         <div class="cl-share-wrap">
@@ -400,6 +546,7 @@
 
             clState.today = data.today || clState.today;
             clState.salesDropdown = Array.isArray(data.sales_dropdown) ? data.sales_dropdown : [];
+            clState.lossCategories = Array.isArray(data.loss_categories) ? data.loss_categories : [];
             clState.salesCards = Array.isArray(data.sales_cards) ? data.sales_cards : [];
             clState.lineChartData = data.line_chart || { labels: [], values: [] };
             clState.barChartData = data.bar_chart || { labels: [], values: [] };
@@ -656,6 +803,12 @@
             clState.tahun = d.getFullYear();
             populatePeriodControls();
             loadConvertionLeadsData();
+        });
+
+        $('clFilterAnalyticsSales')?.addEventListener('change', (e) => {
+            clState.selectedAnalyticsSales = e.target.value || 'ALL';
+            renderCharts();
+            renderRankingTable();
         });
 
         $('clInputStatus')?.addEventListener('change', toggleJenisLossField);
