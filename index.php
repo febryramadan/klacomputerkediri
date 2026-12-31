@@ -89,14 +89,64 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </div>
                 </div>
 
-                <!-- Grup 2: Laporan & Stok -->
-                <div class="nav-group" data-nav-group="laporan-stok">
+                <!-- Grup 2: Penjualan & Laporan -->
+                <div class="nav-group" data-nav-group="laporan-penjualan">
                     <button type="button" class="nav-group-toggle" aria-expanded="true">
-                        <span class="nav-label">Laporan &amp; Stok</span>
+                        <span class="nav-label">Penjualan &amp; Laporan</span>
                         <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="nav-group-items">
+                        <a href="#section-transactions" class="nav-item" data-section="transactions">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+                            <span>Data Transaksi</span>
+                        </a>
                         <?php if ($isSuperAdmin): ?>
+                        <a href="#report-soa" class="nav-item" data-section="report-soa" id="navReportSoa">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/><path d="M3.6 9h4.4"/></svg>
+                            <span>Report SOA</span>
+                        </a>
+                        <a href="#penjualan-lsi" class="nav-item" data-section="penjualan-lsi" id="navPenjualanLsi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                            <span>Penjualan LSI</span>
+                        </a>
+                        <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+                            <span>Preview Report Sales</span>
+                        </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <?php if ($isSuperAdmin): ?>
+                <!-- Grup 3: Leads, Review & CRM -->
+                <div class="nav-group" data-nav-group="crm-leads">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true">
+                        <span class="nav-label">Leads, Review &amp; CRM</span>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="nav-group-items">
+                        <a href="#wa-crm" class="nav-item" data-section="wa-crm" id="navWaCrm">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span>CRM WhatsApp</span>
+                        </a>
+                        <a href="#convertion-leads" class="nav-item" data-section="convertion-leads" id="navConvertionLeads" title="Convertion Leads Sales">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                            <span>Convertion Leads</span>
+                        </a>
+                        <a href="#rekap-google-review" class="nav-item" data-section="rekap-google-review" id="navRekapGoogleReview">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span>Rekap Google Review</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grup 4: Produk, Stok & Kasir -->
+                <div class="nav-group" data-nav-group="stok-kasir">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true">
+                        <span class="nav-label">Produk, Stok &amp; Kasir</span>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="nav-group-items">
                         <a href="#price-list" class="nav-item" data-section="price-list" id="navPriceList">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                             <span>Price List</span>
@@ -105,53 +155,23 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
                         </a>
-                        <a href="#preview-report-sales" class="nav-item" data-section="preview-report-sales" id="navPreviewReports">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-                            <span>Preview Report Sales</span>
-                        </a>
-                        <a href="#convertion-leads" class="nav-item" data-section="convertion-leads" id="navConvertionLeads">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                            <span>Convertion Leads Sales</span>
-                        </a>
-                        <a href="#rekap-google-review" class="nav-item" data-section="rekap-google-review" id="navRekapGoogleReview">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                            <span>Rekap Google Review</span>
-                        </a>
-                        <a href="#penjualan-lsi" class="nav-item" data-section="penjualan-lsi" id="navPenjualanLsi">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                            <span>Penjualan LSI</span>
-                        </a>
-                        <a href="#shift-handover" class="nav-item" data-section="shift-handover" id="navShiftHandover">
+                        <a href="#shift-handover" class="nav-item" data-section="shift-handover" id="navShiftHandover" title="Serah Terima Setoran Shift">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
-                            <span>Serah Terima Setoran Shift</span>
-                        </a>
-                        <a href="#report-soa" class="nav-item" data-section="report-soa" id="navReportSoa">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/><path d="M3.6 9h4.4"/></svg>
-                            <span>Report SOA</span>
-                        </a>
-                        <a href="#wa-crm" class="nav-item" data-section="wa-crm" id="navWaCrm">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                            <span>CRM WhatsApp</span>
-                        </a>
-                        <?php endif; ?>
-                        <a href="#section-transactions" class="nav-item" data-section="transactions">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
-                            <span>Data Transaksi</span>
+                            <span>Setoran Shift CS</span>
                         </a>
                     </div>
                 </div>
 
-                <?php if ($isSuperAdmin): ?>
-                <!-- Grup 3: Manajemen Tim -->
+                <!-- Grup 5: Manajemen Tim -->
                 <div class="nav-group" data-nav-group="manajemen">
                     <button type="button" class="nav-group-toggle" aria-expanded="true">
                         <span class="nav-label">Manajemen Tim</span>
                         <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="nav-group-items">
-                        <a href="#target-sales" class="nav-item" data-section="target-sales" id="navTargetSales">
+                        <a href="#target-sales" class="nav-item" data-section="target-sales" id="navTargetSales" title="Isi Target Sales">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
-                            <span>Isi Target Sales</span>
+                            <span>Target Sales</span>
                         </a>
                         <a href="#section-users" class="nav-item" data-section="users">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
@@ -160,7 +180,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                     </div>
                 </div>
 
-                <!-- Grup 4: Aksi Cepat -->
+                <!-- Grup 6: Aksi Cepat -->
                 <div class="nav-group" data-nav-group="aksi-cepat">
                     <button type="button" class="nav-group-toggle" aria-expanded="true">
                         <span class="nav-label">Aksi Cepat</span>

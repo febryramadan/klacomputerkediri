@@ -63,8 +63,9 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
             </div>
 
             <nav class="sidebar-nav">
+                <!-- Grup 1: Ringkasan / Kinerja -->
                 <div class="nav-group">
-                    <div class="nav-label"><?= $isCsUser ? 'Menu Utama' : 'Dashboard &amp; Laporan' ?></div>
+                    <div class="nav-label"><?= $isCsUser ? 'Ringkasan Store' : 'Kinerja &amp; Laporan' ?></div>
                     <div class="nav-group-items">
                         <button type="button" class="nav-item nav-btn active" data-view="pencapaian" id="navPencapaian">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
@@ -76,28 +77,43 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                             <span>Report Harian</span>
                         </button>
                         <?php endif; ?>
-                        <button type="button" class="nav-item nav-btn" data-view="aging" id="navAging">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
-                            <span>List Laptop Aging</span>
-                        </button>
-                        <button type="button" class="nav-item nav-btn" data-view="pricelist" id="navSalesPriceList">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                            <span>Price List</span>
-                        </button>
-                        <?php if ($isCsUser): ?>
-                        <button type="button" class="nav-item nav-btn" data-view="shift-handover" id="navShiftHandover">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
-                            <span>Serah Terima Setoran Shift</span>
-                        </button>
+                    </div>
+                </div>
+
+                <?php if ($isCsUser): ?>
+                <!-- Grup 2 (CS): Operasional CS -->
+                <div class="nav-group">
+                    <div class="nav-label">Operasional CS</div>
+                    <div class="nav-group-items">
                         <button type="button" class="nav-item nav-btn" data-view="wa-crm" id="navWaCrm">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                             <span>CRM WhatsApp</span>
                         </button>
-                        <?php endif; ?>
+                        <button type="button" class="nav-item nav-btn" data-view="shift-handover" id="navShiftHandover" title="Serah Terima Setoran Shift">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+                            <span>Setoran Shift CS</span>
+                        </button>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- Grup Katalog & Stok -->
+                <div class="nav-group">
+                    <div class="nav-label">Katalog &amp; Stok</div>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item nav-btn" data-view="pricelist" id="navSalesPriceList">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                            <span>Price List</span>
+                        </button>
+                        <button type="button" class="nav-item nav-btn" data-view="aging" id="navAging">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
+                            <span>List Laptop Aging</span>
+                        </button>
                     </div>
                 </div>
 
                 <?php if (!$isCsUser): ?>
+                <!-- Grup Akun (Sales) -->
                 <div class="nav-group">
                     <div class="nav-label">Pengaturan Akun</div>
                     <div class="nav-group-items">

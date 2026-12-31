@@ -207,22 +207,23 @@ body.sidebar-open-lock {
 }
 
 .nav-group + .nav-group {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .nav-label {
     font-size: 10.5px;
     text-transform: uppercase;
     letter-spacing: 0.09em;
-    color: rgba(216, 198, 242, 0.56);
+    color: rgba(224, 206, 248, 0.58);
     font-weight: 700;
-    padding: 0 12px 8px;
+    padding: 0 11px 7px;
+    line-height: 1.2;
 }
 
 .nav-group > .nav-label {
-    padding: 2px 12px 8px;
+    padding: 2px 11px 7px;
 }
 
 .nav-group-toggle {
@@ -230,10 +231,11 @@ body.sidebar-open-lock {
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 5px 10px 6px 12px;
+    height: 28px;
+    padding: 0 9px 0 11px;
     margin-bottom: 4px;
     border: none;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
     cursor: pointer;
     font-family: inherit;
@@ -252,14 +254,14 @@ body.sidebar-open-lock {
 }
 
 .nav-group-toggle:hover .nav-label {
-    color: rgba(248, 242, 255, 0.92);
+    color: rgba(248, 242, 255, 0.94);
 }
 
 .nav-chevron {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     flex-shrink: 0;
-    color: rgba(216, 198, 242, 0.48);
+    color: rgba(216, 198, 242, 0.46);
     transition: transform 0.2s ease, color 0.16s ease;
 }
 
@@ -270,7 +272,7 @@ body.sidebar-open-lock {
 .nav-group-items {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2.5px;
 }
 
 .nav-group.collapsed .nav-group-toggle {
@@ -291,13 +293,15 @@ body.sidebar-open-lock {
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 9px 12px;
-    margin-bottom: 4px;
-    border-radius: 10px;
-    color: rgba(237, 229, 250, 0.80);
+    height: 37px;
+    padding: 0 11px;
+    margin-bottom: 0;
+    border-radius: 9px;
+    color: rgba(237, 229, 250, 0.82);
     text-decoration: none;
     font-weight: 500;
-    font-size: 13.5px;
+    font-size: 13px;
+    line-height: 1;
     border: 1px solid transparent;
     background: transparent;
     cursor: pointer;
@@ -306,13 +310,20 @@ body.sidebar-open-lock {
     transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
+.nav-item span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .nav-group-items .nav-item {
     margin-bottom: 0;
 }
 
 .nav-item svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
     flex-shrink: 0;
     opacity: 0.78;
 }
