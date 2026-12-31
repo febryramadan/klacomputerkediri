@@ -555,52 +555,134 @@ function agingStripBrandWord(string $namaBarang, string $brand): string
 }
 
 /**
- * Bangun peta harga HD / H1 / H2 dari tabel `price_list` untuk lookup cepat per unit Laptop Aging.
+ * Hapus akhiran warna (mis. "Blue", "Grey", "- Blue", "Coral Tides") agar varian warna
+ * dari model yang sama (mis. "Mybook Hype 1 4GB Blue" <-> "Mybook Hype 1 4GB Grey")
+ * tetap cocok saat lookup harga HD/H1/H2.
+ */
+function agingStripColorSuffix(string $namaBarang): string
+{
+    $clean = trim($namaBarang);
+    if ($clean === '') {
+        return '';
+    }
+    // Hapus format "Nama Model - Warna"
+    if (str_contains($clean, ' - ')) {
+        $stripped = preg_replace('/\s+-\s+[^-]+$/u', '', $clean);
+        if (is_string($stripped) && trim($stripped) !== '') {
+            $clean = trim($stripped);
+        }
+    }
+    // Hapus kata warna di akhir nama barang (termasuk warna 2 kata)
+    $colorPattern = '/(?:\s+[\(\[]?(?:'
+        . 'coral\s+tides|rose\s+sakura|mood\s+lilac|matcha\s+green|neo\s+green|'
+        . 'lunar\s+gr[ae]y|cool\s+silver|quiet\s+blue|mixed\s+black|terra\s+cotta|'
+        . 'arctic\s+gr[ae]y|luna\s+gr[ae]y|misty\s+gr[ae]y|cloud\s+gr[ae]y|'
+        . 'pure\s+silver|fresh\s+blue|light\s+silver|transparent\s+silver|green\s+gr[ae]y|'
+        . 'mica\s+silver|matte\s+black|tidal\s+teal|pale\s+purple|seashell|'
+        . 'blue|gr[ae]y|silver|black|white|gold|green|pink|red|purple|teal|brown|orange|yellow|biru|abu|hitam|putih|perak|hijau|merah|ungu'
+        . ')[\)\]]?)+$/iu';
+    $noColor = preg_replace($colorPattern, '', $clean);
+    if (is_string($noColor) && trim($noColor) !== '') {
+        return trim($noColor);
+    }
+    return $clean;
+}
+
+/**
+ * Bangun peta harga HD / H1 / H2 dari tabel `price_list` (dan fallback histori `penjualan` & `laptop_aging`)
+ * untuk lookup cepat & akurat per unit Laptop Aging (termasuk beda varian warna).
  */
 function agingBuildPriceListPriceMap(PDO $pdo): array
 {
     $map = [
-        'by_key' => [],
-        'by_sku' => [],
+        'by_key'       => [],
+        'by_base'      => [],
+        'by_sku'       => [],
+        'fallback_base'=> [],
     ];
 
     try {
         $hasPl = $pdo->query("SHOW TABLES LIKE 'price_list'")->fetchColumn() !== false;
-        if (!$hasPl) {
-            return $map;
-        }
-        $rows = $pdo->query("
-            SELECT nama_barang, brand, harga_hd, harga_h1, harga_h2
-            FROM price_list
-            WHERE nama_barang IS NOT NULL AND TRIM(nama_barang) <> ''
-              AND (harga_h2 > 0 OR harga_h1 > 0 OR harga_hd > 0)
-        ")->fetchAll();
+        if ($hasPl) {
+            $rows = $pdo->query("
+                SELECT nama_barang, brand, harga_hd, harga_h1, harga_h2
+                FROM price_list
+                WHERE nama_barang IS NOT NULL AND TRIM(nama_barang) <> ''
+                  AND (harga_h2 > 0 OR harga_h1 > 0 OR harga_hd > 0)
+            ")->fetchAll();
 
-        foreach ($rows as $r) {
-            $nm = trim((string)($r['nama_barang'] ?? ''));
-            $br = strtoupper(trim((string)($r['brand'] ?? '')));
-            $entry = [
-                'harga_hd' => (float)($r['harga_hd'] ?? 0),
-                'harga_h1' => (float)($r['harga_h1'] ?? 0),
-                'harga_h2' => (float)($r['harga_h2'] ?? 0),
-            ];
-            $kFull = agingNormModelKey($nm);
-            if ($kFull !== '' && !isset($map['by_key'][$kFull])) {
-                $map['by_key'][$kFull] = $entry;
-            }
-            $stripped = agingStripBrandWord($nm, $br);
-            $kStrip = agingNormModelKey($stripped);
-            if ($kStrip !== '' && !isset($map['by_key'][$kStrip])) {
-                $map['by_key'][$kStrip] = $entry;
-            }
-            foreach (agingExtractSkuTokens($nm) as $sku) {
-                if (!isset($map['by_sku'][$sku])) {
-                    $map['by_sku'][$sku] = $entry;
+            foreach ($rows as $r) {
+                $nm = trim((string)($r['nama_barang'] ?? ''));
+                $br = strtoupper(trim((string)($r['brand'] ?? '')));
+                $entry = [
+                    'harga_hd' => (float)($r['harga_hd'] ?? 0),
+                    'harga_h1' => (float)($r['harga_h1'] ?? 0),
+                    'harga_h2' => (float)($r['harga_h2'] ?? 0),
+                ];
+                $kFull = agingNormModelKey($nm);
+                if ($kFull !== '' && !isset($map['by_key'][$kFull])) {
+                    $map['by_key'][$kFull] = $entry;
+                }
+                $stripped = agingStripBrandWord($nm, $br);
+                $kStrip = agingNormModelKey($stripped);
+                if ($kStrip !== '' && !isset($map['by_key'][$kStrip])) {
+                    $map['by_key'][$kStrip] = $entry;
+                }
+                // Base key tanpa akhiran warna (mis. Mybook Hype 1 4GB Grey -> MYBOOKHYPE14GB)
+                $baseNoColor = agingStripColorSuffix($stripped);
+                $kBase = agingNormModelKey($baseNoColor);
+                if ($kBase !== '' && !isset($map['by_base'][$kBase])) {
+                    $map['by_base'][$kBase] = $entry;
+                }
+                foreach (agingExtractSkuTokens($nm) as $sku) {
+                    if (!isset($map['by_sku'][$sku])) {
+                        $map['by_sku'][$sku] = $entry;
+                    }
                 }
             }
         }
     } catch (Throwable $e) {
         // Abaikan bila tabel price_list belum ada
+    }
+
+    // Fallback tier HD / H1 / H2 dari histori transaksi `penjualan` untuk barang yang sudah tidak ada di price_list aktif
+    try {
+        $hasSales = $pdo->query("SHOW TABLES LIKE 'penjualan'")->fetchColumn() !== false;
+        if ($hasSales) {
+            $sRows = $pdo->query("
+                SELECT nama_barang, brand, harga_h, qty, jumlah
+                FROM penjualan
+                WHERE nama_barang IS NOT NULL AND TRIM(nama_barang) <> ''
+                  AND qty > 0 AND jumlah > 0
+                  AND harga_h IN ('HD', 'H1', 'H2')
+                ORDER BY tanggal_transaksi DESC, id DESC
+            ")->fetchAll();
+            foreach ($sRows as $sr) {
+                $nm = trim((string)($sr['nama_barang'] ?? ''));
+                $br = strtoupper(trim((string)($sr['brand'] ?? '')));
+                $baseKey = agingNormModelKey(agingStripColorSuffix(agingStripBrandWord($nm, $br)));
+                if ($baseKey === '') {
+                    continue;
+                }
+                $unitPrice = round(((float)$sr['jumlah']) / max(1, (int)$sr['qty']), 0);
+                if ($unitPrice <= 0) {
+                    continue;
+                }
+                if (!isset($map['fallback_base'][$baseKey])) {
+                    $map['fallback_base'][$baseKey] = ['harga_hd' => 0.0, 'harga_h1' => 0.0, 'harga_h2' => 0.0];
+                }
+                $h = strtoupper(trim((string)$sr['harga_h']));
+                if ($h === 'HD' && $map['fallback_base'][$baseKey]['harga_hd'] <= 0) {
+                    $map['fallback_base'][$baseKey]['harga_hd'] = $unitPrice;
+                } elseif ($h === 'H1' && $map['fallback_base'][$baseKey]['harga_h1'] <= 0) {
+                    $map['fallback_base'][$baseKey]['harga_h1'] = $unitPrice;
+                } elseif ($h === 'H2' && $map['fallback_base'][$baseKey]['harga_h2'] <= 0) {
+                    $map['fallback_base'][$baseKey]['harga_h2'] = $unitPrice;
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        // Abaikan bila tabel penjualan belum siap
     }
 
     return $map;
@@ -613,7 +695,12 @@ function agingBuildPriceListPriceMap(PDO $pdo): array
 function agingLookupPriceTiers(string $namaBarang, string $brand, array $priceMap): array
 {
     $empty = ['harga_hd' => 0.0, 'harga_h1' => 0.0, 'harga_h2' => 0.0];
-    if (empty($priceMap['by_key']) && empty($priceMap['by_sku'])) {
+    if (
+        empty($priceMap['by_key']) &&
+        empty($priceMap['by_base']) &&
+        empty($priceMap['by_sku']) &&
+        empty($priceMap['fallback_base'])
+    ) {
         return $empty;
     }
 
@@ -622,7 +709,8 @@ function agingLookupPriceTiers(string $namaBarang, string $brand, array $priceMa
         return $priceMap['by_key'][$kFull];
     }
 
-    $kStrip = agingNormModelKey(agingStripBrandWord($namaBarang, $brand));
+    $stripped = agingStripBrandWord($namaBarang, $brand);
+    $kStrip = agingNormModelKey($stripped);
     if ($kStrip !== '' && isset($priceMap['by_key'][$kStrip])) {
         return $priceMap['by_key'][$kStrip];
     }
@@ -634,10 +722,27 @@ function agingLookupPriceTiers(string $namaBarang, string $brand, array $priceMa
         }
     }
 
+    // Cocokkan berdasarkan model tanpa warna (mis. Mybook Hype 1 4GB Blue -> Mybook Hype 1 4GB Grey)
+    $kBase = agingNormModelKey(agingStripColorSuffix($stripped));
+    if ($kBase !== '' && isset($priceMap['by_base'][$kBase])) {
+        return $priceMap['by_base'][$kBase];
+    }
+
+    // Cocokkan berdasarkan kode SKU unik (mis. A1404VA-VIPS3853M, 83HX00CKID)
     foreach (agingExtractSkuTokens($namaBarang) as $sku) {
         if (isset($priceMap['by_sku'][$sku])) {
             return $priceMap['by_sku'][$sku];
         }
+    }
+
+    // Fallback terakhir: histori harga jual HD/H1/H2 dari tabel penjualan (untuk stok aging lama yang sudah tidak ada di price_list)
+    if ($kBase !== '' && isset($priceMap['fallback_base'][$kBase])) {
+        $fb = $priceMap['fallback_base'][$kBase];
+        // Jika H2 belum ada di histori namun H1/HD ada, pastikan tetap tampil harga tertinggi yang tersedia
+        if ($fb['harga_h2'] <= 0) {
+            $fb['harga_h2'] = $fb['harga_h1'] > 0 ? $fb['harga_h1'] : $fb['harga_hd'];
+        }
+        return $fb;
     }
 
     return $empty;
