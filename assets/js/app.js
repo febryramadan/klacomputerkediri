@@ -835,18 +835,18 @@ function renderDailyTrendChart(dailyTrend) {
                     type: 'bar',
                     label: 'Jumlah Omzet (Rp)',
                     data: omzetData,
-                    backgroundColor: 'rgba(107, 33, 168, 0.80)',
-                    hoverBackgroundColor: '#581c87',
-                    borderRadius: 7,
-                    maxBarThickness: 46,
+                    backgroundColor: 'rgba(79, 107, 240, 0.82)',
+                    hoverBackgroundColor: '#4F6BF0',
+                    borderRadius: 10,
+                    maxBarThickness: 44,
                     yAxisID: 'y',
                 },
                 {
                     type: 'line',
                     label: 'Qty Laptop, Tablet, Prosesor & PC/AIO',
                     data: qtyLaptopTabletData,
-                    borderColor: '#059669',
-                    backgroundColor: '#059669',
+                    borderColor: '#0F7A5F',
+                    backgroundColor: '#0F7A5F',
                     borderWidth: 2.5,
                     pointRadius: 4,
                     pointHoverRadius: 6,
@@ -874,7 +874,7 @@ function renderDailyTrendChart(dailyTrend) {
                 y: {
                     position: 'left',
                     beginAtZero: true,
-                    grid: { color: '#f2eef9' },
+                    grid: { color: 'rgba(79, 107, 240, 0.12)' },
                     ticks: { callback: (v) => fmtShortIDR(v) },
                 },
                 y1: {
@@ -895,7 +895,7 @@ function renderSalesBarChart(salesSummary) {
 
     const labels = salesSummary.map((s) => s.nama_sales.replace(' - Promotor', ''));
     const data = salesSummary.map((s) => s.total_omzet);
-    const palette = ['#6b21a8', '#9333ea', '#b83b9a', '#059669', '#4f46e5', '#d97706'];
+    const palette = ['#4F6BF0', '#7C6CF8', '#82CAFC', '#957AFB', '#F088D7', '#0F7A5F'];
 
     state.charts.sales = new Chart(ctx, {
         type: 'bar',
@@ -906,7 +906,7 @@ function renderSalesBarChart(salesSummary) {
                     label: 'Total Jumlah (Rp)',
                     data,
                     backgroundColor: labels.map((_, i) => palette[i % palette.length]),
-                    borderRadius: 7,
+                    borderRadius: 10,
                     maxBarThickness: 36,
                 },
             ],
@@ -929,7 +929,7 @@ function renderSalesBarChart(salesSummary) {
             scales: {
                 x: {
                     beginAtZero: true,
-                    grid: { color: '#f2eef9' },
+                    grid: { color: 'rgba(79, 107, 240, 0.12)' },
                     ticks: { callback: (v) => fmtShortIDR(v) },
                 },
                 y: { grid: { display: false } },

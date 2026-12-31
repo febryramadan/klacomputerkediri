@@ -1,0 +1,1203 @@
+/* ==========================================================================
+   KLA Computer Kediri — Glassmorphism Dashboard Theme (Biru-Lavender Terang)
+   ========================================================================== */
+
+:root {
+    /* Latar */
+    --bg-1: #CFDCFC;
+    --bg-2: #D8E4FE;
+    --bg-lilac: #E3D9FF;
+
+    /* Teks */
+    --ink: #040B4F;
+    --ink-2: #3D4775;
+    --muted: #5A648F;
+
+    /* Aksen dan data */
+    --primary: #4F6BF0;
+    --primary-2: #7C6CF8;
+    --primary-hover: #3B56DB;
+    --sky: #82CAFC;
+    --violet: #957AFB;
+    --pink: #F088D7;
+
+    /* Status (latar / teks) */
+    --ok-bg: #CAF5EC;
+    --ok: #0F7A5F;
+    --info-bg: #CFE4FF;
+    --info: #1D5FC4;
+    --wait-bg: #E6D9FF;
+    --wait: #6A3FC9;
+    --bad-bg: #FFDCEB;
+    --bad: #B8285F;
+
+    /* Kaca */
+    --glass: rgba(255, 255, 255, 0.42);
+    --glass-strong: rgba(255, 255, 255, 0.65);
+    --glass-solid: rgba(255, 255, 255, 0.88);
+    --glass-line: rgba(255, 255, 255, 0.75);
+    --shadow: 0 8px 32px rgba(79, 107, 240, 0.12);
+
+    /* Bentuk */
+    --r-lg: 20px;
+    --r-md: 14px;
+    --r-sm: 10px;
+    --gap: 20px;
+
+    /* Pemetaan variabel legacy style.css agar seluruh komponen serasi */
+    --bg-canvas: #D8E4FE;
+    --bg-surface: var(--glass);
+    --bg-surface-strong: var(--glass-strong);
+    --bg-subtle: rgba(255, 255, 255, 0.36);
+    --border: rgba(79, 107, 240, 0.14);
+    --border-strong: rgba(79, 107, 240, 0.24);
+    --glass-border: var(--glass-line);
+    --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --glass-blur: blur(18px) saturate(140%);
+    --glass-blur-lg: blur(20px) saturate(150%);
+
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-2);
+    --text-muted: var(--muted);
+
+    --primary-soft: var(--info-bg);
+    --primary-border: rgba(79, 107, 240, 0.28);
+    --accent-orchid: var(--violet);
+
+    --emerald: var(--ok);
+    --emerald-soft: var(--ok-bg);
+    --emerald-border: rgba(15, 122, 95, 0.24);
+
+    --blue: var(--info);
+    --blue-soft: var(--info-bg);
+    --blue-border: rgba(29, 95, 196, 0.24);
+
+    --amber: #A16207;
+    --amber-soft: #FEF3C7;
+    --amber-border: rgba(161, 98, 7, 0.24);
+
+    --rose: var(--bad);
+    --rose-soft: var(--bad-bg);
+    --rose-border: rgba(184, 40, 95, 0.24);
+
+    --indigo: var(--wait);
+    --indigo-soft: var(--wait-bg);
+
+    --sidebar-w: 248px;
+    --radius-sm: var(--r-sm);
+    --radius-md: var(--r-md);
+    --radius-lg: var(--r-lg);
+    --shadow-sm: 0 4px 18px rgba(79, 107, 240, 0.08);
+    --shadow-md: var(--shadow);
+    --shadow-lg: 0 20px 48px rgba(4, 11, 79, 0.14);
+}
+
+/* ==========================================================================
+   Base & Global Glass Utility
+   ========================================================================== */
+
+body {
+    color: var(--ink);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+        radial-gradient(at 15% 10%, #ffffff 0, transparent 35%),
+        radial-gradient(at 85% 60%, var(--bg-lilac) 0, transparent 45%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    background-attachment: fixed;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: rgba(79, 107, 240, 0.14);
+}
+
+.glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    .sidebar,
+    .topbar,
+    .card,
+    .panel,
+    .kpi-card,
+    .modal-dialog {
+        background: rgba(255, 255, 255, 0.92) !important;
+    }
+}
+
+/* Tabular numbers untuk semua angka KPI & tabel */
+.kpi-value,
+.kpi-num,
+.num,
+.money,
+.td-num,
+.text-right,
+table td,
+.today-rev-value,
+.today-stat-value,
+.omzet-hero-value,
+.omzet-hero-est-value,
+.soa-kpi-val,
+.sh-kpi-val,
+.wacrm-kpi-val {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Sidebar (Light Glassmorphism)
+   ========================================================================== */
+
+.sidebar {
+    background: rgba(255, 255, 255, 0.48);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    color: var(--ink);
+    border-right: 1px solid var(--glass-line);
+    box-shadow: 6px 0 32px rgba(79, 107, 240, 0.09), inset -1px 0 0 rgba(255, 255, 255, 0.65);
+}
+
+.sidebar-brand {
+    border-bottom: 1px solid rgba(79, 107, 240, 0.12);
+    padding: 18px 16px 16px;
+}
+
+.brand-logo {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--violet) 100%);
+    box-shadow: 0 6px 18px rgba(79, 107, 240, 0.28);
+    border-radius: 12px;
+}
+
+.brand-logo-img {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 0 6px 16px rgba(79, 107, 240, 0.24);
+}
+
+.brand-name {
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.015em;
+}
+
+.brand-sub {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.sidebar-close {
+    color: var(--ink-2);
+}
+
+.sidebar-close:hover {
+    color: var(--primary);
+}
+
+.sidebar-nav {
+    scrollbar-color: rgba(79, 107, 240, 0.22) transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(79, 107, 240, 0.22);
+}
+
+.nav-group + .nav-group {
+    border-top: 1px solid rgba(79, 107, 240, 0.10);
+}
+
+.nav-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: none;
+}
+
+.nav-group-toggle:hover {
+    background: rgba(255, 255, 255, 0.36);
+}
+
+.nav-chevron {
+    color: var(--muted);
+}
+
+.nav-item {
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: var(--r-md);
+    border: 1px solid transparent;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nav-item svg {
+    width: 19px;
+    height: 19px;
+    color: var(--muted);
+    transition: color 0.18s ease;
+}
+
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.48);
+    color: var(--ink);
+    border-color: rgba(255, 255, 255, 0.65);
+}
+
+.nav-item:hover svg {
+    color: var(--primary);
+}
+
+.nav-item.active {
+    background: var(--glass-strong);
+    color: var(--primary);
+    border-color: var(--glass-line);
+    box-shadow: 0 4px 16px rgba(79, 107, 240, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    font-weight: 700;
+}
+
+.nav-item.active::before {
+    background: linear-gradient(180deg, var(--primary), var(--violet));
+}
+
+.nav-item.active svg {
+    color: var(--primary);
+}
+
+.sidebar-footer {
+    border-top: 1px solid rgba(79, 107, 240, 0.12);
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.sidebar-footer-card,
+.sidebar-user-box,
+.db-status {
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-md);
+    color: var(--ink);
+}
+
+.sidebar-footer .btn-logout,
+.btn-logout-sidebar {
+    background: var(--bad-bg);
+    color: var(--bad);
+    border: 1px solid rgba(184, 40, 95, 0.22);
+    border-radius: var(--r-sm);
+    font-weight: 700;
+}
+
+.sidebar-footer .btn-logout:hover,
+.btn-logout-sidebar:hover {
+    background: #FFC6DF;
+    color: #9A1B4C;
+}
+
+/* ==========================================================================
+   Topbar & Main Area
+   ========================================================================== */
+
+.topbar {
+    background: rgba(255, 255, 255, 0.56);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    border-bottom: 1px solid var(--glass-line);
+    box-shadow: 0 4px 24px rgba(79, 107, 240, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.page-title {
+    color: var(--ink);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.menu-toggle {
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-line);
+    color: var(--ink);
+    border-radius: var(--r-sm);
+}
+
+.menu-toggle:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.user-chip,
+.topbar-user-chip,
+.user-badge {
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+    color: var(--ink);
+    box-shadow: 0 4px 14px rgba(79, 107, 240, 0.08);
+}
+
+.user-avatar {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--violet) 100%);
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   Hero / Highlight Banners (Gradasi Biru ke Violet)
+   ========================================================================== */
+
+.today-rev-banner,
+.omzet-hero-card,
+.soa-hero-banner,
+.cl-hero-banner,
+.sh-hero-banner,
+.wacrm-hero-banner {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 56%, var(--violet) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    border-radius: var(--r-lg) !important;
+    color: #ffffff !important;
+    box-shadow: 0 14px 36px rgba(79, 107, 240, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+.today-rev-banner .today-rev-label,
+.today-rev-banner .today-stat-label,
+.omzet-hero-card .omzet-hero-label,
+.omzet-hero-card .omzet-hero-est-label {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.today-rev-banner .today-rev-value,
+.today-rev-banner .today-stat-value,
+.omzet-hero-card .omzet-hero-value,
+.omzet-hero-card .omzet-hero-est-value {
+    color: #ffffff;
+}
+
+.today-rev-banner .today-rev-pill {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   Glass Cards, Panels, KPI Grid
+   ========================================================================== */
+
+.card,
+.panel,
+.kpi-card,
+.chart-card,
+.table-card,
+.filter-bar,
+.filter-card,
+.sales-insight-card,
+.soa-glass-card,
+.soa-kpi-card,
+.sh-card,
+.sh-kpi-card,
+.wacrm-card,
+.wacrm-kpi-card,
+.cl-sales-card,
+.cl-kpi-card,
+.gr-header-bar,
+.gr-kpi-card,
+.aging-kpi-card,
+.report-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    color: var(--ink);
+}
+
+.kpi-card:hover,
+.soa-kpi-card:hover,
+.sh-kpi-card:hover,
+.wacrm-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 36px rgba(79, 107, 240, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.92);
+}
+
+.card-header,
+.panel-header,
+.chart-header {
+    border-bottom: 1px solid rgba(79, 107, 240, 0.11);
+}
+
+.card-title,
+.panel-title,
+.section-title,
+.chart-title {
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.card-subtitle,
+.panel-subtitle,
+.section-subtitle,
+.kpi-sub,
+.kpi-label {
+    color: var(--muted);
+}
+
+.kpi-value,
+.kpi-num {
+    color: var(--ink);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* Soft 40px KPI Icon Boxes */
+.kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--info-bg);
+    color: var(--info);
+}
+
+.kpi-card:nth-child(2) .kpi-icon {
+    background: var(--ok-bg);
+    color: var(--ok);
+}
+
+.kpi-card:nth-child(3) .kpi-icon {
+    background: var(--wait-bg);
+    color: var(--wait);
+}
+
+.kpi-card:nth-child(4) .kpi-icon {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+
+/* Note Insight Card (Portal Sales) */
+.sales-insight-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(227, 217, 255, 0.45) 100%);
+    border: 1px solid var(--glass-line);
+}
+
+.sales-insight-item {
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid rgba(79, 107, 240, 0.14);
+    border-radius: var(--r-md);
+    color: var(--ink);
+}
+
+/* ==========================================================================
+   Tables (Tanpa garis vertikal, pemisah tipis, pil status)
+   ========================================================================== */
+
+.table-responsive,
+.table-wrap {
+    border-radius: var(--r-md);
+}
+
+table.data-table,
+table.table,
+.soa-table,
+.sh-table,
+.wacrm-table {
+    border-collapse: collapse;
+    color: var(--ink);
+}
+
+table.data-table thead th,
+table.table thead th,
+.soa-table thead th,
+.sh-table thead th,
+.wacrm-table thead th {
+    background: var(--glass-strong);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid rgba(79, 107, 240, 0.16);
+    border-left: none;
+    border-right: none;
+}
+
+table.data-table tbody td,
+table.table tbody td,
+.soa-table tbody td,
+.sh-table tbody td,
+.wacrm-table tbody td {
+    border-bottom: 1px solid rgba(79, 107, 240, 0.09);
+    border-left: none;
+    border-right: none;
+    color: var(--ink);
+}
+
+table.data-table tbody tr:hover td,
+table.table tbody tr:hover td,
+.soa-table tbody tr:hover td,
+.sh-table tbody tr:hover td,
+.wacrm-table tbody tr:hover td {
+    background: rgba(79, 107, 240, 0.055);
+}
+
+/* ==========================================================================
+   Buttons, Pills & Badges
+   ========================================================================== */
+
+.btn,
+button.btn {
+    border-radius: var(--r-sm);
+    font-family: inherit;
+    font-weight: 600;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 6px 18px rgba(79, 107, 240, 0.26);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #435EE3 0%, #6D5CF0 100%);
+    box-shadow: 0 10px 24px rgba(79, 107, 240, 0.34);
+    transform: translateY(-1px);
+}
+
+.btn-secondary,
+.btn-outline,
+.btn-ghost {
+    background: var(--glass-strong);
+    color: var(--ink);
+    border: 1px solid var(--glass-line);
+    box-shadow: 0 2px 10px rgba(79, 107, 240, 0.06);
+}
+
+.btn-secondary:hover,
+.btn-outline:hover,
+.btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.btn-danger {
+    background: var(--bad-bg);
+    color: var(--bad);
+    border: 1px solid rgba(184, 40, 95, 0.24);
+}
+
+.btn-danger:hover {
+    background: #FFC6DF;
+    color: #9A1B4C;
+}
+
+/* Status Badges */
+.badge,
+.status-pill,
+.ach-badge {
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.badge-h2,
+.badge-success,
+.ach-badge.ach-high,
+.wacrm-st-deal {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: 1px solid rgba(15, 122, 95, 0.2);
+}
+
+.badge-h1,
+.badge-info,
+.wacrm-st-masuk {
+    background: var(--info-bg);
+    color: var(--info);
+    border: 1px solid rgba(29, 95, 196, 0.2);
+}
+
+.badge-hd,
+.badge-warning,
+.ach-badge.ach-mid,
+.wacrm-st-pending {
+    background: var(--wait-bg);
+    color: var(--wait);
+    border: 1px solid rgba(106, 63, 201, 0.2);
+}
+
+.badge-under-hd,
+.badge-danger,
+.ach-badge.ach-low,
+.wacrm-st-loss {
+    background: var(--bad-bg);
+    color: var(--bad);
+    border: 1px solid rgba(184, 40, 95, 0.2);
+}
+
+.wacrm-st-followup {
+    background: var(--wait-bg);
+    color: var(--wait);
+}
+
+/* Report SOA Segmented Filter & Ranking */
+.soa-cat-segmented {
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+}
+
+.soa-cat-pill {
+    color: var(--ink-2);
+}
+
+.soa-cat-pill.active {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(79, 107, 240, 0.28);
+}
+
+.soa-rank-row {
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-md);
+}
+
+.soa-rank-row:hover {
+    background: rgba(255, 255, 255, 0.82);
+    border-color: rgba(79, 107, 240, 0.35);
+}
+
+.soa-rank-row.active {
+    background: var(--info-bg);
+    border-color: var(--primary);
+}
+
+.soa-rank-unit {
+    background: var(--info-bg);
+    color: var(--info);
+    border-color: rgba(29, 95, 196, 0.22);
+}
+
+.soa-rank-unit.is-aksesoris,
+.soa-cat-badge.is-aksesoris {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border-color: rgba(15, 122, 95, 0.22);
+}
+
+/* ==========================================================================
+   Form Controls & Modals
+   ========================================================================== */
+
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+input[type="month"],
+input[type="datetime-local"],
+input[type="search"],
+select,
+textarea,
+.form-control,
+.form-select {
+    background: var(--glass-strong);
+    border: 1px solid rgba(79, 107, 240, 0.22);
+    border-radius: var(--r-sm);
+    color: var(--ink);
+    font-family: inherit;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+.form-control:focus,
+.form-select:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.92);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(79, 107, 240, 0.18);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--muted);
+}
+
+.modal-backdrop,
+.modal-overlay {
+    background: rgba(4, 11, 79, 0.36);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.modal-dialog,
+.modal-content,
+.modal-box {
+    background: var(--glass-solid);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-lg);
+    box-shadow: 0 24px 64px rgba(4, 11, 79, 0.22);
+    color: var(--ink);
+}
+
+.toast {
+    background: var(--ink);
+    color: #ffffff;
+    border-radius: var(--r-md);
+    box-shadow: 0 12px 32px rgba(4, 11, 79, 0.25);
+}
+
+/* ==========================================================================
+   Halaman Login Glassmorphism (2 Kolom, Max-width 920px)
+   ========================================================================== */
+
+body.glass-login-body {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    position: relative;
+    overflow-x: hidden;
+    color: var(--ink);
+    background:
+        radial-gradient(at 15% 10%, #ffffff 0, transparent 35%),
+        radial-gradient(at 85% 60%, var(--bg-lilac) 0, transparent 45%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    background-attachment: fixed;
+}
+
+.glass-login-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(72px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.glass-login-orb.orb-a {
+    width: 380px;
+    height: 380px;
+    top: -90px;
+    left: -80px;
+    background: rgba(79, 107, 240, 0.28);
+}
+
+.glass-login-orb.orb-b {
+    width: 420px;
+    height: 420px;
+    bottom: -120px;
+    right: -90px;
+    background: rgba(149, 122, 251, 0.30);
+}
+
+.glass-login-stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+}
+
+.glass-login-card {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    box-shadow: 0 20px 60px rgba(79, 107, 240, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* Panel Kiri: Gradasi Biru ke Violet + Pratinjau Kartu KPI Kaca */
+.glass-login-aside {
+    padding: 40px 36px;
+    background: linear-gradient(145deg, var(--primary) 0%, var(--primary-2) 55%, var(--violet) 100%);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+}
+
+.glass-login-aside::after {
+    content: "";
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, transparent 70%);
+    top: -60px;
+    right: -60px;
+    pointer-events: none;
+}
+
+.glass-aside-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    font-size: 12px;
+    font-weight: 600;
+    width: fit-content;
+    margin-bottom: 18px;
+}
+
+.glass-aside-title {
+    margin: 0 0 10px;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+}
+
+.glass-aside-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.glass-kpi-preview {
+    margin-top: 28px;
+    padding: 18px;
+    border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow: 0 12px 28px rgba(4, 11, 79, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.glass-kpi-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.glass-kpi-preview-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(202, 245, 236, 0.92);
+    color: var(--ok);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.glass-kpi-preview-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.glass-kpi-mini {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+}
+
+.glass-kpi-mini span {
+    display: block;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.glass-kpi-mini strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Panel Kanan: Form Login */
+.glass-login-form-panel {
+    padding: 40px 38px;
+    background: rgba(255, 255, 255, 0.52);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.glass-login-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.glass-login-logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+    box-shadow: 0 6px 16px rgba(79, 107, 240, 0.26);
+}
+
+.glass-login-logo-box img {
+    height: 30px;
+    width: auto;
+    display: block;
+}
+
+.glass-login-heading {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+}
+
+.glass-login-sub {
+    margin: 0 0 22px;
+    font-size: 13.5px;
+    color: var(--muted);
+}
+
+.glass-login-alert {
+    padding: 11px 14px;
+    border-radius: var(--r-sm);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    line-height: 1.45;
+}
+
+.glass-login-alert.is-error {
+    background: var(--bad-bg);
+    color: var(--bad);
+    border: 1px solid rgba(184, 40, 95, 0.26);
+}
+
+.glass-login-alert.is-info {
+    background: var(--info-bg);
+    color: var(--info);
+    border: 1px solid rgba(29, 95, 196, 0.26);
+}
+
+.glass-login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.glass-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.glass-field-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.glass-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 48px;
+    background: var(--glass-strong);
+    border: 1px solid rgba(79, 107, 240, 0.22);
+    border-radius: var(--r-md);
+    padding: 0 14px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.glass-input-wrap:focus-within {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(79, 107, 240, 0.20);
+}
+
+.glass-input-icon {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.glass-input-wrap:focus-within .glass-input-icon {
+    color: var(--primary);
+}
+
+.glass-input-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.glass-input-wrap input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.glass-input-wrap input:focus {
+    outline: none;
+}
+
+.glass-eye-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.glass-eye-btn:hover {
+    background: rgba(79, 107, 240, 0.10);
+    color: var(--primary);
+}
+
+.glass-eye-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+.glass-login-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--ink-2);
+}
+
+.glass-remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.glass-remember input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.glass-forgot {
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: help;
+}
+
+.glass-submit-btn {
+    width: 100%;
+    height: 48px;
+    border: none;
+    border-radius: var(--r-md);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(79, 107, 240, 0.30);
+    transition: transform 0.15s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.glass-submit-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px rgba(79, 107, 240, 0.38);
+    filter: brightness(1.04);
+}
+
+.glass-submit-btn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+.glass-login-footer {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+}
+
+/* ==========================================================================
+   Responsif & Reduced Motion
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    .glass-login-card {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+    }
+
+    .glass-login-aside {
+        display: none;
+    }
+
+    .glass-login-form-panel {
+        padding: 30px 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
