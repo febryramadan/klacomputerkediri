@@ -99,6 +99,7 @@ function getDbConnection(): PDO
             ensureSchemaAndSeed($pdo, false);
             @file_put_contents($schemaMarker, date('c'));
         }
+        applyScheduledRoleTransitions($pdo);
         return $pdo;
     } catch (PDOException $e) {
         // Jika database belum dibuat (Error 1049: Unknown database), buat otomatis
@@ -114,9 +115,46 @@ function getDbConnection(): PDO
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
             ensureSchemaAndSeed($pdo, true);
             @file_put_contents($schemaMarker, date('c'));
+            applyScheduledRoleTransitions($pdo);
             return $pdo;
         }
         throw $e;
+    }
+}
+
+/**
+ * Menjalankan perubahan role user terjadwal secara otomatis & idempoten
+ * tanpa menghapus data histori pencapaian penjualan sebelumnya.
+ */
+function applyScheduledRoleTransitions(PDO $pdo): void
+{
+    static $checkedInRequest = false;
+    if ($checkedInRequest) {
+        return;
+    }
+    $checkedInRequest = true;
+
+    // Jadwal: 00:01 WIB, 1 Januari 2027 — ubah role naura.sales (Naurana Sidaisti Salwa Nariswari) menjadi User CS
+    $effectiveAt = (new DateTimeImmutable('2027-01-01 00:01:00', new DateTimeZone('Asia/Jakarta')))->getTimestamp();
+    if (time() < $effectiveAt) {
+        return;
+    }
+
+    $markerFile = __DIR__ . '/.role_transition_naura_cs_20270101_' . md5(DB_HOST . ':' . DB_PORT . ':' . DB_NAME) . '.done';
+    if (@is_file($markerFile)) {
+        return;
+    }
+
+    try {
+        $stmt = $pdo->prepare("
+            UPDATE `users`
+            SET `role` = 'cs', `nama_sales` = NULL
+            WHERE `username` = :username AND `role` = 'sales'
+        ");
+        $stmt->execute([':username' => 'naura.sales']);
+        @file_put_contents($markerFile, date('c') . ' rows=' . $stmt->rowCount());
+    } catch (Throwable $e) {
+        // Jangan gagalkan request utama jika tabel users belum siap; akan dicoba lagi di request berikutnya.
     }
 }
 
