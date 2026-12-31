@@ -1603,16 +1603,25 @@ async function loadSalesLaptopAging() {
                 .map((r, idx) => {
                     const noDisplay = r.no_urut !== null && r.no_urut !== undefined ? r.no_urut : offset + idx + 1;
                     const umurCls = getAgingUmurBadgeClass(r.umur_hari);
-                    const isPrioritas = Boolean(r.is_prioritas) || Number(r.umur_hari) > 150;
+                    const isPrioritas = Boolean(r.is_prioritas) || Number(r.umur_hari) >= 150;
                     const prioritasBadge = isPrioritas
-                        ? ' <span class="badge-aging-prioritas" title="Umur SN lebih dari 150 hari — Aging Prioritas"><span class="aging-prioritas-dot"></span>Aging Prioritas</span>'
+                        ? ' <span class="badge-aging-prioritas" title="Umur SN >= 150 hari — Aging Prioritas"><span class="aging-prioritas-dot"></span>Aging Prioritas</span>'
                         : '';
                     const rowCls = r.is_sold
                         ? 'aging-row-sold'
                         : isPrioritas
                         ? 'aging-row-prioritas'
                         : '';
-                    const hargaStr = Number(r.harga) > 0 ? fmtIDR(r.harga) : '-';
+                    const hargaH2 = Number(r.harga_h2 || r.harga || 0);
+                    const hargaH1 = Number(r.harga_h1 || 0);
+                    const hargaHd = Number(r.harga_hd || 0);
+                    const hargaStr = hargaH2 > 0 ? fmtIDR(hargaH2) : '-';
+                    const priceCellHtml = `
+                        <span class="aging-price-trigger" tabindex="0" data-hd="${hargaHd}" data-h1="${hargaH1}" data-h2="${hargaH2}">
+                            <strong>${hargaStr}</strong>
+                            ${hargaH2 > 0 ? '<span class="aging-price-tier-tag">H2</span>' : ''}
+                        </span>
+                    `;
                     const statusHtml = r.is_sold
                         ? `<span class="badge-h badge-h2">Sudah Terjual</span>
                            <div class="aging-sold-meta">${escHtml(r.sales || '-')}${r.tanggal_terjual ? ' · ' + escHtml(fmtDateID(r.tanggal_terjual)) : ''}</div>`
@@ -1634,12 +1643,13 @@ async function loadSalesLaptopAging() {
                                 <span class="badge-h ${umurCls}">${fmtNum(r.umur_hari)} Hari</span>
                                 ${r.tanggal_masuk ? `<div class="item-meta">Masuk: ${escHtml(fmtDateID(r.tanggal_masuk))}</div>` : ''}
                             </td>
-                            <td class="text-right num-acct"><strong>${hargaStr}</strong></td>
+                            <td class="text-right num-acct">${priceCellHtml}</td>
                             <td>${statusHtml}</td>
                         </tr>
                     `;
                 })
                 .join('');
+            bindSalesAgingPriceTooltips(tbody);
         }
 
         // Pagination
@@ -1695,6 +1705,47 @@ async function loadSalesLaptopAging() {
             `<tr><td colspan="7" class="empty-cell">Gagal memuat List Laptop Aging: ${escHtml(err.message)}</td></tr>`;
         showToast(err.message, 'error');
     }
+}
+
+function bindSalesAgingPriceTooltips(container) {
+    if (!container) return;
+    let tip = document.getElementById('agingPriceHoverTooltip');
+    if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'agingPriceHoverTooltip';
+        tip.className = 'aging-price-tooltip hidden';
+        document.body.appendChild(tip);
+    }
+    const showTip = (trigger) => {
+        const hd = Number(trigger.getAttribute('data-hd') || 0);
+        const h1 = Number(trigger.getAttribute('data-h1') || 0);
+        const h2 = Number(trigger.getAttribute('data-h2') || 0);
+        tip.innerHTML = `
+            <div class="aging-price-tooltip-title">Informasi Harga</div>
+            <div class="aging-price-tooltip-row is-hd"><span class="apt-lbl">HD</span><span class="apt-val">${hd > 0 ? fmtIDR(hd) : '-'}</span></div>
+            <div class="aging-price-tooltip-row is-h1"><span class="apt-lbl">H1</span><span class="apt-val">${h1 > 0 ? fmtIDR(h1) : '-'}</span></div>
+            <div class="aging-price-tooltip-row is-h2"><span class="apt-lbl">H2</span><span class="apt-val">${h2 > 0 ? fmtIDR(h2) : '-'}</span></div>
+        `;
+        tip.classList.remove('hidden');
+        const rect = trigger.getBoundingClientRect();
+        const tw = tip.offsetWidth || 210;
+        const th = tip.offsetHeight || 110;
+        let left = rect.right - tw;
+        if (left < 10) left = 10;
+        if (left + tw > window.innerWidth - 10) left = window.innerWidth - tw - 10;
+        let top = rect.top - th - 8;
+        if (top < 10) top = rect.bottom + 8;
+        tip.style.left = `${Math.round(left)}px`;
+        tip.style.top = `${Math.round(top)}px`;
+    };
+    const hideTip = () => tip.classList.add('hidden');
+
+    container.querySelectorAll('.aging-price-trigger').forEach((el) => {
+        el.addEventListener('mouseenter', () => showTip(el));
+        el.addEventListener('focus', () => showTip(el));
+        el.addEventListener('mouseleave', hideTip);
+        el.addEventListener('blur', hideTip);
+    });
 }
 
 const salesPriceListState = {

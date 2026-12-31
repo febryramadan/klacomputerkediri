@@ -274,7 +274,7 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
     } elseif ($status === 'sold') {
         $where[] = "( (sales IS NOT NULL AND TRIM(sales) <> '') OR tanggal_terjual IS NOT NULL )";
     } elseif ($status === 'priority') {
-        $where[] = 'umur_hari > 150';
+        $where[] = 'umur_hari >= 150';
     }
     if ($search !== '') {
         $where[] = '(nama_barang LIKE :q1 OR sn LIKE :q2 OR brand LIKE :q3 OR spesifikasi LIKE :q4 OR sales LIKE :q5 OR kategori LIKE :q6)';
@@ -299,7 +299,7 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
             COALESCE(SUM(harga), 0) AS total_nilai_semua,
             COALESCE(ROUND(AVG(umur_hari)), 0) AS avg_umur_hari,
             COALESCE(MAX(umur_hari), 0) AS max_umur_hari,
-            SUM(CASE WHEN umur_hari > 150 THEN 1 ELSE 0 END) AS prioritas_unit
+            SUM(CASE WHEN umur_hari >= 150 THEN 1 ELSE 0 END) AS prioritas_unit
         FROM laptop_aging
         {$whereSql}
     ");
@@ -439,25 +439,34 @@ if ($method === 'GET' && ($action === '' || $action === 'list')) {
         LIMIT {$perPage} OFFSET {$offset}
     ");
     $dataStmt->execute($params);
-    $rows = array_map(static function (array $r): array {
+    $priceMap = agingBuildPriceListPriceMap($pdo);
+    $rows = array_map(static function (array $r) use ($priceMap): array {
         $isSold = (trim((string)($r['sales'] ?? '')) !== '') || !empty($r['tanggal_terjual']);
         $umurHari = (int)$r['umur_hari'];
+        $namaBarang = (string)$r['nama_barang'];
+        $brandStr = (string)($r['brand'] ?? '');
+        $tiers = agingLookupPriceTiers($namaBarang, $brandStr, $priceMap);
+        $rawHarga = (float)$r['harga'];
+        $hargaH2 = $tiers['harga_h2'] > 0 ? $tiers['harga_h2'] : $rawHarga;
         return [
             'id'              => (int)$r['id'],
             'periode'         => (string)$r['periode'],
             'no_urut'         => $r['no_urut'] !== null ? (int)$r['no_urut'] : null,
-            'nama_barang'     => (string)$r['nama_barang'],
+            'nama_barang'     => $namaBarang,
             'kategori'        => (string)($r['kategori'] ?? 'Laptop'),
-            'brand'           => (string)($r['brand'] ?? ''),
+            'brand'           => $brandStr,
             'sn'              => (string)($r['sn'] ?? ''),
             'tanggal_masuk'   => $r['tanggal_masuk'],
             'umur_hari'       => $umurHari,
             'umur_label'      => (string)($r['umur_label'] ?: ($umurHari . ' Hari')),
-            'is_prioritas'    => $umurHari > 150,
+            'is_prioritas'    => $umurHari >= 150,
             'spesifikasi'     => (string)($r['spesifikasi'] ?? ''),
             'sales'           => (string)($r['sales'] ?? ''),
             'tanggal_terjual' => $r['tanggal_terjual'],
-            'harga'           => (float)$r['harga'],
+            'harga'           => $hargaH2,
+            'harga_hd'        => $tiers['harga_hd'],
+            'harga_h1'        => $tiers['harga_h1'],
+            'harga_h2'        => $hargaH2,
             'is_sold'         => $isSold,
             'updated_at'      => (string)$r['updated_at'],
         ];

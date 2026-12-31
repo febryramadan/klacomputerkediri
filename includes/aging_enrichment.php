@@ -513,3 +513,132 @@ function enrichLaptopAgingMetadata(PDO $pdo, ?string $periode = null): array
 
     return $stats;
 }
+
+/**
+ * Ekstrak token kode SKU khas dari nama barang (mis. A1404VA-VIPS3853M, 83HX00CKID, AL14-37P-32AV, FA2900TX).
+ * @return string[]
+ */
+function agingExtractSkuTokens(string $namaBarang): array
+{
+    $upper = strtoupper(trim($namaBarang));
+    if ($upper === '') {
+        return [];
+    }
+    $tokens = [];
+    // Kode ber-dash seperti V3607VU-I545B7T-HM, AL14-37P-32AV, A1404VA-VIPS3853M
+    if (preg_match_all('/\b[A-Z0-9]{2,12}-[A-Z0-9-]{3,24}\b/', $upper, $m)) {
+        foreach ($m[0] as $t) {
+            if (preg_match('/[A-Z]/', $t) && preg_match('/[0-9]/', $t)) {
+                $tokens[] = preg_replace('/[^A-Z0-9]/', '', $t);
+            }
+        }
+    }
+    // Kode MTM / SKU alfanumerik panjang (mis. 83HX00CKID, FA2900TX, 82YTA07JID)
+    if (preg_match_all('/\b[A-Z0-9]{7,16}\b/', $upper, $m2)) {
+        foreach ($m2[0] as $t) {
+            if (preg_match('/[A-Z]/', $t) && preg_match('/[0-9]/', $t)) {
+                $tokens[] = $t;
+            }
+        }
+    }
+    return array_values(array_unique(array_filter($tokens)));
+}
+
+function agingStripBrandWord(string $namaBarang, string $brand): string
+{
+    $nm = trim($namaBarang);
+    $br = trim($brand);
+    if ($br !== '') {
+        $nm = (string)preg_replace('/^' . preg_quote($br, '/') . '\b[\s\-:]*/i', '', $nm);
+    }
+    return trim($nm);
+}
+
+/**
+ * Bangun peta harga HD / H1 / H2 dari tabel `price_list` untuk lookup cepat per unit Laptop Aging.
+ */
+function agingBuildPriceListPriceMap(PDO $pdo): array
+{
+    $map = [
+        'by_key' => [],
+        'by_sku' => [],
+    ];
+
+    try {
+        $hasPl = $pdo->query("SHOW TABLES LIKE 'price_list'")->fetchColumn() !== false;
+        if (!$hasPl) {
+            return $map;
+        }
+        $rows = $pdo->query("
+            SELECT nama_barang, brand, harga_hd, harga_h1, harga_h2
+            FROM price_list
+            WHERE nama_barang IS NOT NULL AND TRIM(nama_barang) <> ''
+              AND (harga_h2 > 0 OR harga_h1 > 0 OR harga_hd > 0)
+        ")->fetchAll();
+
+        foreach ($rows as $r) {
+            $nm = trim((string)($r['nama_barang'] ?? ''));
+            $br = strtoupper(trim((string)($r['brand'] ?? '')));
+            $entry = [
+                'harga_hd' => (float)($r['harga_hd'] ?? 0),
+                'harga_h1' => (float)($r['harga_h1'] ?? 0),
+                'harga_h2' => (float)($r['harga_h2'] ?? 0),
+            ];
+            $kFull = agingNormModelKey($nm);
+            if ($kFull !== '' && !isset($map['by_key'][$kFull])) {
+                $map['by_key'][$kFull] = $entry;
+            }
+            $stripped = agingStripBrandWord($nm, $br);
+            $kStrip = agingNormModelKey($stripped);
+            if ($kStrip !== '' && !isset($map['by_key'][$kStrip])) {
+                $map['by_key'][$kStrip] = $entry;
+            }
+            foreach (agingExtractSkuTokens($nm) as $sku) {
+                if (!isset($map['by_sku'][$sku])) {
+                    $map['by_sku'][$sku] = $entry;
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        // Abaikan bila tabel price_list belum ada
+    }
+
+    return $map;
+}
+
+/**
+ * Cari harga HD / H1 / H2 untuk 1 baris Laptop Aging.
+ * @return array{harga_hd: float, harga_h1: float, harga_h2: float}
+ */
+function agingLookupPriceTiers(string $namaBarang, string $brand, array $priceMap): array
+{
+    $empty = ['harga_hd' => 0.0, 'harga_h1' => 0.0, 'harga_h2' => 0.0];
+    if (empty($priceMap['by_key']) && empty($priceMap['by_sku'])) {
+        return $empty;
+    }
+
+    $kFull = agingNormModelKey($namaBarang);
+    if ($kFull !== '' && isset($priceMap['by_key'][$kFull])) {
+        return $priceMap['by_key'][$kFull];
+    }
+
+    $kStrip = agingNormModelKey(agingStripBrandWord($namaBarang, $brand));
+    if ($kStrip !== '' && isset($priceMap['by_key'][$kStrip])) {
+        return $priceMap['by_key'][$kStrip];
+    }
+
+    if ($brand !== '') {
+        $kWithBrand = agingNormModelKey($brand . ' ' . $namaBarang);
+        if ($kWithBrand !== '' && isset($priceMap['by_key'][$kWithBrand])) {
+            return $priceMap['by_key'][$kWithBrand];
+        }
+    }
+
+    foreach (agingExtractSkuTokens($namaBarang) as $sku) {
+        if (isset($priceMap['by_sku'][$sku])) {
+            return $priceMap['by_sku'][$sku];
+        }
+    }
+
+    return $empty;
+}

@@ -1721,12 +1721,13 @@ try {
             $expectedPeriode = ($monthNamesId[$reportMonthNum] ?? '') . ' ' . $reportYearStr;
 
             $agingSoldStmt = $pdo->prepare("
-                SELECT id, periode, nama_barang, brand, sn, sales, tanggal_terjual
+                SELECT id, periode, nama_barang, brand, sn, umur_hari, sales, tanggal_terjual
                 FROM laptop_aging
                 WHERE (
                     (sales IS NOT NULL AND TRIM(sales) <> '')
                     OR tanggal_terjual IS NOT NULL
                 )
+                AND umur_hari >= 150
                 AND (
                     (tanggal_terjual BETWEEN :month_start AND :report_date)
                     OR (tanggal_terjual IS NULL AND LOWER(TRIM(periode)) = LOWER(:expected_periode))
@@ -2017,9 +2018,10 @@ try {
             ];
             $expectedPeriode = ($monthNamesId[(int)date('n', $reportTs)] ?? '') . ' ' . date('Y', $reportTs);
             $agingStmt = $pdo->prepare("
-                SELECT id, periode, nama_barang, brand, sn, sales, tanggal_terjual
+                SELECT id, periode, nama_barang, brand, sn, umur_hari, sales, tanggal_terjual
                 FROM laptop_aging
                 WHERE ((sales IS NOT NULL AND TRIM(sales) <> '') OR tanggal_terjual IS NOT NULL)
+                  AND umur_hari >= 150
                   AND ((tanggal_terjual BETWEEN :ms AND :rd) OR (tanggal_terjual IS NULL AND LOWER(TRIM(periode)) = LOWER(:per)))
                 ORDER BY tanggal_terjual ASC, id ASC
             ");

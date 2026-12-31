@@ -358,15 +358,24 @@
             .map((r, i) => {
                 const noDisplay = r.no_urut !== null && r.no_urut !== undefined ? r.no_urut : offset + i + 1;
                 const umurCls = getUmurBadgeClass(r.umur_hari);
-                const isPrioritas = Boolean(r.is_prioritas) || Number(r.umur_hari) > 150;
+                const isPrioritas = Boolean(r.is_prioritas) || Number(r.umur_hari) >= 150;
                 const prioritasBadge = isPrioritas
-                    ? ' <span class="badge-aging-prioritas" title="Umur SN lebih dari 150 hari — Aging Prioritas"><span class="aging-prioritas-dot"></span>Aging Prioritas</span>'
+                    ? ' <span class="badge-aging-prioritas" title="Umur SN >= 150 hari — Aging Prioritas"><span class="aging-prioritas-dot"></span>Aging Prioritas</span>'
                     : '';
                 const rowCls = r.is_sold
                     ? 'aging-row-sold'
                     : isPrioritas
                     ? 'aging-row-prioritas'
                     : '';
+                const hargaH2 = Number(r.harga_h2 || r.harga || 0);
+                const hargaH1 = Number(r.harga_h1 || 0);
+                const hargaHd = Number(r.harga_hd || 0);
+                const priceCellHtml = `
+                    <span class="aging-price-trigger" tabindex="0" data-hd="${hargaHd}" data-h1="${hargaH1}" data-h2="${hargaH2}">
+                        <strong>${fmtRp(hargaH2)}</strong>
+                        ${hargaH2 > 0 ? '<span class="aging-price-tier-tag">H2</span>' : ''}
+                    </span>
+                `;
                 const statusHtml = r.is_sold
                     ? `<button type="button" class="badge-h badge-h2 aging-status-clickable" data-aging-status-edit="${r.id}" title="Klik untuk ubah status / Sales / Tanggal Terjual">Terjual &#9998;</button>
                        <div class="aging-sold-meta">${esc(r.sales || '-')}${r.tanggal_terjual ? ' · ' + esc(fmtDateShort(r.tanggal_terjual)) : ''}</div>`
@@ -393,7 +402,7 @@
                             ${r.tanggal_masuk ? `<div class="item-meta">Masuk: ${esc(fmtDateShort(r.tanggal_masuk))}</div>` : ''}
                         </td>
                         <td class="text-right num-acct">
-                            <strong>${fmtRp(r.harga)}</strong>
+                            ${priceCellHtml}
                         </td>
                         <td>${statusHtml}</td>
                         <td class="text-center">
@@ -410,6 +419,8 @@
                 `;
             })
             .join('');
+
+        bindAgingPriceTooltips(tbody);
 
         tbody.querySelectorAll('[data-aging-status-edit]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -1242,4 +1253,50 @@
             setAgingView(true);
         }
     });
+
+    function getAgingPriceTooltipEl() {
+        let el = document.getElementById('agingPriceHoverTooltip');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'agingPriceHoverTooltip';
+            el.className = 'aging-price-tooltip hidden';
+            document.body.appendChild(el);
+        }
+        return el;
+    }
+
+    function bindAgingPriceTooltips(container) {
+        if (!container) return;
+        const tip = getAgingPriceTooltipEl();
+        const showTip = (trigger) => {
+            const hd = Number(trigger.getAttribute('data-hd') || 0);
+            const h1 = Number(trigger.getAttribute('data-h1') || 0);
+            const h2 = Number(trigger.getAttribute('data-h2') || 0);
+            tip.innerHTML = `
+                <div class="aging-price-tooltip-title">Informasi Harga</div>
+                <div class="aging-price-tooltip-row is-hd"><span class="apt-lbl">HD</span><span class="apt-val">${hd > 0 ? fmtRp(hd) : '-'}</span></div>
+                <div class="aging-price-tooltip-row is-h1"><span class="apt-lbl">H1</span><span class="apt-val">${h1 > 0 ? fmtRp(h1) : '-'}</span></div>
+                <div class="aging-price-tooltip-row is-h2"><span class="apt-lbl">H2</span><span class="apt-val">${h2 > 0 ? fmtRp(h2) : '-'}</span></div>
+            `;
+            tip.classList.remove('hidden');
+            const rect = trigger.getBoundingClientRect();
+            const tw = tip.offsetWidth || 210;
+            const th = tip.offsetHeight || 110;
+            let left = rect.right - tw;
+            if (left < 10) left = 10;
+            if (left + tw > window.innerWidth - 10) left = window.innerWidth - tw - 10;
+            let top = rect.top - th - 8;
+            if (top < 10) top = rect.bottom + 8;
+            tip.style.left = `${Math.round(left)}px`;
+            tip.style.top = `${Math.round(top)}px`;
+        };
+        const hideTip = () => tip.classList.add('hidden');
+
+        container.querySelectorAll('.aging-price-trigger').forEach((el) => {
+            el.addEventListener('mouseenter', () => showTip(el));
+            el.addEventListener('focus', () => showTip(el));
+            el.addEventListener('mouseleave', hideTip);
+            el.addEventListener('blur', hideTip);
+        });
+    }
 })();
