@@ -14,6 +14,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/aging_sync.php';
+require_once __DIR__ . '/../includes/aging_enrichment.php';
 
 function agingJson(array $payload, int $status = 200): void
 {
@@ -193,6 +194,9 @@ try {
 // GET ?action=list : Ambil data tabel, ringkasan, filter & riwayat upload
 // =========================================================================
 if ($method === 'GET' && ($action === '' || $action === 'list')) {
+    // Lengkapi otomatis Brand, Spesifikasi, dan Umur SN yang masih kosong dari kamus SKU / Price List / Excel Januari 2027
+    enrichLaptopAgingMetadata($pdo);
+
     // Sinkronisasi otomatis status Terjual / Belum Terjual berdasarkan SN di data transaksi penjualan
     $snSyncInfo = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);
 
@@ -710,6 +714,9 @@ if ($method === 'POST' && $action === 'sync_excel') {
         ]);
 
         $pdo->commit();
+
+        // Lengkapi otomatis Brand, Spesifikasi, dan Umur SN bila ada kolom yang kosong pada file Excel
+        enrichLaptopAgingMetadata($pdo);
 
         // Sinkronkan status terjual secara otomatis berdasarkan SN di tabel penjualan
         $snSync = syncLaptopAgingWithPenjualan($pdo, ['reconcile_unmatched' => true]);

@@ -577,7 +577,7 @@
                 map.sn = idx;
             } else if (map.tanggal_masuk === -1 && (h.includes('tanggal masuk') || h.includes('tgl masuk') || h === 'date in')) {
                 map.tanggal_masuk = idx;
-            } else if (map.umur_sn === -1 && (h.includes('umur') || h.includes('aging') || h.includes('lama stok'))) {
+            } else if (map.umur_sn === -1 && (h.includes('umur') || h.includes('aging') || h.includes('lama stok') || h.includes('lama di gudang') || h.includes('lama gudang') || h.includes('lama di toko'))) {
                 map.umur_sn = idx;
             } else if (map.spesifikasi === -1 && (h.includes('spesifikasi') || h === 'spek' || h.includes('spec'))) {
                 map.spesifikasi = idx;
