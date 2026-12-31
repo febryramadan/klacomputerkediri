@@ -13,6 +13,7 @@
     const clState = {
         activeView: false,
         savedMainSubtitle: '',
+        tanggal: 'ALL',
         bulan: String(now.getMonth() + 1),
         tahun: now.getFullYear(),
         today: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
@@ -72,6 +73,31 @@
         return `${parseInt(m[3], 10)} ${shortMonths[parseInt(m[2], 10) - 1] || m[2]} ${m[1]}`;
     }
 
+    function populateTanggalOptions() {
+        const dEl = $('clFilterTanggal');
+        if (!dEl) return;
+        if (String(clState.bulan).toUpperCase() === 'ALL') {
+            clState.tanggal = 'ALL';
+            dEl.innerHTML = '<option value="ALL">Semua Tanggal</option>';
+            dEl.value = 'ALL';
+            dEl.disabled = true;
+            return;
+        }
+        dEl.disabled = false;
+        const mInt = parseInt(clState.bulan, 10) || (new Date().getMonth() + 1);
+        const yInt = parseInt(clState.tahun, 10) || new Date().getFullYear();
+        const maxDay = new Date(yInt, mInt, 0).getDate();
+        if (clState.tanggal !== 'ALL' && Number(clState.tanggal) > maxDay) {
+            clState.tanggal = String(maxDay);
+        }
+        const opts = ['<option value="ALL">Semua Tanggal</option>'];
+        for (let day = 1; day <= maxDay; day++) {
+            opts.push(`<option value="${day}">Tgl ${day}</option>`);
+        }
+        dEl.innerHTML = opts.join('');
+        dEl.value = String(clState.tanggal);
+    }
+
     function populatePeriodControls() {
         const bEl = $('clFilterBulan');
         const tEl = $('clFilterTahun');
@@ -86,6 +112,7 @@
                 .map((y) => `<option value="${y}" ${y === clState.tahun ? 'selected' : ''}>${y}</option>`)
                 .join('');
         }
+        populateTanggalOptions();
     }
 
     function populateSalesDropdown() {
@@ -531,6 +558,7 @@
         try {
             const params = new URLSearchParams({
                 action: 'rekap',
+                tanggal: String(clState.tanggal),
                 bulan: String(clState.bulan),
                 tahun: String(clState.tahun),
             });
@@ -787,18 +815,35 @@
             });
         });
 
+        $('clFilterTanggal')?.addEventListener('change', (e) => {
+            clState.tanggal = e.target.value || 'ALL';
+            loadConvertionLeadsData();
+        });
+
         $('clFilterBulan')?.addEventListener('change', (e) => {
             clState.bulan = e.target.value || clState.bulan;
+            populateTanggalOptions();
             loadConvertionLeadsData();
         });
 
         $('clFilterTahun')?.addEventListener('change', (e) => {
             clState.tahun = parseInt(e.target.value, 10) || clState.tahun;
+            populateTanggalOptions();
+            loadConvertionLeadsData();
+        });
+
+        $('btnClToday')?.addEventListener('click', () => {
+            const d = new Date();
+            clState.tanggal = String(d.getDate());
+            clState.bulan = String(d.getMonth() + 1);
+            clState.tahun = d.getFullYear();
+            populatePeriodControls();
             loadConvertionLeadsData();
         });
 
         $('btnClCurrentMonth')?.addEventListener('click', () => {
             const d = new Date();
+            clState.tanggal = 'ALL';
             clState.bulan = String(d.getMonth() + 1);
             clState.tahun = d.getFullYear();
             populatePeriodControls();

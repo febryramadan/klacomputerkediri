@@ -1691,6 +1691,9 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <h2 class="cl-hero-title">Convertion Leads Sales Store <?= $branchNameEsc ?></h2>
                             <div class="cl-hero-rule" aria-hidden="true"></div>
                             <div class="cl-period-bar">
+                                <select id="clFilterTanggal" class="form-control form-control-sm cl-period-select" aria-label="Pilih Tanggal">
+                                    <option value="ALL">Semua Tanggal</option>
+                                </select>
                                 <select id="clFilterBulan" class="form-control form-control-sm cl-period-select" aria-label="Pilih Bulan">
                                     <option value="1">Januari</option>
                                     <option value="2">Februari</option>
@@ -1707,6 +1710,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <option value="ALL">Semua Bulan</option>
                                 </select>
                                 <select id="clFilterTahun" class="form-control form-control-sm cl-period-select" aria-label="Pilih Tahun"></select>
+                                <button type="button" class="btn btn-sm cl-btn-current" id="btnClToday" title="Tampilkan data hari ini saja">Hari Ini</button>
                                 <button type="button" class="btn btn-sm cl-btn-current" id="btnClCurrentMonth">Bulan Ini</button>
                                 <button type="button" class="btn btn-sm cl-btn-reset" id="btnClResetPeriod" title="Reset seluruh angka Deal & Loss periode ini menjadi 0">Reset Angka</button>
                                 <span class="cl-team-pill" id="clTeamSummaryPill">Tim: 0 Leads &middot; 0 Deal &middot; 0 Loss (0.0%)</span>

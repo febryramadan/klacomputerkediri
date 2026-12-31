@@ -83,13 +83,14 @@ function clReadBody(): array
     return is_array($decoded) ? $decoded : $_POST;
 }
 
-function clResolveDateRange(string $bulanRaw, int $tahun): array
+function clResolveDateRange(string $bulanRaw, int $tahun, string $tanggalRaw = 'ALL'): array
 {
     if ($tahun < 2020 || $tahun > 2100) {
         $tahun = (int)date('Y');
     }
     if (strtoupper(trim($bulanRaw)) === 'ALL') {
         return [
+            'tanggal'      => 'ALL',
             'bulan'        => 'ALL',
             'tahun'        => $tahun,
             'date_start'   => sprintf('%04d-01-01', $tahun),
@@ -102,7 +103,26 @@ function clResolveDateRange(string $bulanRaw, int $tahun): array
         $bulanInt = (int)date('n');
     }
     $dateStart = sprintf('%04d-%02d-01', $tahun, $bulanInt);
+    $maxDay = (int)date('t', strtotime($dateStart));
+
+    $tglClean = strtoupper(trim($tanggalRaw));
+    if ($tglClean !== '' && $tglClean !== 'ALL' && ctype_digit($tglClean)) {
+        $dayInt = (int)$tglClean;
+        if ($dayInt >= 1 && $dayInt <= $maxDay) {
+            $exactDate = sprintf('%04d-%02d-%02d', $tahun, $bulanInt, $dayInt);
+            return [
+                'tanggal'      => $dayInt,
+                'bulan'        => $bulanInt,
+                'tahun'        => $tahun,
+                'date_start'   => $exactDate,
+                'date_end'     => $exactDate,
+                'period_label' => $dayInt . ' ' . clMonthNameId($bulanInt) . ' ' . $tahun,
+            ];
+        }
+    }
+
     return [
+        'tanggal'      => 'ALL',
         'bulan'        => $bulanInt,
         'tahun'        => $tahun,
         'date_start'   => $dateStart,
@@ -191,7 +211,8 @@ try {
         }
         $period = clResolveDateRange(
             (string)($_GET['bulan'] ?? (string)date('n')),
-            (int)($_GET['tahun'] ?? date('Y'))
+            (int)($_GET['tahun'] ?? date('Y')),
+            (string)($_GET['tanggal'] ?? 'ALL')
         );
 
         // 1. Ambil daftar nama sales dari tabel `users` dengan role = 'sales'
@@ -356,6 +377,7 @@ try {
 
         clJson([
             'success'         => true,
+            'tanggal'         => $period['tanggal'],
             'bulan'           => $period['bulan'],
             'tahun'           => $period['tahun'],
             'period_label'    => $period['period_label'],
