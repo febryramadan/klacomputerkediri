@@ -286,7 +286,7 @@
                             usePointStyle: true,
                             pointStyle: 'circle',
                             font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5, weight: '600' },
-                            color: '#3D4775',
+                            color: '#3b2e55',
                         },
                     },
                     tooltip: {
