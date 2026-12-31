@@ -1,0 +1,949 @@
+/* ==========================================================================
+   KLA Computer Kediri — Automark Template Design System
+   Diadaptasi langsung dari template/src/styles/ (generated-theme, base,
+   buttons, components, navigation) dengan presisi dark-mode penuh.
+   ========================================================================== */
+
+:root {
+    color-scheme: dark;
+
+    /* === Core Tokens dari template/src/styles/generated-theme.css === */
+    --color-primary: #937AFF;
+    --color-primary-light: #4D36D0;
+    --color-secondary: #FF5353;
+    --color-body: #03010E;
+    --color-border: #202128;
+    --color-light: #0B0C17;
+    --color-dark: #040404;
+    --color-text: #DAD4DE;
+    --color-text-dark: #817E84;
+    --color-text-light: #E5E5E5;
+
+    --font-primary: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-secondary: 'Urbanist', 'Inter Tight', -apple-system, BlinkMacSystemFont, sans-serif;
+
+    /* === Mapping ke Variabel Dashboard KLA === */
+    --bg-canvas: #03010E;
+    --bg-surface: rgba(11, 12, 23, 0.86);
+    --bg-surface-strong: #0B0C17;
+    --bg-subtle: rgba(18, 19, 34, 0.82);
+    --border: #202128;
+    --border-strong: #2E3040;
+    --glass-border: rgba(147, 122, 255, 0.18);
+    --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --glass-blur: blur(18px) saturate(140%);
+    --glass-blur-lg: blur(24px) saturate(150%);
+
+    --text-primary: #FFFFFF;
+    --text-secondary: #DAD4DE;
+    --text-muted: #8E8B96;
+
+    --primary: #937AFF;
+    --primary-hover: #A894FF;
+    --primary-soft: rgba(147, 122, 255, 0.14);
+    --primary-border: rgba(147, 122, 255, 0.34);
+    --accent-orchid: #937AFF;
+
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.14);
+    --emerald-border: rgba(52, 211, 153, 0.34);
+
+    --blue: #937AFF;
+    --blue-soft: rgba(77, 54, 208, 0.22);
+    --blue-border: rgba(147, 122, 255, 0.35);
+
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --amber-border: rgba(251, 191, 36, 0.35);
+
+    --rose: #FF5353;
+    --rose-soft: rgba(255, 83, 83, 0.14);
+    --rose-border: rgba(255, 83, 83, 0.36);
+
+    --indigo: #937AFF;
+    --indigo-soft: rgba(147, 122, 255, 0.16);
+
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 18px;
+    --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.65);
+}
+
+/* ==========================================================================
+   Base & Typography
+   ========================================================================== */
+
+body {
+    font-family: var(--font-primary);
+    background-color: var(--color-body);
+    background-image:
+        radial-gradient(circle at 12% 8%, rgba(77, 54, 208, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(147, 122, 255, 0.15) 0%, transparent 38%),
+        radial-gradient(circle at 75% 88%, rgba(77, 54, 208, 0.14) 0%, transparent 44%),
+        linear-gradient(180deg, #03010E 0%, #050314 100%);
+    background-attachment: fixed;
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6,
+.page-title,
+.card-title,
+.brand-name,
+.kpi-value,
+.soa-hero-title,
+.soa-kpi-value,
+.ontrack-title,
+.today-luxury-revenue,
+.today-luxury-h2,
+.today-luxury-unit,
+.omzet-banner-value,
+.omzet-banner-est,
+.sales-insight-title {
+    font-family: var(--font-secondary);
+    color: #FFFFFF;
+    letter-spacing: -0.015em;
+}
+
+strong, b {
+    color: #FFFFFF;
+}
+
+code {
+    background: rgba(147, 122, 255, 0.14);
+    color: #C7B8FF;
+    border: 1px solid rgba(147, 122, 255, 0.25);
+    padding: 1px 6px;
+    border-radius: 6px;
+}
+
+/* Autofill fix dari template/src/styles/base.css */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0px 1000px var(--color-light) inset !important;
+    box-shadow: 0 0 0px 1000px var(--color-light) inset !important;
+    -webkit-text-fill-color: var(--color-text-light) !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+/* ==========================================================================
+   Sidebar & Topbar Navigation
+   ========================================================================== */
+
+.sidebar {
+    background:
+        radial-gradient(circle at 85% 4%, rgba(147, 122, 255, 0.16), transparent 42%),
+        linear-gradient(180deg, #090A14 0%, #060711 100%);
+    border-right: 1px solid var(--color-border);
+    box-shadow: 8px 0 36px rgba(0, 0, 0, 0.5);
+    color: var(--color-text);
+}
+
+.sidebar-brand {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.brand-sub {
+    color: var(--color-text-dark);
+}
+
+.nav-label {
+    color: var(--color-text-dark);
+    letter-spacing: 0.08em;
+}
+
+.nav-item {
+    color: #B9B2C4;
+    border-radius: 10px;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.nav-item:hover {
+    background: rgba(147, 122, 255, 0.11);
+    color: #FFFFFF;
+}
+
+.nav-item.active {
+    background: linear-gradient(90deg, rgba(77, 54, 208, 0.52) 0%, rgba(147, 122, 255, 0.22) 100%);
+    color: #FFFFFF;
+    border: 1px solid rgba(147, 122, 255, 0.38);
+    box-shadow: 0 4px 18px rgba(77, 54, 208, 0.26);
+}
+
+.nav-item.active svg {
+    color: #C7B8FF;
+}
+
+.sidebar-footer {
+    border-top: 1px solid var(--color-border);
+    background: rgba(4, 4, 10, 0.55);
+}
+
+.sidebar-user-box {
+    background: rgba(11, 12, 23, 0.9);
+    border: 1px solid var(--color-border);
+}
+
+.sidebar-user-info strong {
+    color: #FFFFFF;
+}
+
+.sidebar-user-info span {
+    color: var(--color-text-dark);
+}
+
+.db-badge {
+    background: rgba(11, 12, 23, 0.9);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.topbar {
+    background: rgba(3, 1, 14, 0.78);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+.page-subtitle {
+    color: var(--color-text-dark);
+}
+
+.menu-toggle {
+    background: var(--color-light);
+    border: 1px solid var(--color-border);
+    color: #FFFFFF;
+}
+
+.user-greeting-pill,
+.topbar-lsi-filter {
+    background: var(--color-light);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.lsi-mode-select {
+    background: #121324;
+    color: #FFFFFF;
+    border-color: var(--color-border);
+}
+
+.app-footer {
+    color: var(--color-text-dark);
+    border-top: 1px solid var(--color-border);
+}
+
+/* ==========================================================================
+   Buttons (Automark Gradient Primary + Outline Glow)
+   ========================================================================== */
+
+.btn {
+    border-radius: 999px;
+    font-family: var(--font-primary);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: all 0.22s ease;
+}
+
+.btn-sm {
+    border-radius: 10px;
+}
+
+.btn-primary {
+    background: linear-gradient(0deg, var(--color-primary-light) 0%, var(--color-primary) 100%);
+    border: 1px solid rgba(147, 122, 255, 0.45);
+    color: #FFFFFF;
+    box-shadow: 0 6px 20px rgba(77, 54, 208, 0.35);
+}
+
+.btn-primary:hover:not(:disabled) {
+    filter: brightness(1.14);
+    box-shadow: 0 0 22px rgba(147, 122, 255, 0.5);
+    transform: translateY(-1px);
+}
+
+.btn-outline {
+    background: rgba(11, 12, 23, 0.72);
+    border: 1.5px solid #2F3142;
+    color: var(--color-text-light);
+}
+
+.btn-outline:hover:not(:disabled) {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #FFFFFF;
+    box-shadow: 0 0 16px rgba(147, 122, 255, 0.42);
+}
+
+.btn-ghost {
+    background: transparent;
+    color: var(--color-text);
+    border: 1px solid transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+    background: rgba(147, 122, 255, 0.12);
+    border-color: rgba(147, 122, 255, 0.25);
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Cards, KPI Cards, Filter Cards & Glass Containers
+   ========================================================================== */
+
+.card,
+.kpi-card,
+.filter-card,
+.ontrack-card,
+.soa-glass-card,
+.soa-glass-kpi,
+.soa-glass-hero,
+.sales-insight-card,
+.cl-hero-banner,
+.cl-sales-card,
+.gr-header-bar {
+    background: var(--bg-surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm), var(--glass-inset);
+    color: var(--color-text);
+}
+
+.card-header {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.card-desc,
+.kpi-label,
+.kpi-sub,
+.soa-hero-sub,
+.soa-kpi-label,
+.soa-kpi-sub,
+.ontrack-subtitle,
+.ontrack-metric-label,
+.sales-insight-sub,
+.field-help,
+.modal-subtitle,
+.pagination-info {
+    color: var(--text-muted);
+}
+
+.kpi-icon {
+    background: rgba(147, 122, 255, 0.14);
+    color: var(--color-primary);
+    border: 1px solid rgba(147, 122, 255, 0.24);
+}
+
+.kpi-icon.icon-emerald {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border-color: var(--emerald-border);
+}
+
+.kpi-icon.icon-amber {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border-color: var(--amber-border);
+}
+
+.kpi-icon.icon-rose {
+    background: var(--rose-soft);
+    color: var(--rose);
+    border-color: var(--rose-border);
+}
+
+/* Hero Purple Luxury Cards (Today & Omzet Banner) */
+.today-luxury-card,
+.omzet-banner-card {
+    background:
+        radial-gradient(circle at 86% 14%, rgba(147, 122, 255, 0.34) 0%, transparent 46%),
+        radial-gradient(circle at 12% 88%, rgba(77, 54, 208, 0.42) 0%, transparent 50%),
+        linear-gradient(135deg, #140D33 0%, #241463 52%, #110B2B 100%);
+    border: 1px solid rgba(147, 122, 255, 0.36);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.today-luxury-label,
+.today-luxury-meta,
+.omzet-banner-label,
+.omzet-banner-sublabel,
+.omzet-banner-meta {
+    color: #CFC6E6;
+}
+
+/* On-Track Achievement Card */
+.ontrack-bar-track {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--color-border);
+}
+
+.ontrack-scale-labels {
+    color: var(--text-muted);
+}
+
+.ontrack-metric-val {
+    color: #FFFFFF;
+}
+
+/* Note Insight Pribadi Sales */
+.sales-insight-item {
+    background: rgba(18, 19, 36, 0.88);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.sales-insight-text strong {
+    color: #B9A7FF;
+}
+
+.sales-insight-num {
+    background: linear-gradient(0deg, var(--color-primary-light) 0%, var(--color-primary) 100%);
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Form Controls, Inputs, Selects & Textareas (Alignment & Contrast)
+   ========================================================================== */
+
+.form-group label,
+.filter-group label,
+.inline-label,
+.checkbox-inline-label {
+    color: var(--color-text);
+}
+
+.form-control,
+.soa-glass-select,
+.soa-search-box input,
+.cdf-input,
+.sh-denom-qty,
+.report-preview-box {
+    background: #080913;
+    border: 1px solid #262836;
+    color: var(--color-text-light);
+    border-radius: 10px;
+    font-family: var(--font-primary);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.form-control::placeholder,
+.soa-search-box input::placeholder {
+    color: #6B6878;
+}
+
+.form-control:focus,
+.soa-glass-select:focus,
+.soa-search-box input:focus,
+.cdf-input:focus {
+    background: #0B0D1C;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(147, 122, 255, 0.2);
+    outline: none;
+}
+
+.form-control[readonly],
+.form-control:disabled {
+    background: rgba(20, 22, 36, 0.72) !important;
+    color: #B6AECE !important;
+    border-color: #202128;
+}
+
+select.form-control option,
+.soa-glass-select option,
+.lsi-mode-select option {
+    background: #0B0C17;
+    color: #E5E5E5;
+}
+
+.card-date-filter {
+    background: rgba(8, 9, 19, 0.85);
+    border: 1px solid var(--color-border);
+}
+
+.cdf-btn {
+    background: rgba(147, 122, 255, 0.14);
+    color: #D5C8FF;
+    border: 1px solid rgba(147, 122, 255, 0.28);
+}
+
+.cdf-btn:hover {
+    background: var(--color-primary);
+    color: #FFFFFF;
+}
+
+.target-subdivider {
+    color: #B9A7FF;
+    border-bottom-color: var(--color-border);
+}
+
+/* ==========================================================================
+   Tables (Precision Alignment & Dark Readability)
+   ========================================================================== */
+
+.table-responsive {
+    border-color: var(--color-border);
+}
+
+.data-table {
+    color: var(--color-text);
+}
+
+.data-table thead th {
+    background: rgba(18, 20, 36, 0.96);
+    color: #ACA5BD;
+    border-bottom: 1.5px solid #2A2C3C;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+}
+
+.data-table tbody td {
+    border-bottom: 1px solid rgba(32, 33, 40, 0.9);
+    color: var(--color-text);
+    vertical-align: middle;
+}
+
+.data-table tbody tr:hover {
+    background: rgba(147, 122, 255, 0.07);
+}
+
+.data-table tbody tr.row-highlight-me {
+    background: rgba(147, 122, 255, 0.13);
+}
+
+.data-table tfoot td,
+.data-table tr.summary-row td,
+.data-table tr.table-total-row td {
+    background: rgba(20, 22, 40, 0.95);
+    color: #FFFFFF;
+    border-top: 1.5px solid #2E3044;
+    font-weight: 700;
+}
+
+.empty-cell {
+    color: var(--text-muted) !important;
+}
+
+.item-title,
+.pl-item-name,
+.sh-ba-code,
+.soa-faktur-code {
+    color: #FFFFFF;
+}
+
+.pl-item-spec,
+.sh-ba-time,
+.soa-sub-meta {
+    color: var(--text-muted);
+}
+
+/* Price List Copy Button & Badges */
+.pl-copy-btn {
+    background: rgba(18, 20, 36, 0.95);
+    border: 1px solid #2F3246;
+    color: #C7B8FF;
+}
+
+.pl-copy-btn:hover {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #FFFFFF;
+}
+
+.pl-copy-btn.is-copied {
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+    color: var(--emerald);
+}
+
+.pl-cat-badge,
+.pl-brand-badge,
+.soa-badge,
+.sh-shift-pill,
+.soa-hero-eyebrow {
+    background: rgba(147, 122, 255, 0.14);
+    color: #CBBFFF;
+    border: 1px solid rgba(147, 122, 255, 0.3);
+}
+
+.pl-stok-badge {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border: 1px solid var(--emerald-border);
+}
+
+.pl-stok-badge.is-zero {
+    background: var(--rose-soft);
+    color: var(--rose);
+    border-color: var(--rose-border);
+}
+
+.pl-row-aging {
+    background: rgba(245, 158, 11, 0.07) !important;
+}
+
+/* ==========================================================================
+   Pagination & Modals
+   ========================================================================== */
+
+.pagination-bar {
+    border-top: 1px solid var(--color-border);
+}
+
+.page-btn {
+    background: #0B0C17;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.page-btn:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    color: #FFFFFF;
+}
+
+.page-btn.active {
+    background: linear-gradient(0deg, var(--color-primary-light) 0%, var(--color-primary) 100%);
+    border-color: var(--color-primary);
+    color: #FFFFFF;
+}
+
+.modal-overlay {
+    background: rgba(3, 1, 14, 0.76);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.modal-card {
+    background: #0B0C17;
+    border: 1px solid #2A2C3E;
+    box-shadow: var(--shadow-lg), 0 0 40px rgba(77, 54, 208, 0.2);
+    color: var(--color-text);
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--color-border);
+    background: rgba(4, 4, 12, 0.6);
+}
+
+.modal-close {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+}
+
+.modal-close:hover {
+    background: var(--rose-soft);
+    color: var(--rose);
+    border-color: var(--rose-border);
+}
+
+/* ==========================================================================
+   Report SOA, Serah Terima Shift, CRM WA & Report Harian Dark Precision
+   ========================================================================== */
+
+.soa-cat-segmented {
+    background: #080914;
+    border: 1px solid var(--color-border);
+}
+
+.soa-cat-pill {
+    color: var(--text-muted);
+}
+
+.soa-cat-pill:hover {
+    color: #FFFFFF;
+}
+
+.soa-cat-pill.active {
+    background: linear-gradient(0deg, var(--color-primary-light) 0%, var(--color-primary) 100%);
+    color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(77, 54, 208, 0.4);
+}
+
+.soa-cat-pill.active .soa-pill-count {
+    background: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+}
+
+.soa-rank-row {
+    background: rgba(15, 16, 30, 0.82);
+    border: 1px solid var(--color-border);
+}
+
+.soa-rank-row:hover {
+    background: rgba(24, 26, 48, 0.95);
+    border-color: rgba(147, 122, 255, 0.48);
+}
+
+.soa-rank-row.active {
+    background: rgba(77, 54, 208, 0.24);
+    border-color: var(--color-primary);
+}
+
+.soa-rank-name,
+.soa-rank-stats strong {
+    color: #FFFFFF;
+}
+
+.soa-rank-omzet {
+    color: var(--color-text);
+}
+
+.soa-rank-bar-track {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.soa-rank-unit {
+    background: rgba(147, 122, 255, 0.16);
+    color: #D2C4FF;
+    border-color: rgba(147, 122, 255, 0.34);
+}
+
+.soa-rank-unit.is-aksesoris,
+.soa-cat-badge.is-aksesoris {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border-color: var(--emerald-border);
+}
+
+.soa-cat-badge.is-laptop {
+    background: rgba(147, 122, 255, 0.16);
+    color: #D2C4FF;
+    border-color: rgba(147, 122, 255, 0.34);
+}
+
+/* Serah Terima Setoran Shift */
+.sh-diff-panel {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: var(--emerald-border);
+}
+
+.sh-diff-panel.is-lebih {
+    background: rgba(245, 158, 11, 0.13);
+    border-color: var(--amber-border);
+}
+
+.sh-diff-panel.is-kurang {
+    background: rgba(255, 83, 83, 0.13);
+    border-color: var(--rose-border);
+}
+
+.sh-diff-col strong {
+    color: #FFFFFF;
+}
+
+.sh-confirm-check,
+.sh-detail-item,
+.wacrm-setup-steps,
+.wacrm-msg-log {
+    background: rgba(15, 16, 30, 0.85);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.sh-wa-preview {
+    background: #04040A;
+    border: 1px solid var(--color-border);
+    color: #E5E0F2;
+}
+
+.sh-edit-banner {
+    background: var(--amber-soft);
+    border-color: var(--amber-border);
+    color: #FDE68A;
+}
+
+/* Dynamic Loss Rows di Report Harian Sales */
+.rep-loss-wrap {
+    background: rgba(255, 83, 83, 0.08);
+    border: 1px solid var(--rose-border);
+}
+
+.rep-loss-head,
+.rep-loss-req-note,
+.rep-loss-row-num {
+    color: #FCA5A5;
+}
+
+.rep-loss-row-card {
+    background: #0B0C17;
+    border: 1px solid rgba(255, 83, 83, 0.28);
+}
+
+/* CRM WhatsApp Status & Pills */
+.wacrm-st-masuk { background: rgba(59, 130, 246, 0.2); color: #93C5FD; }
+.wacrm-st-pending { background: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+.wacrm-st-followup { background: rgba(147, 122, 255, 0.22); color: #D2C4FF; }
+.wacrm-st-deal { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+.wacrm-st-loss { background: rgba(255, 83, 83, 0.2); color: #FCA5A5; }
+.wacrm-wa-link { color: #34D399; }
+.wacrm-sub-deal { color: #6EE7B7; }
+.wacrm-sub-loss { color: #FCA5A5; }
+
+/* Login Page Dark Precision (.cosmic-login-*) */
+.login-page,
+.login-wrapper {
+    background: transparent;
+}
+
+.login-card,
+.cosmic-login-card {
+    background: rgba(11, 12, 23, 0.90);
+    border: 1px solid #26283B;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 44px rgba(77, 54, 208, 0.22);
+    color: var(--color-text);
+}
+
+.cosmic-form-panel {
+    background: rgba(11, 12, 23, 0.94);
+    border-top: 1px solid rgba(147, 122, 255, 0.18);
+}
+
+.cosmic-form-heading,
+.login-title {
+    color: #FFFFFF;
+    font-family: var(--font-secondary);
+}
+
+.login-subtitle {
+    color: var(--text-muted);
+}
+
+.cosmic-pill-field {
+    background: rgba(7, 8, 17, 0.92);
+    border: 1px solid #2A2C40;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.cosmic-pill-field:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(147, 122, 255, 0.22);
+}
+
+.cosmic-pill-icon {
+    color: var(--color-primary);
+}
+
+.cosmic-pill-field input::placeholder {
+    color: var(--text-muted);
+}
+
+.cosmic-form-meta,
+.cosmic-remember,
+.cosmic-help-note {
+    color: var(--text-secondary);
+}
+
+.cosmic-remember input {
+    accent-color: var(--color-primary);
+}
+
+.cosmic-submit-btn {
+    border-radius: 999px;
+    background: linear-gradient(0deg, var(--color-primary-light) 0%, var(--color-primary) 100%);
+    box-shadow: 0 8px 24px rgba(77, 54, 208, 0.42);
+}
+
+.cosmic-submit-btn:hover {
+    box-shadow: 0 12px 28px rgba(147, 122, 255, 0.48);
+    filter: brightness(1.08);
+}
+
+.cosmic-alert-error {
+    background: rgba(255, 83, 83, 0.14);
+    color: #FCA5A5;
+    border-color: rgba(255, 83, 83, 0.36);
+}
+
+.cosmic-alert-info {
+    background: rgba(147, 122, 255, 0.14);
+    color: #D2C4FF;
+    border-color: rgba(147, 122, 255, 0.36);
+}
+
+/* Achievement Badges & Price List Export Modal Dark Precision */
+.ach-badge.ach-high {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6EE7B7;
+    border: 1px solid rgba(16, 185, 129, 0.36);
+}
+
+.ach-badge.ach-mid {
+    background: rgba(245, 158, 11, 0.18);
+    color: #FCD34D;
+    border: 1px solid rgba(245, 158, 11, 0.36);
+}
+
+.ach-badge.ach-low {
+    background: rgba(255, 83, 83, 0.18);
+    color: #FCA5A5;
+    border: 1px solid rgba(255, 83, 83, 0.36);
+}
+
+.pl-pdf-tier-option {
+    background: #0F101E;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.pl-pdf-tier-option:hover,
+.pl-pdf-tier-option:has(input:checked) {
+    background: rgba(77, 54, 208, 0.22);
+    border-color: var(--color-primary);
+}
+
+/* Toast */
+.toast {
+    background: #141628;
+    color: #FFFFFF;
+    border: 1px solid #2E3148;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.toast.success {
+    border-color: var(--emerald-border);
+}
+
+.toast.error {
+    border-color: var(--rose-border);
+}
+
+/* Precision Baseline Alignment untuk Filter Bar & Controls */
+.wacrm-filters .form-control-sm,
+.sh-history-filters .form-control-sm,
+.soa-hero-actions .soa-glass-select,
+.soa-hero-actions .btn-sm {
+    height: 36px;
+}
+
+.table-responsive::-webkit-scrollbar,
+.sidebar-nav::-webkit-scrollbar {
+    height: 7px;
+    width: 7px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb,
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(147, 122, 255, 0.28);
+    border-radius: 999px;
+}
+
+.table-responsive::-webkit-scrollbar-track,
+.sidebar-nav::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03);
+}
