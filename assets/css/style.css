@@ -7774,3 +7774,140 @@ body.smr-fullscreen-lock {
     border-color: var(--emerald-border);
     color: #047857;
 }
+
+/* ==========================================================================
+   Ringkasan Dashboard Admin — Executive Bento 3-Tier Layout
+   ========================================================================== */
+
+#section-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+#section-overview .today-luxury-card {
+    margin-bottom: 0;
+}
+
+.overview-bento-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+.overview-bento-grid > .ontrack-card {
+    height: 100%;
+    margin-bottom: 0;
+    justify-content: space-between;
+    padding: 20px 22px;
+}
+
+.overview-bento-grid .ontrack-numbers-row {
+    gap: 12px;
+}
+
+.overview-bento-grid .ontrack-metric-val {
+    font-size: 16.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.overview-kpi-matrix {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-content: stretch;
+}
+
+.overview-kpi-matrix .kpi-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 18px;
+    min-height: 122px;
+    border-radius: 16px;
+}
+
+.overview-kpi-matrix .kpi-head {
+    align-items: center;
+    gap: 8px;
+}
+
+.overview-kpi-matrix .kpi-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.overview-kpi-matrix .kpi-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    flex-shrink: 0;
+}
+
+.overview-kpi-matrix .kpi-value {
+    margin-top: 8px;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.overview-kpi-matrix .kpi-sub {
+    margin-top: 6px;
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kartu Total Omzet: Clean highlight tanpa bentrok dengan Hero Banner Ungu */
+.overview-kpi-matrix .kpi-card.kpi-accent-omzet {
+    position: relative;
+    background:
+        radial-gradient(circle at 96% 8%, rgba(147, 51, 234, 0.12), transparent 46%),
+        rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(107, 33, 168, 0.24);
+    box-shadow:
+        0 8px 24px rgba(107, 33, 168, 0.08),
+        inset 3px 0 0 var(--primary),
+        var(--glass-inset);
+}
+
+.overview-kpi-matrix .kpi-card.kpi-accent-omzet .kpi-value {
+    color: var(--primary);
+}
+
+@media (max-width: 1260px) {
+    .overview-bento-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .overview-kpi-matrix {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .overview-kpi-matrix {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .overview-kpi-matrix {
+        grid-template-columns: 1fr;
+    }
+
+    .overview-kpi-matrix .kpi-card {
+        min-height: 104px;
+    }
+}
