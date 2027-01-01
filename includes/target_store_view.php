@@ -97,16 +97,16 @@
                         <input type="text" id="tsInputRevStore" class="form-control num-acct" inputmode="numeric" placeholder="Contoh: 2.050.000.000" required>
                     </div>
                     <div class="form-group">
-                        <label for="tsInputRevLaptop">Revenue Laptop (Rp)</label>
-                        <input type="text" id="tsInputRevLaptop" class="form-control num-acct" inputmode="numeric" placeholder="Contoh: 1.845.000.000">
+                        <label for="tsInputRevLaptop">Revenue Laptop (92% · Otomatis)</label>
+                        <input type="text" id="tsInputRevLaptop" class="form-control num-acct" inputmode="numeric" placeholder="Otomatis 92% dari Revenue Store">
                     </div>
                     <div class="form-group">
-                        <label for="tsInputRevAks">Revenue Aksesoris (Rp)</label>
-                        <input type="text" id="tsInputRevAks" class="form-control num-acct" inputmode="numeric" placeholder="Contoh: 205.000.000">
+                        <label for="tsInputRevAks">Revenue Aksesoris (8% · Otomatis)</label>
+                        <input type="text" id="tsInputRevAks" class="form-control num-acct" inputmode="numeric" placeholder="Otomatis 8% dari Revenue Store">
                     </div>
                     <div class="form-group">
-                        <label for="tsInputMargin">Margin Store (Rp)</label>
-                        <input type="text" id="tsInputMargin" class="form-control num-acct" inputmode="numeric" placeholder="Contoh: 185.000.000">
+                        <label for="tsInputMargin">Margin Store (12% · Otomatis)</label>
+                        <input type="text" id="tsInputMargin" class="form-control num-acct" inputmode="numeric" placeholder="Otomatis 12% dari Revenue Store">
                     </div>
                     <div class="form-group">
                         <label for="tsInputQtyLaptop">Qty Laptop (Unit)</label>
@@ -114,7 +114,7 @@
                     </div>
                 </div>
                 <div class="ts-form-actions">
-                    <button type="button" class="btn btn-outline btn-sm" id="btnTsAutoSplit" title="Hitung otomatis 90% Revenue Laptop & 10% Revenue Aksesoris dari Revenue Store">Auto Split 90% / 10%</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="btnTsAutoSplit" title="Hitung ulang otomatis: 92% Revenue Laptop, 8% Revenue Aksesoris, dan 12% Margin Store">Hitung Otomatis (92% / 8% / 12%)</button>
                     <button type="submit" class="btn btn-primary" id="btnTsSave">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                         <span>Simpan Target Store</span>

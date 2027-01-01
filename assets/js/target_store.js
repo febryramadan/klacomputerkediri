@@ -52,12 +52,25 @@
         }
     }
 
-    function bindMoneyFormatting(inputId) {
+    function applyAutoBreakdownFromRevStore(revStoreNum) {
+        const rev = Math.max(0, Number(revStoreNum) || 0);
+        const revLap = Math.round(rev * 0.92);
+        const revAks = Math.max(0, rev - revLap);
+        const margin = Math.round(rev * 0.12);
+        if ($('tsInputRevLaptop')) $('tsInputRevLaptop').value = revLap > 0 ? revLap.toLocaleString('id-ID') : '';
+        if ($('tsInputRevAks')) $('tsInputRevAks').value = revAks > 0 ? revAks.toLocaleString('id-ID') : '';
+        if ($('tsInputMargin')) $('tsInputMargin').value = margin > 0 ? margin.toLocaleString('id-ID') : '';
+    }
+
+    function bindMoneyFormatting(inputId, onAfterFormat = null) {
         const el = $(inputId);
         if (!el) return;
         el.addEventListener('input', () => {
             const raw = parseDigits(el.value);
             el.value = raw > 0 ? raw.toLocaleString('id-ID') : '';
+            if (typeof onAfterFormat === 'function') {
+                onAfterFormat(raw);
+            }
         });
     }
 
@@ -86,9 +99,13 @@
             }
 
             $('tsInputRevStore').value = fmtInputThousands(t.revenue_store);
-            $('tsInputRevLaptop').value = fmtInputThousands(t.revenue_laptop);
-            $('tsInputRevAks').value = fmtInputThousands(t.revenue_aksesoris);
-            $('tsInputMargin').value = fmtInputThousands(t.margin_store);
+            if (!t.is_configured && Number(t.revenue_store) > 0) {
+                applyAutoBreakdownFromRevStore(Number(t.revenue_store));
+            } else {
+                $('tsInputRevLaptop').value = fmtInputThousands(t.revenue_laptop);
+                $('tsInputRevAks').value = fmtInputThousands(t.revenue_aksesoris);
+                $('tsInputMargin').value = fmtInputThousands(t.margin_store);
+            }
             $('tsInputQtyLaptop').value = Number(t.qty_laptop) > 0 ? String(Math.round(Number(t.qty_laptop))) : '';
 
             const pct = (real, tgt) => (tgt > 0 ? ((real / tgt) * 100).toFixed(1) + '%' : '-');
@@ -236,7 +253,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         if (!$('viewTargetStore')) return;
         populatePeriodControls();
-        bindMoneyFormatting('tsInputRevStore');
+        bindMoneyFormatting('tsInputRevStore', applyAutoBreakdownFromRevStore);
         bindMoneyFormatting('tsInputRevLaptop');
         bindMoneyFormatting('tsInputRevAks');
         bindMoneyFormatting('tsInputMargin');
@@ -290,10 +307,7 @@
                 notify('Isi Revenue Store terlebih dahulu.', 'error');
                 return;
             }
-            const revLap = Math.round(rev * 0.9);
-            const revAks = rev - revLap;
-            $('tsInputRevLaptop').value = revLap.toLocaleString('id-ID');
-            $('tsInputRevAks').value = revAks.toLocaleString('id-ID');
+            applyAutoBreakdownFromRevStore(rev);
         });
         $('tsTargetForm')?.addEventListener('submit', handleSave);
 

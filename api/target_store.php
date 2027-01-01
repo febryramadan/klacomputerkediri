@@ -233,6 +233,15 @@ try {
         if ($revStore <= 0) {
             tsJson(['success' => false, 'message' => 'Revenue Store wajib diisi lebih dari 0.'], 422);
         }
+        if ($revLaptop <= 0) {
+            $revLaptop = round($revStore * 0.92, 0);
+        }
+        if ($revAksesoris <= 0) {
+            $revAksesoris = max(0.0, $revStore - $revLaptop);
+        }
+        if ($marginStore <= 0) {
+            $marginStore = round($revStore * 0.12, 0);
+        }
 
         $updBy = (string)($currentUser['username'] ?? 'admin');
         $stmt = $pdo->prepare('
