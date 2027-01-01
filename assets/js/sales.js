@@ -198,7 +198,7 @@ async function loadSalesPencapaian() {
 
         if (IS_CS_USER) {
             renderSalesTodayLuxuryCard(kpi);
-            renderStoreOnTrackCard(kpi.total_omzet || 0);
+            renderStoreOnTrackCard(kpi.total_omzet || 0, data.store_target);
             return;
         }
 
@@ -474,8 +474,8 @@ function renderSalesPersonalInsights(myAch, myToday, salesSummary, h2RateList, c
         .join('');
 }
 
-function renderStoreOnTrackCard(totalOmzet) {
-    const STORE_TARGET = Number(APP_CONFIG.store_monthly_target) || 2050000000;
+function renderStoreOnTrackCard(totalOmzet, storeTarget) {
+    const STORE_TARGET = Number(storeTarget?.revenue_store) || Number(APP_CONFIG.store_monthly_target) || 2050000000;
     const MONTHS_FULL = [
         '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',

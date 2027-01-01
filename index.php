@@ -169,6 +169,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                         <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="nav-group-items">
+                        <a href="#target-store" class="nav-item" data-section="target-store" id="navTargetStore">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                            <span>Target Store</span>
+                        </a>
                         <a href="#target-sales" class="nav-item" data-section="target-sales" id="navTargetSales" title="Isi Target Sales">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
                             <span>Target Sales</span>
@@ -469,6 +473,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                                     <span>100%</span>
                                 </div>
                             </div>
+                            <div class="ontrack-store-targets hidden" id="onTrackStoreTargets"></div>
                         </article>
 
                         <!-- 2x2 Clean KPI Matrix -->
@@ -2269,6 +2274,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                 $waCrmRenderPart = 'view';
                 $waCrmViewClass = 'dashboard-view hidden';
                 require __DIR__ . '/includes/wa_crm_view.php';
+                require __DIR__ . '/includes/target_store_view.php';
                 ?>
 
                 <!-- Modal Edit Total Manual Google Review per Sales -->
@@ -2915,6 +2921,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/shift_handover.js?v=<?= filemtime(__DIR__ . '/assets/js/shift_handover.js') ?>"></script>
     <script src="assets/js/report_soa.js?v=<?= filemtime(__DIR__ . '/assets/js/report_soa.js') ?>"></script>
     <script src="assets/js/wa_crm.js?v=<?= filemtime(__DIR__ . '/assets/js/wa_crm.js') ?>"></script>
+    <script src="assets/js/target_store.js?v=<?= filemtime(__DIR__ . '/assets/js/target_store.js') ?>"></script>
 
     <?php
     $waCrmRenderPart = 'modal';

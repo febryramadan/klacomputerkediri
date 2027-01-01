@@ -1220,11 +1220,67 @@ try {
             $hargaList = $pdo->query("SELECT DISTINCT harga_h FROM penjualan ORDER BY FIELD(harga_h, 'H2', 'H1', 'HD', '< HD'), harga_h ASC")->fetchAll(PDO::FETCH_COLUMN);
             $dateRange = $pdo->query("SELECT MIN(tanggal_transaksi) AS min_date, MAX(tanggal_transaksi) AS max_date FROM penjualan")->fetch();
 
+            // 4B. Target Store bulan berjalan (dari tabel target_store; fallback ke branch.store_monthly_target)
+            $branchCfg = getBranchConfig();
+            $defaultStoreRevTarget = (float)($branchCfg['store_monthly_target'] ?? 2050000000);
+            $storeTargetPayload = [
+                'periode_bulan'          => $targetBulan,
+                'periode_tahun'          => $targetTahun,
+                'revenue_store'          => $defaultStoreRevTarget,
+                'revenue_laptop'         => 0.0,
+                'revenue_aksesoris'      => 0.0,
+                'margin_store'           => 0.0,
+                'qty_laptop'             => 0,
+                'real_revenue_store'     => (float)($kpi['total_omzet'] ?? 0),
+                'real_revenue_laptop'    => 0.0,
+                'real_revenue_aksesoris' => 0.0,
+                'real_qty_laptop'        => (int)($kpi['qty_laptop_tablet'] ?? 0),
+                'is_configured'          => false,
+            ];
+            try {
+                $stRevStmt = $pdo->prepare("
+                    SELECT
+                        COALESCE(SUM(CASE WHEN {$laptopTabletCond} THEN jumlah ELSE 0 END), 0) AS rev_lap,
+                        COALESCE(SUM(CASE WHEN NOT {$laptopTabletCond} THEN jumlah ELSE 0 END), 0) AS rev_aks
+                    FROM penjualan
+                    WHERE {$where}
+                ");
+                $stRevStmt->execute($params);
+                $stRevRow = $stRevStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $storeTargetPayload['real_revenue_laptop'] = round((float)($stRevRow['rev_lap'] ?? 0) + (float)($kpi['lsi_omzet'] ?? 0), 2);
+                $storeTargetPayload['real_revenue_aksesoris'] = round((float)($stRevRow['rev_aks'] ?? 0), 2);
+
+                $hasTsTbl = $pdo->query("SHOW TABLES LIKE 'target_store'")->fetchColumn() !== false;
+                if ($hasTsTbl) {
+                    $tsRowStmt = $pdo->prepare('
+                        SELECT revenue_store, revenue_laptop, revenue_aksesoris, margin_store, qty_laptop
+                        FROM target_store
+                        WHERE periode_bulan = :b AND periode_tahun = :y
+                        LIMIT 1
+                    ');
+                    $tsRowStmt->execute([':b' => $targetBulan, ':y' => $targetTahun]);
+                    $tsRow = $tsRowStmt->fetch(PDO::FETCH_ASSOC);
+                    if ($tsRow) {
+                        $storeTargetPayload['revenue_store'] = (float)$tsRow['revenue_store'] > 0
+                            ? (float)$tsRow['revenue_store']
+                            : $defaultStoreRevTarget;
+                        $storeTargetPayload['revenue_laptop'] = (float)$tsRow['revenue_laptop'];
+                        $storeTargetPayload['revenue_aksesoris'] = (float)$tsRow['revenue_aksesoris'];
+                        $storeTargetPayload['margin_store'] = (float)$tsRow['margin_store'];
+                        $storeTargetPayload['qty_laptop'] = (int)$tsRow['qty_laptop'];
+                        $storeTargetPayload['is_configured'] = true;
+                    }
+                }
+            } catch (Throwable $e) {
+                // Gunakan default bila tabel target_store belum tersedia
+            }
+
             if (($authUser['role'] ?? '') === 'cs') {
                 // Akun User CS hanya menerima data Kartu Pencapaian Hari Ini & On Track Achievement Store
                 jsonResponse([
-                    'success' => true,
-                    'kpi'     => [
+                    'success'      => true,
+                    'store_target' => $storeTargetPayload,
+                    'kpi'          => [
                         'total_omzet'              => $kpi['total_omzet'],
                         'lsi_omzet'                => $kpi['lsi_omzet'],
                         'lsi_qty'                  => $kpi['lsi_qty'],
@@ -1397,6 +1453,7 @@ try {
                     'sales_summary'  => $salesSummary,
                     'h2_rate_laptop' => $h2RateLaptop,
                     'cross_selling'  => $crossSelling,
+                    'store_target'   => $storeTargetPayload,
                     'filters'        => [
                         'min_date' => $dateRange['min_date'] ?? null,
                         'max_date' => $dateRange['max_date'] ?? null,
@@ -1412,6 +1469,7 @@ try {
                 'h2_rate_laptop' => $h2RateLaptop,
                 'cross_selling'  => $crossSelling,
                 'targets'        => $targetsList,
+                'store_target'   => $storeTargetPayload,
                 'harga_summary' => $hargaSummary,
                 'top_products'  => $topProducts,
                 'filters'       => [

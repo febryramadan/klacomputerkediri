@@ -321,7 +321,7 @@ async function loadDashboardData() {
         populateTargetSalesDropdown(data.filters?.sales || []);
     }
 
-    renderKPI(data.kpi, data.filters);
+    renderKPI(data.kpi, data.filters, data.store_target);
     renderActiveFilterChips();
 
     renderDailyTrendChart(data.daily_trend);
@@ -509,7 +509,7 @@ function populateFilterOptions(filters) {
     }
 }
 
-function renderKPI(kpi, filters) {
+function renderKPI(kpi, filters, storeTarget) {
     // Kartu Ungu Mewah: Revenue Hari Ini, H2 Rate Hari Ini & Total Unit Hari Ini
     const todayDateEl = document.getElementById('kpiTodayDatePill');
     const todayRevEl = document.getElementById('kpiTodayRevenue');
@@ -542,12 +542,17 @@ function renderKPI(kpi, filters) {
     document.getElementById('kpiEstimasiAkhirBulan').textContent =
         `Estimasi Akhir Bulan: ${fmtIDR(kpi.estimasi_akhir_bulan)} (${fmtNum(kpi.hari_berjalan)}/${fmtNum(kpi.total_hari_bulan)} hari)`;
 
-    renderOnTrackAchievementCard(kpi.total_omzet || 0);
+    renderOnTrackAchievementCard(kpi.total_omzet || 0, storeTarget);
 
     document.getElementById('kpiTotalQty').textContent = fmtNum(kpi.qty_laptop_tablet) + ' Unit';
     const totalLsiNote = (kpi.lsi_qty || 0) > 0 ? ` (${fmtNum(kpi.lsi_qty)} LSI)` : '';
+    const qtyDetailBase =
+        `${fmtNum(kpi.qty_laptop)} Laptop${totalLsiNote} · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor · ${fmtNum(kpi.qty_pc_aio || 0)} PC/AIO`;
+    const tgtQtyLap = Number(storeTarget?.qty_laptop || 0);
     document.getElementById('kpiQtyDetail').textContent =
-        `${fmtNum(kpi.qty_laptop)} Laptop${totalLsiNote} · ${fmtNum(kpi.qty_tablet)} Tablet · ${fmtNum(kpi.qty_prosesor || 0)} Prosesor · ${fmtNum(kpi.qty_pc_aio || 0)} PC/AIO (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
+        tgtQtyLap > 0
+            ? `Target: ${fmtNum(tgtQtyLap)} Unit (${((Number(kpi.qty_laptop_tablet || 0) / tgtQtyLap) * 100).toFixed(1)}%) · ${qtyDetailBase}`
+            : `${qtyDetailBase} (Semua kategori: ${fmtNum(kpi.total_qty)} qty)`;
 
     document.getElementById('kpiKlaServiceQty').textContent = fmtNum(kpi.kla_service_qty) + ' Unit';
     document.getElementById('kpiKlaServiceDetail').textContent =
@@ -568,11 +573,12 @@ function renderKPI(kpi, filters) {
     }
 }
 
-function renderOnTrackAchievementCard(totalOmzet) {
-    const STORE_TARGET = Number(APP_CONFIG.store_monthly_target) || 2050000000;
+function renderOnTrackAchievementCard(totalOmzet, storeTarget) {
+    const STORE_TARGET = Number(storeTarget?.revenue_store) || Number(APP_CONFIG.store_monthly_target) || 2050000000;
     const now = new Date();
-    const monthName = MONTH_NAMES_ID[now.getMonth() + 1] || '';
-    const yearNum = now.getFullYear();
+    const monthNum = Number(storeTarget?.periode_bulan) || (now.getMonth() + 1);
+    const monthName = MONTH_NAMES_ID[monthNum] || '';
+    const yearNum = Number(storeTarget?.periode_tahun) || now.getFullYear();
 
     const titleEl = document.getElementById('onTrackTitle');
     const subtitleEl = document.getElementById('onTrackSubtitle');
@@ -647,6 +653,64 @@ function renderOnTrackAchievementCard(totalOmzet) {
     fillEl.style.width = `${clampedWidth.toFixed(2)}%`;
     if (roleEl) {
         roleEl.setAttribute('aria-valuenow', Math.min(100, Math.round(pct)).toString());
+    }
+
+    const targetsWrap = document.getElementById('onTrackStoreTargets');
+    if (targetsWrap) {
+        const revLapTgt = Number(storeTarget?.revenue_laptop || 0);
+        const revAksTgt = Number(storeTarget?.revenue_aksesoris || 0);
+        const marginTgt = Number(storeTarget?.margin_store || 0);
+        const qtyLapTgt = Number(storeTarget?.qty_laptop || 0);
+        const hasExtraTargets = revLapTgt > 0 || revAksTgt > 0 || marginTgt > 0 || qtyLapTgt > 0;
+
+        if (!hasExtraTargets) {
+            targetsWrap.classList.add('hidden');
+            targetsWrap.innerHTML = '';
+        } else {
+            const realLap = Number(storeTarget?.real_revenue_laptop || 0);
+            const realAks = Number(storeTarget?.real_revenue_aksesoris || 0);
+            const realQty = Number(storeTarget?.real_qty_laptop || 0);
+            const pctTxt = (real, tgt) => (tgt > 0 ? ((real / tgt) * 100).toFixed(1) + '%' : '-');
+            const pills = [];
+            if (revLapTgt > 0) {
+                pills.push(`
+                    <div class="ost-pill">
+                        <span class="ost-lbl">Rev. Laptop</span>
+                        <strong class="ost-val">${fmtShortIDR(realLap)} / ${fmtShortIDR(revLapTgt)}</strong>
+                        <span class="ost-pct">${pctTxt(realLap, revLapTgt)}</span>
+                    </div>
+                `);
+            }
+            if (revAksTgt > 0) {
+                pills.push(`
+                    <div class="ost-pill">
+                        <span class="ost-lbl">Rev. Aksesoris</span>
+                        <strong class="ost-val">${fmtShortIDR(realAks)} / ${fmtShortIDR(revAksTgt)}</strong>
+                        <span class="ost-pct">${pctTxt(realAks, revAksTgt)}</span>
+                    </div>
+                `);
+            }
+            if (qtyLapTgt > 0) {
+                pills.push(`
+                    <div class="ost-pill">
+                        <span class="ost-lbl">Qty Laptop</span>
+                        <strong class="ost-val">${fmtNum(realQty)} / ${fmtNum(qtyLapTgt)} Unit</strong>
+                        <span class="ost-pct">${pctTxt(realQty, qtyLapTgt)}</span>
+                    </div>
+                `);
+            }
+            if (marginTgt > 0) {
+                pills.push(`
+                    <div class="ost-pill is-margin">
+                        <span class="ost-lbl">Target Margin</span>
+                        <strong class="ost-val">${fmtShortIDR(marginTgt)}</strong>
+                        <span class="ost-pct">${STORE_TARGET > 0 ? ((marginTgt / STORE_TARGET) * 100).toFixed(1) + '%' : '-'}</span>
+                    </div>
+                `);
+            }
+            targetsWrap.innerHTML = pills.join('');
+            targetsWrap.classList.remove('hidden');
+        }
     }
 }
 
@@ -2609,7 +2673,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#target-sales');
                 }
-            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'convertion-leads' && sec !== 'rekap-google-review' && sec !== 'shift-handover' && sec !== 'report-soa' && sec !== 'wa-crm') {
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'convertion-leads' && sec !== 'rekap-google-review' && sec !== 'shift-handover' && sec !== 'report-soa' && sec !== 'wa-crm' && sec !== 'target-store') {
                 const wasStandalone = state.lsiActiveView || state.targetActiveView;
                 setPenjualanLsiView(false);
                 setTargetSalesView(false);
