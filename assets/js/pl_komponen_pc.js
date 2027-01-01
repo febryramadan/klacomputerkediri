@@ -9,6 +9,10 @@
 
     const state = {
         activeView: false,
+        activeTab: 'list',
+        includeMonitor: false,
+        priceTier: 'h2',
+        packagesData: null,
         savedMainSubtitle: '',
         canViewHd: false,
         isAdmin: false,
@@ -211,6 +215,230 @@
         });
     }
 
+    function switchTab(tab) {
+        state.activeTab = tab === 'builder' ? 'builder' : 'list';
+        const isBuilder = state.activeTab === 'builder';
+        const pList = $('plPcPanelList');
+        const pBuild = $('plPcPanelBuilder');
+        const bList = $('btnPlPcTabList');
+        const bBuild = $('btnPlPcTabBuilder');
+        if (pList) pList.classList.toggle('hidden', isBuilder);
+        if (pBuild) pBuild.classList.toggle('hidden', !isBuilder);
+        if (bList) {
+            bList.classList.toggle('active', !isBuilder);
+            bList.setAttribute('aria-selected', !isBuilder ? 'true' : 'false');
+        }
+        if (bBuild) {
+            bBuild.classList.toggle('active', isBuilder);
+            bBuild.setAttribute('aria-selected', isBuilder ? 'true' : 'false');
+        }
+        if (isBuilder) {
+            loadPcPackages();
+        }
+    }
+
+    function renderStockStrip(summary) {
+        const wrap = $('plPcStockStrip');
+        if (!wrap || !summary) return;
+        const labels = [
+            ['cpu', 'CPU'],
+            ['mobo', 'Motherboard'],
+            ['ram', 'RAM'],
+            ['storage', 'SSD / HDD'],
+            ['vga', 'VGA'],
+            ['psu', 'PSU'],
+            ['casing', 'Casing'],
+            ['monitor', 'Monitor'],
+        ];
+        wrap.innerHTML = labels
+            .map(([key, label]) => {
+                const cnt = Number(summary[key] || 0);
+                const cls = cnt > 0 ? 'is-ready' : key === 'vga' || key === 'monitor' ? 'is-opt' : 'is-empty';
+                return `<div class="plpc-stock-chip ${cls}"><span>${label}</span><strong>${fmtInt(cnt)} ready</strong></div>`;
+            })
+            .join('');
+    }
+
+    function getTierPrice(obj) {
+        if (state.priceTier === 'hd' && state.canViewHd) {
+            return Number(obj.harga_hd ?? obj.total_hd ?? 0);
+        }
+        if (state.priceTier === 'h1') {
+            return Number(obj.harga_h1 ?? obj.total_h1 ?? 0);
+        }
+        return Number(obj.harga_h2 ?? obj.total_h2 ?? 0);
+    }
+
+    function buildWaOfferText(pkg) {
+        const tierLabel = state.priceTier.toUpperCase();
+        const slotName = {
+            cpu: 'Processor',
+            mobo: 'Motherboard',
+            ram: 'RAM',
+            storage: 'Storage',
+            vga: 'VGA',
+            psu: 'PSU',
+            casing: 'Casing',
+            monitor: 'Monitor',
+        };
+        const lines = [
+            `*PENAWARAN PC RAKITAN — KLA COMPUTER KEDIRI*`,
+            `*${pkg.label}* (${pkg.badge})`,
+            `--------------------------------`,
+        ];
+        (pkg.components || []).forEach((c) => {
+            const p = getTierPrice(c);
+            lines.push(`• ${slotName[c.slot] || c.kategori}: ${c.nama_barang} (${fmtRp(p)})`);
+        });
+        lines.push(`--------------------------------`);
+        lines.push(`*Total Harga (${tierLabel}): ${fmtRp(getTierPrice(pkg))}*`);
+        lines.push(`Kompatibilitas: ${(pkg.compatibility_checks || []).join(' · ')}`);
+        lines.push(`_Harga & stok mengikuti ketersediaan hari ini. Siap rakit & instalasi._`);
+        return lines.join('\n');
+    }
+
+    function renderPcPackages() {
+        const data = state.packagesData;
+        const grid = $('plPcPackagesGrid');
+        const alertBox = $('plPcMissingAlert');
+        if (!grid || !data) return;
+
+        renderStockStrip(data.stock_summary || {});
+
+        const missing = Array.isArray(data.missing_slots) ? data.missing_slots : [];
+        if (missing.length > 0) {
+            if (alertBox) {
+                alertBox.innerHTML = `<strong>Stok Belum Lengkap untuk Rakitan Penuh:</strong> Komponen berikut sedang kosong (<code>stok = 0</code>) di Price List ERP: <strong>${esc(missing.join(', '))}</strong>. Setelah stok di-sync ulang dari ERP, paket otomatis terbentuk.`;
+                alertBox.classList.remove('hidden');
+            }
+            grid.innerHTML = '<div class="empty-cell">Belum bisa menyusun paket rakitan karena ada komponen inti yang stoknya kosong.</div>';
+            return;
+        }
+        if (alertBox) alertBox.classList.add('hidden');
+
+        const pkgs = Array.isArray(data.packages) ? data.packages : [];
+        if (pkgs.length === 0) {
+            grid.innerHTML = '<div class="empty-cell">Belum ada kombinasi komponen PC kompatibel yang siap dirakit dari stok saat ini.</div>';
+            return;
+        }
+
+        const slotTitle = {
+            cpu: 'CPU',
+            mobo: 'Mobo',
+            ram: 'RAM',
+            storage: 'Storage',
+            vga: 'VGA',
+            psu: 'PSU',
+            casing: 'Casing',
+            monitor: 'Monitor',
+        };
+
+        grid.innerHTML = pkgs
+            .map((pkg, idx) => {
+                const total = getTierPrice(pkg);
+                const compatBadge = pkg.is_compatible
+                    ? '<span class="badge-h badge-h2">✓ Kompatibel</span>'
+                    : '<span class="badge-h badge-hd">Cek Manual</span>';
+                const compsHtml = (pkg.components || [])
+                    .map(
+                        (c) => `
+                        <li class="plpc-comp-row">
+                            <span class="plpc-comp-slot">${esc(slotTitle[c.slot] || c.slot)}</span>
+                            <div class="plpc-comp-main">
+                                <div class="plpc-comp-name">${esc(c.nama_barang)}</div>
+                                <div class="plpc-comp-meta">Stok: ${fmtInt(c.stok)} · ${esc(c.brand || '-')}</div>
+                            </div>
+                            <strong class="plpc-comp-price">${fmtRp(getTierPrice(c))}</strong>
+                        </li>`
+                    )
+                    .join('');
+                const checksHtml = (pkg.compatibility_checks || [])
+                    .map((chk) => `<span class="plpc-chk-pill">${esc(chk)}</span>`)
+                    .join('');
+
+                return `
+                    <article class="plpc-pkg-card">
+                        <div class="plpc-pkg-head">
+                            <div>
+                                <div class="plpc-pkg-badges">
+                                    <span class="plpc-tier-badge">${esc(pkg.badge)}</span>
+                                    ${compatBadge}
+                                </div>
+                                <h4 class="plpc-pkg-title">${esc(pkg.label)}</h4>
+                            </div>
+                            <div class="plpc-pkg-total-box">
+                                <span class="plpc-pkg-total-lbl">Total (${esc(state.priceTier.toUpperCase())})</span>
+                                <strong class="plpc-pkg-total-val">${fmtRp(total)}</strong>
+                            </div>
+                        </div>
+                        <div class="plpc-checks-row">${checksHtml}</div>
+                        <ul class="plpc-comp-list">${compsHtml}</ul>
+                        <div class="plpc-pkg-foot">
+                            <button type="button" class="btn btn-primary btn-sm" data-plpc-copy-pkg="${idx}">
+                                Salin Penawaran WA
+                            </button>
+                        </div>
+                    </article>
+                `;
+            })
+            .join('');
+
+        grid.querySelectorAll('[data-plpc-copy-pkg]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const idx = Number(btn.getAttribute('data-plpc-copy-pkg'));
+                const pkg = pkgs[idx];
+                if (!pkg) return;
+                const txt = buildWaOfferText(pkg);
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(txt);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = txt;
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        ta.remove();
+                    }
+                    const old = btn.textContent;
+                    btn.textContent = '✓ Tersalin ke Clipboard';
+                    notify(`Penawaran ${pkg.label} siap ditempel ke WhatsApp.`, 'success');
+                    setTimeout(() => {
+                        btn.textContent = old;
+                    }, 1800);
+                } catch (_) {
+                    notify('Gagal menyalin penawaran.', 'error');
+                }
+            });
+        });
+    }
+
+    async function loadPcPackages() {
+        const grid = $('plPcPackagesGrid');
+        if (grid) grid.innerHTML = '<div class="empty-cell">Menyusun paket PC rakitan otomatis dari stok ERP terbaru...</div>';
+        try {
+            const params = new URLSearchParams({
+                action: 'pc_packages',
+                include_monitor: state.includeMonitor ? '1' : '0',
+            });
+            const res = await fetch(`${API_PL}?${params.toString()}`);
+            if (res.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Gagal menyusun paket PC rakitan.');
+            }
+            state.canViewHd = Boolean(data.can_view_hd);
+            state.packagesData = data;
+            renderPcPackages();
+        } catch (err) {
+            if (grid) grid.innerHTML = `<div class="empty-cell">${esc(err.message)}</div>`;
+            notify(err.message, 'error');
+        }
+    }
+
     async function loadPlKomponenPc() {
         try {
             const params = new URLSearchParams({
@@ -367,6 +595,9 @@
                 if (!res.ok || !d.success) throw new Error(d.message || 'Gagal sinkronisasi Price List ERP.');
                 notify(d.message || 'Price List ERP berhasil diperbarui.', 'success');
                 await loadPlKomponenPc();
+                if (state.activeTab === 'builder') {
+                    await loadPcPackages();
+                }
             } catch (err) {
                 notify(err.message, 'error');
             } finally {
@@ -374,5 +605,17 @@
                 btn.textContent = oldTxt;
             }
         });
+
+        $('btnPlPcTabList')?.addEventListener('click', () => switchTab('list'));
+        $('btnPlPcTabBuilder')?.addEventListener('click', () => switchTab('builder'));
+        $('plPcIncludeMonitor')?.addEventListener('change', (e) => {
+            state.includeMonitor = Boolean(e.target.checked);
+            loadPcPackages();
+        });
+        $('plPcPriceTier')?.addEventListener('change', (e) => {
+            state.priceTier = e.target.value || 'h2';
+            renderPcPackages();
+        });
+        $('btnPlPcRebuild')?.addEventListener('click', () => loadPcPackages());
     });
 })();

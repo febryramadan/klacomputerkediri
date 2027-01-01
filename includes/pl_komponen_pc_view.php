@@ -64,6 +64,19 @@ $plPcViewClass = $plPcIsAdmin ? 'dashboard-view hidden' : 'sales-view hidden';
         </div>
     </section>
 
+    <!-- Tab Switcher: Daftar Komponen vs Paket PC Rakitan Otomatis -->
+    <section class="dashboard-section">
+        <div class="plpc-tab-bar" role="tablist" aria-label="Mode tampilan PL Komponen PC">
+            <button type="button" class="plpc-tab-btn active" data-plpc-tab="list" id="btnPlPcTabList" role="tab" aria-selected="true">
+                Daftar Komponen PC
+            </button>
+            <button type="button" class="plpc-tab-btn" data-plpc-tab="builder" id="btnPlPcTabBuilder" role="tab" aria-selected="false">
+                Paket PC Rakitan (Otomatis)
+            </button>
+        </div>
+    </section>
+
+    <div id="plPcPanelList">
     <!-- Filter Bar & Pill Kategori Komponen -->
     <section class="dashboard-section">
         <div class="card">
@@ -135,4 +148,39 @@ $plPcViewClass = $plPcIsAdmin ? 'dashboard-view hidden' : 'sales-view hidden';
             </div>
         </div>
     </section>
+    </div><!-- /#plPcPanelList -->
+
+    <!-- PANEL: PAKET PC RAKITAN OTOMATIS (TERMURAH -> TERMAHAL) -->
+    <div id="plPcPanelBuilder" class="hidden">
+        <section class="dashboard-section">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Paket PC Rakitan Siap Pakai (Stok Live ERP)</h3>
+                        <p class="card-desc">Disusun otomatis dari komponen PC ready stock (<code>Stok &gt; 0</code>) sesuai kompatibilitas hardware, diurutkan dari <strong>Termurah</strong> hingga <strong>Termahal</strong>.</p>
+                    </div>
+                    <div class="card-header-actions plpc-builder-controls">
+                        <label class="plpc-toggle-wrap">
+                            <input type="checkbox" id="plPcIncludeMonitor">
+                            <span>Sertakan Monitor</span>
+                        </label>
+                        <select id="plPcPriceTier" class="form-control form-control-sm" aria-label="Pilih Tier Harga Paket">
+                            <option value="h2" selected>Harga H2 (Default)</option>
+                            <option value="h1">Harga H1</option>
+                            <?php if ($plPcCanViewHd): ?>
+                            <option value="hd">Harga HD</option>
+                            <?php endif; ?>
+                        </select>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnPlPcRebuild">Refresh Paket</button>
+                    </div>
+                </div>
+
+                <div class="plpc-stock-strip" id="plPcStockStrip"></div>
+                <div id="plPcMissingAlert" class="plpc-missing-alert hidden"></div>
+                <div class="plpc-packages-grid" id="plPcPackagesGrid">
+                    <div class="empty-cell">Menyusun paket PC rakitan otomatis...</div>
+                </div>
+            </div>
+        </section>
+    </div><!-- /#plPcPanelBuilder -->
 </div><!-- /#viewPlKomponenPc -->

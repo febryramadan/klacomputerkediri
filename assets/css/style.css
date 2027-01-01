@@ -8332,3 +8332,259 @@ body.smr-fullscreen-lock {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   PL Komponen PC — Tab Paket PC Rakitan Otomatis
+   ========================================================================== */
+
+.plpc-tab-bar {
+    display: inline-flex;
+    gap: 6px;
+    padding: 5px;
+    background: var(--bg-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+}
+
+.plpc-tab-btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.plpc-tab-btn:hover {
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.plpc-tab-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(107, 33, 168, 0.26);
+}
+
+.plpc-builder-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.plpc-toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    cursor: pointer;
+    margin: 0;
+}
+
+.plpc-toggle-wrap input {
+    accent-color: var(--primary);
+    width: 15px;
+    height: 15px;
+}
+
+.plpc-stock-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 20px 6px;
+}
+
+.plpc-stock-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--text-secondary);
+}
+
+.plpc-stock-chip strong {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.plpc-stock-chip.is-ready {
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+    color: var(--emerald);
+}
+
+.plpc-stock-chip.is-empty {
+    background: var(--rose-soft);
+    border-color: var(--rose-border);
+    color: var(--rose);
+}
+
+.plpc-missing-alert {
+    margin: 8px 20px 0;
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+    color: #92400e;
+    font-size: 12.5px;
+}
+
+.plpc-packages-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 16px 20px 20px;
+}
+
+.plpc-pkg-card {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+}
+
+.plpc-pkg-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.plpc-pkg-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+}
+
+.plpc-tier-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.plpc-pkg-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.plpc-pkg-total-box {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.plpc-pkg-total-lbl {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.plpc-pkg-total-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.plpc-checks-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.plpc-chk-pill {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #f5f3ff;
+    color: #5b21b6;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.plpc-comp-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+.plpc-comp-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: rgba(248, 244, 255, 0.72);
+    border: 1px solid rgba(220, 208, 240, 0.55);
+}
+
+.plpc-comp-slot {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--primary);
+}
+
+.plpc-comp-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.plpc-comp-meta {
+    font-size: 10.5px;
+    color: var(--text-muted);
+}
+
+.plpc-comp-price {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.plpc-pkg-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+}
+
+@media (max-width: 1020px) {
+    .plpc-packages-grid {
+        grid-template-columns: 1fr;
+    }
+}
