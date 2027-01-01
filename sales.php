@@ -105,6 +105,10 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                             <span>Price List</span>
                         </button>
+                        <button type="button" class="nav-item nav-btn" data-view="pl-komponen-pc" id="navSalesPlKomponenPc">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                            <span>PL Komponen PC</span>
+                        </button>
                         <button type="button" class="nav-item nav-btn" data-view="aging" id="navAging">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
@@ -984,6 +988,8 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
                 ?>
                 <?php endif; ?>
 
+                <?php require __DIR__ . '/includes/pl_komponen_pc_view.php'; ?>
+
                 <?php if (!$isCsUser): ?>
                 <!-- VIEW 4: EDIT PROFIL (HANYA NAMA & PASSWORD) -->
                 <div id="viewProfil" class="sales-view hidden">
@@ -1162,6 +1168,7 @@ $storeTargetFormatted = formatBranchIDR((float)($branch['store_monthly_target'] 
         window.CURRENT_USER = <?= json_encode($currentUser, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     </script>
     <script src="assets/js/price_list_pdf.js?v=<?= filemtime(__DIR__ . '/assets/js/price_list_pdf.js') ?>"></script>
+    <script src="assets/js/pl_komponen_pc.js?v=<?= filemtime(__DIR__ . '/assets/js/pl_komponen_pc.js') ?>"></script>
     <?php if ($isCsUser): ?>
     <script src="assets/js/shift_handover.js?v=<?= filemtime(__DIR__ . '/assets/js/shift_handover.js') ?>"></script>
     <script src="assets/js/wa_crm.js?v=<?= filemtime(__DIR__ . '/assets/js/wa_crm.js') ?>"></script>

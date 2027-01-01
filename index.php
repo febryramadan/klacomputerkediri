@@ -151,6 +151,10 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                             <span>Price List</span>
                         </a>
+                        <a href="#pl-komponen-pc" class="nav-item" data-section="pl-komponen-pc" id="navPlKomponenPc">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                            <span>PL Komponen PC</span>
+                        </a>
                         <a href="#laptop-aging" class="nav-item" data-section="laptop-aging" id="navLaptopAging">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><circle cx="12" cy="10" r="2.5"/></svg>
                             <span>List Laptop Aging</span>
@@ -2275,6 +2279,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
                 $waCrmViewClass = 'dashboard-view hidden';
                 require __DIR__ . '/includes/wa_crm_view.php';
                 require __DIR__ . '/includes/target_store_view.php';
+                require __DIR__ . '/includes/pl_komponen_pc_view.php';
                 ?>
 
                 <!-- Modal Edit Total Manual Google Review per Sales -->
@@ -2922,6 +2927,7 @@ $footerCreditEsc = htmlspecialchars($branch['footer_credit'], ENT_QUOTES, 'UTF-8
     <script src="assets/js/report_soa.js?v=<?= filemtime(__DIR__ . '/assets/js/report_soa.js') ?>"></script>
     <script src="assets/js/wa_crm.js?v=<?= filemtime(__DIR__ . '/assets/js/wa_crm.js') ?>"></script>
     <script src="assets/js/target_store.js?v=<?= filemtime(__DIR__ . '/assets/js/target_store.js') ?>"></script>
+    <script src="assets/js/pl_komponen_pc.js?v=<?= filemtime(__DIR__ . '/assets/js/pl_komponen_pc.js') ?>"></script>
 
     <?php
     $waCrmRenderPart = 'modal';

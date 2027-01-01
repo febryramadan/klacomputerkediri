@@ -8276,3 +8276,59 @@ body.smr-fullscreen-lock {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Menu PL Komponen PC — Pills Kategori & Filter Grid
+   ========================================================================== */
+
+.plpc-cat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 14px 20px 4px;
+}
+
+.plpc-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.76);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.plpc-pill:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.plpc-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(107, 33, 168, 0.24);
+}
+
+.plpc-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.5fr) minmax(0, 0.6fr);
+    gap: 12px;
+    padding: 12px 20px 16px;
+}
+
+@media (max-width: 960px) {
+    .plpc-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .plpc-filter-grid {
+        grid-template-columns: 1fr;
+    }
+}

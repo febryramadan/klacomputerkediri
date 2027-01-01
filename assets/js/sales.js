@@ -2032,6 +2032,7 @@ function switchSalesView(viewName) {
     const viewReport = document.getElementById('viewReport');
     const viewAging = document.getElementById('viewAging');
     const viewPriceList = document.getElementById('viewSalesPriceList');
+    const viewPlKomponenPc = document.getElementById('viewPlKomponenPc');
     const viewShiftHandover = document.getElementById('viewShiftHandover');
     const viewWaCrm = document.getElementById('viewWaCrm');
     const viewProfil = document.getElementById('viewProfil');
@@ -2039,6 +2040,7 @@ function switchSalesView(viewName) {
     const navReport = document.getElementById('navReport');
     const navAging = document.getElementById('navAging');
     const navPriceList = document.getElementById('navSalesPriceList');
+    const navPlKomponenPc = document.getElementById('navSalesPlKomponenPc');
     const navShiftHandover = document.getElementById('navShiftHandover');
     const navWaCrm = document.getElementById('navWaCrm');
     const navProfil = document.getElementById('navProfil');
@@ -2048,6 +2050,7 @@ function switchSalesView(viewName) {
     if (viewReport) viewReport.classList.toggle('hidden', viewName !== 'report');
     if (viewAging) viewAging.classList.toggle('hidden', viewName !== 'aging');
     if (viewPriceList) viewPriceList.classList.toggle('hidden', viewName !== 'pricelist');
+    if (viewPlKomponenPc) viewPlKomponenPc.classList.toggle('hidden', viewName !== 'pl-komponen-pc');
     if (viewShiftHandover) viewShiftHandover.classList.toggle('hidden', viewName !== 'shift-handover');
     if (viewWaCrm) viewWaCrm.classList.toggle('hidden', viewName !== 'wa-crm');
     if (viewProfil) viewProfil.classList.toggle('hidden', viewName !== 'profil');
@@ -2056,6 +2059,7 @@ function switchSalesView(viewName) {
     if (navReport) navReport.classList.toggle('active', viewName === 'report');
     if (navAging) navAging.classList.toggle('active', viewName === 'aging');
     if (navPriceList) navPriceList.classList.toggle('active', viewName === 'pricelist');
+    if (navPlKomponenPc) navPlKomponenPc.classList.toggle('active', viewName === 'pl-komponen-pc');
     if (navShiftHandover) navShiftHandover.classList.toggle('active', viewName === 'shift-handover');
     if (navWaCrm) navWaCrm.classList.toggle('active', viewName === 'wa-crm');
     if (navProfil) navProfil.classList.toggle('active', viewName === 'profil');
@@ -2068,6 +2072,7 @@ function switchSalesView(viewName) {
         report: 'Report Harian',
         aging: 'List Laptop Aging',
         pricelist: 'Price List',
+        'pl-komponen-pc': 'PL Komponen PC',
         'shift-handover': 'Serah Terima Setoran Shift',
         'wa-crm': 'CRM WhatsApp',
         profil: 'Edit Profil',
@@ -2082,6 +2087,9 @@ function switchSalesView(viewName) {
     }
     if (viewName === 'pricelist') {
         loadSalesPriceList();
+    }
+    if (viewName === 'pl-komponen-pc' && typeof window.loadPlKomponenPcView === 'function') {
+        window.loadPlKomponenPcView();
     }
     if (viewName === 'shift-handover' && IS_CS_USER && typeof window.initShiftHandoverView === 'function') {
         window.initShiftHandoverView();

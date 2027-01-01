@@ -2673,7 +2673,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#target-sales');
                 }
-            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'convertion-leads' && sec !== 'rekap-google-review' && sec !== 'shift-handover' && sec !== 'report-soa' && sec !== 'wa-crm' && sec !== 'target-store') {
+            } else if (sec !== 'laptop-aging' && sec !== 'preview-report-sales' && sec !== 'price-list' && sec !== 'convertion-leads' && sec !== 'rekap-google-review' && sec !== 'shift-handover' && sec !== 'report-soa' && sec !== 'wa-crm' && sec !== 'target-store' && sec !== 'pl-komponen-pc') {
                 const wasStandalone = state.lsiActiveView || state.targetActiveView;
                 setPenjualanLsiView(false);
                 setTargetSalesView(false);

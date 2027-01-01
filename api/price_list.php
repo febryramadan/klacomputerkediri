@@ -88,6 +88,66 @@ function plStripBrandPrefix(string $name, string $brand): string
 }
 
 /**
+ * Menentukan apakah suatu baris `price_list` termasuk kategori Komponen PC.
+ */
+function plIsKomponenPcCategory(string $kategori, string $namaBarang = '', string $jenis = ''): bool
+{
+    $k = strtoupper(trim($kategori));
+    $j = strtoupper(trim($jenis));
+    $n = strtoupper(trim($namaBarang));
+    $combined = $k . ' ' . $j;
+
+    // Pengecualian eksplisit agar Laptop, Aksesoris umum, Printer, Software, dll. tidak ikut masuk
+    $excludePatterns = [
+        'LAPTOP', 'NOTEBOOK', 'TABLET', 'HANDPHONE', 'SMARTPHONE', 'AKSESORIS HANDPHONE',
+        'PRINTER', 'SCANNER', 'PROYEKTOR', 'PROJECTOR', 'COOLING PAD', 'COOLINGPAD',
+        'FLASHDISK', 'FLASH DISK', 'MEMORY CARD', 'MICRO SD', 'MICROSD', 'SD CARD',
+        'TAS ', 'BACKPACK', 'SLEEVE', 'MOUSE', 'KEYBOARD', 'HEADSET', 'HEADPHONE',
+        'EARPHONE', 'SPEAKER', 'WEBCAM', 'SCREENGUARD', 'SCREEN GUARD', 'SOFTWARE',
+        'ANTIVIRUS', 'NORTON', 'OFFICE', 'WINDOWS', 'JASA', 'BONUS', 'KLA CARE', 'KLA PROTECT',
+        'KABEL', 'CABLE', 'ADAPTER', 'ADAPTOR', 'CHARGER', 'USB HUB', 'GAMEPAD',
+        'STYLUS', 'CONVERTER', 'ENCLOSURE', 'SUPPLIES', 'TINTA', 'TONER', 'KERTAS',
+        'ALL IN ONE', 'AIO -', 'PC/AIO', 'MINI PC',
+    ];
+    foreach ($excludePatterns as $ex) {
+        if (str_contains($k, $ex)) {
+            return false;
+        }
+    }
+
+    // Kategori Komponen PC (inti rakitan, pendingin, storage internal, PSU, casing, monitor, UPS)
+    $includePatterns = [
+        'PROCESSOR', 'PROSESOR', 'CPU', 'PRC -', 'PRO -',
+        'MOTHERBOARD', 'MAINBOARD', 'MOBO', 'MB -', 'MBD -',
+        'RAM', 'MEMORY', 'MEMORI', 'SODIMM', 'DIMM', 'DDR3', 'DDR4', 'DDR5',
+        'VGA', 'GPU', 'GRAPHIC', 'RADEON', 'GEFORCE',
+        'SSD', 'HDD', 'HARDDISK', 'HARD DISK', 'NVME', 'STORAGE',
+        'POWER SUPPLY', 'POWERSUPPLY', 'PSU',
+        'CASING', 'CASE PC', 'PC CASE', 'CHASSIS',
+        'COOLER', 'COOLING', 'WATER COOL', 'LIQUID COOL', 'HEATSINK',
+        'FAN CASING', 'CASE FAN', 'FAN PC', 'THERMAL', 'PASTA',
+        'MONITOR', 'MNRO', 'MNR',
+        'UPS', 'STABILIZER', 'STAVOL',
+        'LAN CARD', 'WIFI CARD', 'NETWORK CARD', 'SOUND CARD', 'PCI', 'OPTICAL', 'DVD',
+        'KOMPONEN', 'PC RAKITAN',
+    ];
+    foreach ($includePatterns as $inc) {
+        if (str_contains($combined, $inc)) {
+            return true;
+        }
+    }
+
+    // Fallback: jika kategori umum seperti "LAINNYA" / "SPAREPART", cek nama barang
+    if ($k === '' || $k === 'LAINNYA' || str_contains($k, 'PART')) {
+        if (preg_match('/\b(PROCESSOR|RYZEN|CORE\s+I[3579]|MOTHERBOARD|MAINBOARD|DDR[45]|SODIMM|NVME|SSD|HDD|RTX|GTX|RX\s*\d{3,4}|PSU|POWER\s*SUPPLY|CASING|CPU\s*COOLER|AIO\s*COOLER|THERMAL\s*PASTE|MONITOR|UPS)\b/i', $n)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Ekstrak kode SKU / model khas (minimal 7 karakter kombinasi huruf & angka) untuk fallback pencocokan laptop aging.
  */
 function plExtractModelCodes(string $name): array
@@ -365,6 +425,8 @@ try {
         $kategori = trim((string)($_GET['kategori'] ?? 'ALL'));
         $brand = trim((string)($_GET['brand'] ?? 'ALL'));
         $search = trim((string)($_GET['search'] ?? ''));
+        $group = strtolower(trim((string)($_GET['group'] ?? 'all')));
+        $isKomponenPcGroup = ($group === 'komponen_pc');
         $promoOnly = ($_GET['promo_only'] ?? '0') === '1';
         $laptopAgingFilter = strtolower(trim((string)($_GET['laptop_aging'] ?? 'all')));
         if (!in_array($laptopAgingFilter, ['all', 'aging', 'non_aging'], true)) {
@@ -430,6 +492,9 @@ try {
         $latestSyncedAt = null;
 
         foreach ($allRows as $r) {
+            if ($isKomponenPcGroup && !plIsKomponenPcCategory((string)$r['kategori'], (string)$r['nama_barang'], (string)($r['jenis'] ?? ''))) {
+                continue;
+            }
             $agingInfo = plMatchAgingInfo($r, $agingIndex);
             $isAging = $agingInfo !== null;
 
@@ -494,25 +559,54 @@ try {
         $offset = ($page - 1) * $perPage;
         $formattedRows = $showAll ? $filteredItems : array_slice($filteredItems, $offset, $perPage);
 
-        // Opsi dropdown kategori & brand dari keseluruhan price_list cabang
-        $katStmt = $pdo->prepare("
-            SELECT kategori
-            FROM price_list
-            WHERE kode_cabang = :cabang
-            GROUP BY kategori
-            ORDER BY MIN(urutan) ASC
-        ");
-        $katStmt->execute([':cabang' => $cabang]);
-        $kategoriOptions = $katStmt->fetchAll(PDO::FETCH_COLUMN);
+        // Opsi dropdown kategori & brand dari keseluruhan price_list cabang (atau khusus Komponen PC)
+        if ($isKomponenPcGroup) {
+            $allPcStmt = $pdo->prepare("
+                SELECT kategori, brand, nama_barang, jenis
+                FROM price_list
+                WHERE kode_cabang = :cabang
+                ORDER BY urutan ASC
+            ");
+            $allPcStmt->execute([':cabang' => $cabang]);
+            $pcKatMap = [];
+            $pcBrandMap = [];
+            foreach ($allPcStmt->fetchAll() as $pcR) {
+                if (!plIsKomponenPcCategory((string)$pcR['kategori'], (string)$pcR['nama_barang'], (string)($pcR['jenis'] ?? ''))) {
+                    continue;
+                }
+                $kVal = trim((string)$pcR['kategori']);
+                $bVal = trim((string)($pcR['brand'] ?? ''));
+                if ($kVal !== '' && !isset($pcKatMap[$kVal])) {
+                    $pcKatMap[$kVal] = true;
+                }
+                if ($bVal !== '' && !isset($pcBrandMap[$bVal])) {
+                    $pcBrandMap[$bVal] = true;
+                }
+            }
+            $kategoriOptions = array_keys($pcKatMap);
+            $brandOptions = array_keys($pcBrandMap);
+            natcasesort($brandOptions);
+            $brandOptions = array_values($brandOptions);
+        } else {
+            $katStmt = $pdo->prepare("
+                SELECT kategori
+                FROM price_list
+                WHERE kode_cabang = :cabang
+                GROUP BY kategori
+                ORDER BY MIN(urutan) ASC
+            ");
+            $katStmt->execute([':cabang' => $cabang]);
+            $kategoriOptions = $katStmt->fetchAll(PDO::FETCH_COLUMN);
 
-        $brandStmt = $pdo->prepare("
-            SELECT DISTINCT brand
-            FROM price_list
-            WHERE kode_cabang = :cabang AND brand IS NOT NULL AND TRIM(brand) <> ''
-            ORDER BY brand ASC
-        ");
-        $brandStmt->execute([':cabang' => $cabang]);
-        $brandOptions = $brandStmt->fetchAll(PDO::FETCH_COLUMN);
+            $brandStmt = $pdo->prepare("
+                SELECT DISTINCT brand
+                FROM price_list
+                WHERE kode_cabang = :cabang AND brand IS NOT NULL AND TRIM(brand) <> ''
+                ORDER BY brand ASC
+            ");
+            $brandStmt->execute([':cabang' => $cabang]);
+            $brandOptions = $brandStmt->fetchAll(PDO::FETCH_COLUMN);
+        }
 
         $lastLog = $pdo->query("
             SELECT kode_cabang, total_items, total_kategori, synced_by, created_at
