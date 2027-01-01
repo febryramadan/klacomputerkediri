@@ -97,6 +97,16 @@ function plIsKomponenPcCategory(string $kategori, string $namaBarang = '', strin
     $n = strtoupper(trim($namaBarang));
     $combined = $k . ' ' . $j;
 
+    // Kategori yang secara eksplisit selalu masuk PL Komponen PC
+    if (
+        str_contains($k, 'MONITOR OFFICE') ||
+        str_contains($k, 'MNRO') ||
+        str_contains($k, 'RECEIVER') ||
+        str_contains($k, 'RCVR')
+    ) {
+        return true;
+    }
+
     // Pengecualian eksplisit agar Laptop, Aksesoris umum, Printer, Software, dll. tidak ikut masuk
     $excludePatterns = [
         'LAPTOP', 'NOTEBOOK', 'TABLET', 'HANDPHONE', 'SMARTPHONE', 'AKSESORIS HANDPHONE',
@@ -104,7 +114,7 @@ function plIsKomponenPcCategory(string $kategori, string $namaBarang = '', strin
         'FLASHDISK', 'FLASH DISK', 'MEMORY CARD', 'MICRO SD', 'MICROSD', 'SD CARD',
         'TAS ', 'BACKPACK', 'SLEEVE', 'MOUSE', 'KEYBOARD', 'HEADSET', 'HEADPHONE',
         'EARPHONE', 'SPEAKER', 'WEBCAM', 'SCREENGUARD', 'SCREEN GUARD', 'SOFTWARE',
-        'ANTIVIRUS', 'NORTON', 'OFFICE', 'WINDOWS', 'JASA', 'BONUS', 'KLA CARE', 'KLA PROTECT',
+        'ANTIVIRUS', 'NORTON', 'MICROSOFT OFFICE', 'OFFICE 365', 'WINDOWS', 'JASA', 'BONUS', 'KLA CARE', 'KLA PROTECT',
         'KABEL', 'CABLE', 'ADAPTER', 'ADAPTOR', 'CHARGER', 'USB HUB', 'GAMEPAD',
         'STYLUS', 'CONVERTER', 'ENCLOSURE', 'SUPPLIES', 'TINTA', 'TONER', 'KERTAS',
         'ALL IN ONE', 'AIO -', 'PC/AIO', 'MINI PC',
@@ -115,7 +125,7 @@ function plIsKomponenPcCategory(string $kategori, string $namaBarang = '', strin
         }
     }
 
-    // Kategori Komponen PC (inti rakitan, pendingin, storage internal, PSU, casing, monitor, UPS)
+    // Kategori Komponen PC (inti rakitan, pendingin, storage internal, PSU, casing, monitor, receiver, UPS)
     $includePatterns = [
         'PROCESSOR', 'PROSESOR', 'CPU', 'PRC -', 'PRO -',
         'MOTHERBOARD', 'MAINBOARD', 'MOBO', 'MB -', 'MBD -',
@@ -126,7 +136,8 @@ function plIsKomponenPcCategory(string $kategori, string $namaBarang = '', strin
         'CASING', 'CASE PC', 'PC CASE', 'CHASSIS',
         'COOLER', 'COOLING', 'WATER COOL', 'LIQUID COOL', 'HEATSINK',
         'FAN CASING', 'CASE FAN', 'FAN PC', 'THERMAL', 'PASTA',
-        'MONITOR', 'MNRO', 'MNR',
+        'MONITOR', 'MONITOR OFFICE', 'MNRO', 'MNR',
+        'RECEIVER', 'RCVR',
         'UPS', 'STABILIZER', 'STAVOL',
         'LAN CARD', 'WIFI CARD', 'NETWORK CARD', 'SOUND CARD', 'PCI', 'OPTICAL', 'DVD',
         'KOMPONEN', 'PC RAKITAN',
