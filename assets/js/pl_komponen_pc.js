@@ -339,7 +339,8 @@
             `--------------------------------`,
         ];
         (pkg.components || []).forEach((c) => {
-            lines.push(`• ${c.label}: ${c.nama_barang} (${fmtRp(c.harga)})`);
+            const slotNote = c.slot === 'ram' && Number(c.qty) === 2 ? ' (2 Slot)' : (Number(c.qty) > 1 ? ` x${c.qty}` : '');
+            lines.push(`• ${c.label}${slotNote}: ${c.nama_barang} (${fmtRp(c.harga)})`);
         });
         lines.push(`--------------------------------`);
         if (pkg.harga_coret && Number(pkg.harga_coret) > Number(pkg.harga_total)) {
@@ -369,9 +370,13 @@
                             c.stok_live !== null && c.stok_live !== undefined
                                 ? `<span class="badge-h ${c.stok_live > 0 ? 'badge-h2' : 'badge-under-hd'}">${fmtInt(c.stok_live)}</span>`
                                 : '<span class="item-meta">-</span>';
+                        const slotBadge =
+                            c.slot === 'ram' && Number(c.qty) === 2
+                                ? ' <span class="badge-h badge-h1">2 Slot</span>'
+                                : (Number(c.qty) > 1 ? ` <span class="badge-h badge-h1">x${Number(c.qty)}</span>` : '');
                         return `
                             <tr>
-                                <td><strong>${esc(c.label)}</strong></td>
+                                <td><strong>${esc(c.label)}</strong>${slotBadge}</td>
                                 <td>
                                     <div class="pcp-ready-item-name">${esc(c.nama_barang)}</div>
                                     ${c.kategori ? `<div class="item-meta">${esc(c.kategori)}${c.brand ? ' · ' + esc(c.brand) : ''}</div>` : ''}
@@ -529,17 +534,27 @@
     function createBuilderRowHtml(slotKey, label, hint, isOther = false, otherRowId = '') {
         const trAttr = isOther ? `data-pcp-row="other" data-other-id="${otherRowId}"` : `data-pcp-row="${slotKey}"`;
         const hintHtml = hint ? `<div class="item-meta">${esc(hint)}</div>` : '';
+        const selectControl =
+            slotKey === 'ram'
+                ? `<div class="pcp-ram-wrap">
+                        <select class="form-control form-control-sm pcp-part-select" data-slot="${slotKey}">
+                            ${buildProductOptionsHtml(slotKey)}
+                        </select>
+                        <select class="form-control form-control-sm pcp-slot-qty" data-slot-qty="ram" aria-label="Jumlah slot RAM Longdimm">
+                            <option value="1" selected>1 Slot</option>
+                            <option value="2">2 Slot</option>
+                        </select>
+                   </div>`
+                : `<select class="form-control form-control-sm pcp-part-select" data-slot="${slotKey}">
+                        ${buildProductOptionsHtml(slotKey)}
+                   </select>`;
         return `
             <tr ${trAttr}>
                 <td>
                     <strong>${esc(label)}</strong>
                     ${hintHtml}
                 </td>
-                <td>
-                    <select class="form-control form-control-sm pcp-part-select" data-slot="${slotKey}">
-                        ${buildProductOptionsHtml(slotKey)}
-                    </select>
-                </td>
+                <td>${selectControl}</td>
                 <td class="text-center">
                     <div class="pcp-tier-group" role="group" aria-label="Filter harga ${esc(label)}">
                         <button type="button" class="pcp-tier-btn" data-tier="HD">HD</button>
@@ -568,13 +583,16 @@
         const slotKey = sel.getAttribute('data-slot') || 'other';
         const prod = getProductById(slotKey, sel.value);
         const tier = (activeBtn && activeBtn.getAttribute('data-tier')) || 'H2';
+        const qtySel = tr.querySelector('.pcp-slot-qty');
+        const qty = qtySel ? Math.max(1, parseInt(qtySel.value || '1', 10) || 1) : 1;
 
-        let price = 0;
+        let unitPrice = 0;
         if (prod) {
-            if (tier === 'HD') price = Number(prod.harga_hd) || 0;
-            else if (tier === 'H1') price = Number(prod.harga_h1) || 0;
-            else price = Number(prod.harga_h2) || 0;
+            if (tier === 'HD') unitPrice = Number(prod.harga_hd) || 0;
+            else if (tier === 'H1') unitPrice = Number(prod.harga_h1) || 0;
+            else unitPrice = Number(prod.harga_h2) || 0;
         }
+        const price = unitPrice * qty;
         priceEl.setAttribute('data-price', String(price));
         priceEl.textContent = fmtRp(price);
         recalcBuilderTotal();
@@ -598,6 +616,10 @@
                     ensureTrailingEmptyOtherRow();
                 }
             });
+        }
+        const qtySel = tr.querySelector('.pcp-slot-qty');
+        if (qtySel) {
+            qtySel.addEventListener('change', () => updateBuilderRowPrice(tr));
         }
         tr.querySelectorAll('.pcp-tier-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -678,6 +700,8 @@
                 if (!tr) return;
                 const sel = tr.querySelector('.pcp-part-select');
                 if (sel) sel.value = String(c.product_id || '');
+                const qtySel = tr.querySelector('.pcp-slot-qty');
+                if (qtySel) qtySel.value = String(Math.max(1, Math.min(2, Number(c.qty) || 1)));
                 tr.querySelectorAll('.pcp-tier-btn').forEach((b) => {
                     b.classList.toggle('active', b.getAttribute('data-tier') === tier);
                 });
@@ -766,7 +790,10 @@
             if (!prod) return;
             const activeBtn = tr.querySelector('.pcp-tier-btn.active');
             const tier = (activeBtn && activeBtn.getAttribute('data-tier')) || 'H2';
-            const harga = tier === 'HD' ? prod.harga_hd : tier === 'H1' ? prod.harga_h1 : prod.harga_h2;
+            const qtySel = tr.querySelector('.pcp-slot-qty');
+            const qty = qtySel ? Math.max(1, Math.min(2, parseInt(qtySel.value || '1', 10) || 1)) : 1;
+            const unitHarga = tier === 'HD' ? prod.harga_hd : tier === 'H1' ? prod.harga_h1 : prod.harga_h2;
+            const harga = (Number(unitHarga) || 0) * qty;
             const label = slotKey === 'other'
                 ? 'Part Lainnya'
                 : (CORE_SLOTS.find((s) => s.key === slotKey)?.label || slotKey);
@@ -778,6 +805,7 @@
                 nama_barang: prod.nama_barang,
                 kategori: prod.kategori,
                 brand: prod.brand,
+                qty,
                 tier,
                 harga: Number(harga) || 0,
             });

@@ -8569,6 +8569,23 @@ body.smr-fullscreen-lock {
     vertical-align: middle;
 }
 
+.pcp-ram-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pcp-ram-wrap .pcp-part-select {
+    flex: 1;
+    min-width: 0;
+}
+
+.pcp-slot-qty {
+    width: 96px;
+    flex-shrink: 0;
+    font-weight: 700;
+}
+
 .pcp-tier-group {
     display: inline-flex;
     padding: 3px;

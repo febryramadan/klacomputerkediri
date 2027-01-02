@@ -190,6 +190,7 @@ try {
                 if (!in_array($tier, ['HD', 'H1', 'H2'], true)) {
                     $tier = 'H2';
                 }
+                $qty = max(1, (int)($c['qty'] ?? 1));
                 $cleanComps[] = [
                     'slot'        => (string)($c['slot'] ?? 'other'),
                     'label'       => (string)($c['label'] ?? 'Part'),
@@ -197,6 +198,7 @@ try {
                     'nama_barang' => (string)($c['nama_barang'] ?? ''),
                     'kategori'    => (string)($c['kategori'] ?? ''),
                     'brand'       => (string)($c['brand'] ?? ''),
+                    'qty'         => $qty,
                     'tier'        => $canViewHd ? $tier : ($tier === 'HD' ? 'KHUSUS' : $tier),
                     'raw_tier'    => $isSuperAdmin ? $tier : null,
                     'harga'       => (float)($c['harga'] ?? 0),
@@ -249,15 +251,18 @@ try {
             if (!in_array($tier, ['HD', 'H1', 'H2'], true)) {
                 $tier = 'H2';
             }
+            $slot = trim((string)($c['slot'] ?? 'other'));
+            $qty = ($slot === 'ram') ? max(1, min(2, (int)($c['qty'] ?? 1))) : max(1, (int)($c['qty'] ?? 1));
             $harga = max(0.0, round((float)($c['harga'] ?? 0), 2));
             $hargaTotal += $harga;
             $cleanComps[] = [
-                'slot'        => trim((string)($c['slot'] ?? 'other')),
+                'slot'        => $slot,
                 'label'       => trim((string)($c['label'] ?? 'Part')),
                 'product_id'  => (int)($c['product_id'] ?? 0),
                 'nama_barang' => $nm,
                 'kategori'    => trim((string)($c['kategori'] ?? '')),
                 'brand'       => trim((string)($c['brand'] ?? '')),
+                'qty'         => $qty,
                 'tier'        => $tier,
                 'harga'       => $harga,
             ];
