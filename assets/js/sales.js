@@ -2193,6 +2193,13 @@ document.addEventListener('DOMContentLoaded', () => {
             toggleSidebar(false);
         });
     }
+    const navPlPc = document.getElementById('navSalesPlKomponenPc');
+    if (navPlPc) {
+        navPlPc.addEventListener('click', () => {
+            switchSalesView('pl-komponen-pc');
+            toggleSidebar(false);
+        });
+    }
     const navShiftHandoverBtn = document.getElementById('navShiftHandover');
     if (navShiftHandoverBtn) {
         navShiftHandoverBtn.addEventListener('click', () => {
