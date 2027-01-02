@@ -415,46 +415,6 @@ try {
         ]);
     }
 
-    if ($action === 'pc_packages') {
-        require_once __DIR__ . '/../includes/pc_builder.php';
-        $includeMonitor = ($_GET['include_monitor'] ?? '0') === '1';
-
-        $stmt = $pdo->prepare("
-            SELECT id, urutan, kategori, brand, nama_barang, jenis, spesifikasi, stok,
-                   harga_hd, harga_h1, harga_h2, synced_at
-            FROM price_list
-            WHERE kode_cabang = :cabang
-            ORDER BY urutan ASC
-        ");
-        $stmt->execute([':cabang' => $cabang]);
-        $allRows = $stmt->fetchAll();
-
-        $pcRows = [];
-        $latestSyncedAt = null;
-        foreach ($allRows as $r) {
-            if (!plIsKomponenPcCategory((string)$r['kategori'], (string)$r['nama_barang'], (string)($r['jenis'] ?? ''))) {
-                continue;
-            }
-            $pcRows[] = $r;
-            if ($r['synced_at'] && ($latestSyncedAt === null || $r['synced_at'] > $latestSyncedAt)) {
-                $latestSyncedAt = $r['synced_at'];
-            }
-        }
-
-        $built = pcbBuildPackages($pcRows, $includeMonitor, $canViewHd);
-
-        plApiJson([
-            'success'         => true,
-            'kode_cabang'     => $cabang,
-            'can_view_hd'     => $canViewHd,
-            'include_monitor' => $includeMonitor,
-            'synced_at'       => $latestSyncedAt,
-            'stock_summary'   => $built['stock_summary'],
-            'missing_slots'   => $built['missing_slots'],
-            'packages'        => $built['packages'],
-        ]);
-    }
-
     if ($action === 'list') {
         // Jika tabel masih kosong dan ERP sudah dikonfigurasi, otomatis tarik sekali agar langsung terisi
         $existingCount = (int)$pdo->query('SELECT COUNT(*) FROM price_list')->fetchColumn();

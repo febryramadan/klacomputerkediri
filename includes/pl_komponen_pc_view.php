@@ -64,15 +64,20 @@ $plPcViewClass = $plPcIsAdmin ? 'dashboard-view hidden' : 'sales-view hidden';
         </div>
     </section>
 
-    <!-- Tab Switcher: Daftar Komponen vs Paket PC Rakitan Otomatis -->
+    <!-- Tab Switcher: Daftar Komponen | List Paket PC Siap Jual | Buat Paket PC Rakitan (Admin) -->
     <section class="dashboard-section">
         <div class="plpc-tab-bar" role="tablist" aria-label="Mode tampilan PL Komponen PC">
             <button type="button" class="plpc-tab-btn active" data-plpc-tab="list" id="btnPlPcTabList" role="tab" aria-selected="true">
                 Daftar Komponen PC
             </button>
-            <button type="button" class="plpc-tab-btn" data-plpc-tab="builder" id="btnPlPcTabBuilder" role="tab" aria-selected="false">
-                Paket PC Rakitan (Otomatis)
+            <button type="button" class="plpc-tab-btn" data-plpc-tab="ready" id="btnPlPcTabReady" role="tab" aria-selected="false">
+                List Paket PC Siap Jual
             </button>
+            <?php if ($plPcIsAdmin): ?>
+            <button type="button" class="plpc-tab-btn" data-plpc-tab="create" id="btnPlPcTabCreate" role="tab" aria-selected="false">
+                Buat Paket PC Rakitan
+            </button>
+            <?php endif; ?>
         </div>
     </section>
 
@@ -150,37 +155,89 @@ $plPcViewClass = $plPcIsAdmin ? 'dashboard-view hidden' : 'sales-view hidden';
     </section>
     </div><!-- /#plPcPanelList -->
 
-    <!-- PANEL: PAKET PC RAKITAN OTOMATIS (TERMURAH -> TERMAHAL) -->
-    <div id="plPcPanelBuilder" class="hidden">
+    <!-- PANEL: LIST PAKET PC SIAP JUAL (SEMUA ROLE) -->
+    <div id="plPcPanelReady" class="hidden">
         <section class="dashboard-section">
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h3 class="card-title">Paket PC Rakitan Siap Pakai (Stok Live ERP)</h3>
-                        <p class="card-desc">Disusun otomatis dari komponen PC ready stock (<code>Stok &gt; 0</code>) sesuai kompatibilitas hardware, diurutkan dari <strong>Termurah</strong> hingga <strong>Termahal</strong>.</p>
+                        <h3 class="card-title">List Paket PC Siap Jual</h3>
+                        <p class="card-desc">Daftar paket rakit PC resmi yang sudah dibuat oleh Admin dan siap ditawarkan ke customer.</p>
                     </div>
-                    <div class="card-header-actions plpc-builder-controls">
-                        <label class="plpc-toggle-wrap">
-                            <input type="checkbox" id="plPcIncludeMonitor">
-                            <span>Sertakan Monitor</span>
-                        </label>
-                        <select id="plPcPriceTier" class="form-control form-control-sm" aria-label="Pilih Tier Harga Paket">
-                            <option value="h2" selected>Harga H2 (Default)</option>
-                            <option value="h1">Harga H1</option>
-                            <?php if ($plPcCanViewHd): ?>
-                            <option value="hd">Harga HD</option>
-                            <?php endif; ?>
-                        </select>
-                        <button type="button" class="btn btn-outline btn-sm" id="btnPlPcRebuild">Refresh Paket</button>
+                    <div class="card-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm" id="btnPlPcReloadReady">Refresh List</button>
+                        <?php if ($plPcIsAdmin): ?>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnPlPcJumpCreate">+ Buat Paket Baru</button>
+                        <?php endif; ?>
                     </div>
                 </div>
-
-                <div class="plpc-stock-strip" id="plPcStockStrip"></div>
-                <div id="plPcMissingAlert" class="plpc-missing-alert hidden"></div>
-                <div class="plpc-packages-grid" id="plPcPackagesGrid">
-                    <div class="empty-cell">Menyusun paket PC rakitan otomatis...</div>
+                <div class="plpc-ready-grid" id="plPcReadyGrid">
+                    <div class="empty-cell">Memuat list paket PC siap jual...</div>
                 </div>
             </div>
         </section>
-    </div><!-- /#plPcPanelBuilder -->
+    </div><!-- /#plPcPanelReady -->
+
+    <?php if ($plPcIsAdmin): ?>
+    <!-- PANEL: BUAT PAKET PC RAKITAN (KHUSUS SUPER ADMIN) -->
+    <div id="plPcPanelCreate" class="hidden">
+        <section class="dashboard-section">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title" id="pcpFormTitle">Buat Paket PC Rakitan</h3>
+                        <p class="card-desc">Tentukan komponen dan pilih filter harga <strong>[HD]</strong>, <strong>[H1]</strong>, atau <strong>[H2]</strong> per komponen. Harga total dihitung otomatis.</p>
+                    </div>
+                    <span class="badge-h badge-h2 hidden" id="pcpEditModeBadge">Mode Edit Paket</span>
+                </div>
+
+                <form id="pcpBuilderForm" class="pcp-form">
+                    <input type="hidden" id="pcpEditId" value="0">
+
+                    <div class="pcp-name-row">
+                        <div class="form-group">
+                            <label for="pcpNamaPaket">NAMA PAKET <span class="req">*</span></label>
+                            <input type="text" id="pcpNamaPaket" class="form-control" placeholder="Contoh: PC Rakitan Office i3 / PC Gaming RTX 4060" required>
+                        </div>
+                    </div>
+
+                    <div class="pcp-parts-wrap">
+                        <div class="table-responsive">
+                            <table class="data-table pcp-builder-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:160px">Komponen</th>
+                                        <th>Pilih Barang</th>
+                                        <th style="width:165px" class="text-center">Filter Harga</th>
+                                        <th style="width:155px" class="text-right">Harga</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pcpCoreRowsBody"></tbody>
+                                <tbody id="pcpOtherRowsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="pcp-summary-bar">
+                        <div class="pcp-total-box">
+                            <span class="pcp-total-lbl">Harga Total</span>
+                            <strong class="pcp-total-val" id="pcpHargaTotalDisplay">Rp 0</strong>
+                        </div>
+                        <div class="pcp-coret-box">
+                            <label for="pcpHargaCoret">Harga Coret (Rp · Opsional)</label>
+                            <input type="text" id="pcpHargaCoret" class="form-control num-acct" inputmode="numeric" placeholder="Contoh: 8.500.000">
+                        </div>
+                        <div class="pcp-form-actions">
+                            <button type="button" class="btn btn-outline" id="btnPcpReset">Reset</button>
+                            <button type="submit" class="btn btn-primary" id="btnPcpSave">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                <span id="btnPcpSaveLabel">Simpan Paket</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div><!-- /#plPcPanelCreate -->
+    <?php endif; ?>
 </div><!-- /#viewPlKomponenPc -->
