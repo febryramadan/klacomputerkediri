@@ -15,7 +15,7 @@ date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../config/erp.php';
+require_once __DIR__ . '/../includes/erp_pricelist_sync.php';
 
 function pcpJson(array $payload, int $status = 200): void
 {
@@ -91,6 +91,7 @@ $canViewHd = in_array(($currentUser['role'] ?? ''), ['super_admin', 'cs'], true)
 
 try {
     $pdo = getDbConnection();
+    ensurePriceListTables($pdo);
     pcpEnsureTable($pdo);
     $cfg = getErpConfig();
     $cabang = $cfg['kode_cabang'] ?: 'C14';

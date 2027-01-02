@@ -629,9 +629,7 @@
         if ($('pcpFormTitle')) $('pcpFormTitle').textContent = 'Buat Paket PC Rakitan';
         if ($('btnPcpSaveLabel')) $('btnPcpSaveLabel').textContent = 'Simpan Paket';
         if ($('pcpEditModeBadge')) $('pcpEditModeBadge').classList.add('hidden');
-        if (state.pcpOptions) {
-            renderBuilderFormRows();
-        }
+        renderBuilderFormRows();
     }
 
     function populateBuilderForEdit(pkg) {
@@ -677,6 +675,10 @@
 
     async function ensureBuilderOptionsLoaded(force = false) {
         if (!state.isAdmin) return;
+        const coreBody = $('pcpCoreRowsBody');
+        if (coreBody && coreBody.children.length === 0) {
+            renderBuilderFormRows();
+        }
         if (state.pcpOptions && !force) return;
         try {
             const res = await fetch(`${API_PCP}?action=options`);
@@ -684,8 +686,16 @@
                 window.location.href = 'login.php';
                 return;
             }
-            const data = await res.json();
-            if (!res.ok || !data.success) throw new Error(data.message || 'Gagal memuat daftar komponen PC.');
+            const rawText = await res.text();
+            let data = null;
+            try {
+                data = rawText ? JSON.parse(rawText) : null;
+            } catch (_) {
+                throw new Error(`Respons server tidak valid (HTTP ${res.status}).`);
+            }
+            if (!res.ok || !data || !data.success) {
+                throw new Error((data && data.message) || 'Gagal memuat daftar komponen PC.');
+            }
             state.pcpOptions = data.groups || {};
             renderBuilderFormRows();
         } catch (err) {
@@ -799,6 +809,7 @@
         state.isAdmin = view.getAttribute('data-is-admin') === '1';
 
         if (state.isAdmin) {
+            renderBuilderFormRows();
             document.querySelectorAll('.sidebar-nav a.nav-item').forEach((link) => {
                 link.addEventListener('click', (e) => {
                     const sec = link.getAttribute('data-section');
