@@ -340,7 +340,7 @@
         ];
         (pkg.components || []).forEach((c) => {
             const slotNote = c.slot === 'ram' && Number(c.qty) === 2 ? ' (2 Slot)' : (Number(c.qty) > 1 ? ` x${c.qty}` : '');
-            lines.push(`• ${c.label}${slotNote}: ${c.nama_barang} (${fmtRp(c.harga)})`);
+            lines.push(`• ${c.label}${slotNote}: ${c.nama_barang}`);
         });
         lines.push(`--------------------------------`);
         if (pkg.harga_coret && Number(pkg.harga_coret) > Number(pkg.harga_total)) {
