@@ -109,6 +109,7 @@
             loadReadyPackages();
         } else if (tab === 'create' && state.isAdmin) {
             ensureBuilderOptionsLoaded();
+            loadReadyPackages(false);
         }
     }
 
@@ -388,7 +389,8 @@
                         : '';
 
                 const adminBtns = state.isAdmin
-                    ? `<button type="button" class="btn btn-outline btn-sm" data-pcp-edit="${idx}">Edit</button>
+                    ? `<button type="button" class="btn btn-outline btn-sm" data-pcp-dup="${idx}" title="Salin semua komponen ke form Buat Paket baru">Duplicate</button>
+                       <button type="button" class="btn btn-outline btn-sm" data-pcp-edit="${idx}">Edit</button>
                        <button type="button" class="btn btn-ghost btn-sm cl-btn-del" data-pcp-del="${pkg.id}" data-pcp-name="${esc(pkg.nama_paket)}">Hapus</button>`
                     : '';
 
@@ -435,6 +437,15 @@
         });
 
         if (state.isAdmin) {
+            grid.querySelectorAll('[data-pcp-dup]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const pkg = pkgs[Number(btn.getAttribute('data-pcp-dup'))];
+                    if (!pkg) return;
+                    switchTab('create');
+                    await ensureBuilderOptionsLoaded();
+                    populateBuilderForDuplicate(pkg);
+                });
+            });
             grid.querySelectorAll('[data-pcp-edit]').forEach((btn) => {
                 btn.addEventListener('click', async () => {
                     const pkg = pkgs[Number(btn.getAttribute('data-pcp-edit'))];
@@ -467,9 +478,24 @@
         }
     }
 
-    async function loadReadyPackages() {
+    function populateDuplicateDropdown() {
+        const sel = $('pcpDuplicateSelect');
+        if (!sel) return;
+        const cur = sel.value;
+        const pkgs = state.pcpReadyPackages || [];
+        let html = '<option value="">-- Pilih paket untuk diduplicate --</option>';
+        pkgs.forEach((p, idx) => {
+            html += `<option value="${idx}">${esc(p.nama_paket)} (${fmtRp(p.harga_total)})</option>`;
+        });
+        sel.innerHTML = html;
+        if (cur && pkgs[Number(cur)]) {
+            sel.value = cur;
+        }
+    }
+
+    async function loadReadyPackages(renderGrid = true) {
         const grid = $('plPcReadyGrid');
-        if (grid) grid.innerHTML = '<div class="empty-cell">Memuat list paket PC siap jual...</div>';
+        if (renderGrid && grid) grid.innerHTML = '<div class="empty-cell">Memuat list paket PC siap jual...</div>';
         try {
             const res = await fetch(`${API_PCP}?action=list`);
             if (res.status === 401) {
@@ -479,9 +505,10 @@
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.message || 'Gagal memuat list paket PC.');
             state.pcpReadyPackages = Array.isArray(data.packages) ? data.packages : [];
-            renderReadyPackages();
+            populateDuplicateDropdown();
+            if (renderGrid) renderReadyPackages();
         } catch (err) {
-            if (grid) grid.innerHTML = `<div class="empty-cell">${esc(err.message)}</div>`;
+            if (renderGrid && grid) grid.innerHTML = `<div class="empty-cell">${esc(err.message)}</div>`;
             notify(err.message, 'error');
         }
     }
@@ -632,19 +659,7 @@
         renderBuilderFormRows();
     }
 
-    function populateBuilderForEdit(pkg) {
-        resetBuilderForm();
-        if ($('pcpEditId')) $('pcpEditId').value = String(pkg.id || 0);
-        if ($('pcpNamaPaket')) $('pcpNamaPaket').value = pkg.nama_paket || '';
-        if ($('pcpHargaCoret')) {
-            $('pcpHargaCoret').value = pkg.harga_coret && Number(pkg.harga_coret) > 0
-                ? Math.round(Number(pkg.harga_coret)).toLocaleString('id-ID')
-                : '';
-        }
-        if ($('pcpFormTitle')) $('pcpFormTitle').textContent = `Edit Paket — ${pkg.nama_paket || ''}`;
-        if ($('btnPcpSaveLabel')) $('btnPcpSaveLabel').textContent = 'Update Paket';
-        if ($('pcpEditModeBadge')) $('pcpEditModeBadge').classList.remove('hidden');
-
+    function populateBuilderComponents(pkg) {
         (pkg.components || []).forEach((c) => {
             const tier = c.raw_tier || (['HD', 'H1', 'H2'].includes(c.tier) ? c.tier : 'H2');
             if (c.slot === 'other') {
@@ -671,6 +686,37 @@
         });
         ensureTrailingEmptyOtherRow();
         recalcBuilderTotal();
+    }
+
+    function populateBuilderForDuplicate(pkg) {
+        resetBuilderForm();
+        if ($('pcpEditId')) $('pcpEditId').value = '0';
+        if ($('pcpNamaPaket')) $('pcpNamaPaket').value = `${pkg.nama_paket || 'Paket PC'} (Copy)`;
+        if ($('pcpHargaCoret')) {
+            $('pcpHargaCoret').value = pkg.harga_coret && Number(pkg.harga_coret) > 0
+                ? Math.round(Number(pkg.harga_coret)).toLocaleString('id-ID')
+                : '';
+        }
+        if ($('pcpFormTitle')) $('pcpFormTitle').textContent = `Buat Paket PC Rakitan (Duplicate: ${pkg.nama_paket || ''})`;
+        if ($('btnPcpSaveLabel')) $('btnPcpSaveLabel').textContent = 'Simpan Paket Baru';
+        if ($('pcpEditModeBadge')) $('pcpEditModeBadge').classList.add('hidden');
+        populateBuilderComponents(pkg);
+        notify(`Komponen dari "${pkg.nama_paket}" berhasil diduplicate. Silakan sesuaikan lalu simpan.`, 'success');
+    }
+
+    function populateBuilderForEdit(pkg) {
+        resetBuilderForm();
+        if ($('pcpEditId')) $('pcpEditId').value = String(pkg.id || 0);
+        if ($('pcpNamaPaket')) $('pcpNamaPaket').value = pkg.nama_paket || '';
+        if ($('pcpHargaCoret')) {
+            $('pcpHargaCoret').value = pkg.harga_coret && Number(pkg.harga_coret) > 0
+                ? Math.round(Number(pkg.harga_coret)).toLocaleString('id-ID')
+                : '';
+        }
+        if ($('pcpFormTitle')) $('pcpFormTitle').textContent = `Edit Paket — ${pkg.nama_paket || ''}`;
+        if ($('btnPcpSaveLabel')) $('btnPcpSaveLabel').textContent = 'Update Paket';
+        if ($('pcpEditModeBadge')) $('pcpEditModeBadge').classList.remove('hidden');
+        populateBuilderComponents(pkg);
     }
 
     async function ensureBuilderOptionsLoaded(force = false) {
@@ -906,6 +952,21 @@
             const raw = parseDigits(e.target.value);
             e.target.value = raw > 0 ? raw.toLocaleString('id-ID') : '';
         });
+        $('btnPcpDuplicateLoad')?.addEventListener('click', async () => {
+            const sel = $('pcpDuplicateSelect');
+            if (!sel || sel.value === '') {
+                notify('Pilih paket yang ingin diduplicate terlebih dahulu.', 'error');
+                return;
+            }
+            const pkg = (state.pcpReadyPackages || [])[Number(sel.value)];
+            if (!pkg) {
+                notify('Data paket tidak ditemukan.', 'error');
+                return;
+            }
+            await ensureBuilderOptionsLoaded();
+            populateBuilderForDuplicate(pkg);
+        });
+
         $('btnPcpReset')?.addEventListener('click', resetBuilderForm);
         $('pcpBuilderForm')?.addEventListener('submit', handleSavePackage);
     });

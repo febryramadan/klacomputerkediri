@@ -8538,7 +8538,31 @@ body.smr-fullscreen-lock {
 }
 
 .pcp-name-row {
-    max-width: 520px;
+    max-width: 100%;
+}
+
+.pcp-top-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: end;
+}
+
+.pcp-dup-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pcp-dup-row .form-control {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 820px) {
+    .pcp-top-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .pcp-builder-table td {

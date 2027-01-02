@@ -194,10 +194,19 @@ $plPcViewClass = $plPcIsAdmin ? 'dashboard-view hidden' : 'sales-view hidden';
                 <form id="pcpBuilderForm" class="pcp-form">
                     <input type="hidden" id="pcpEditId" value="0">
 
-                    <div class="pcp-name-row">
+                    <div class="pcp-name-row pcp-top-grid">
                         <div class="form-group">
                             <label for="pcpNamaPaket">NAMA PAKET <span class="req">*</span></label>
                             <input type="text" id="pcpNamaPaket" class="form-control" placeholder="Contoh: PC Rakitan Office i3 / PC Gaming RTX 4060" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pcpDuplicateSelect">Duplicate dari List Paket PC Siap Jual</label>
+                            <div class="pcp-dup-row">
+                                <select id="pcpDuplicateSelect" class="form-control form-control-sm">
+                                    <option value="">-- Pilih paket untuk diduplicate --</option>
+                                </select>
+                                <button type="button" class="btn btn-outline btn-sm" id="btnPcpDuplicateLoad">Duplicate</button>
+                            </div>
                         </div>
                     </div>
 
